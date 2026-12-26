@@ -250,7 +250,12 @@ function Header({ page, cart }) {
 function Hero() {
   return (
     <section className="hero" onPointerMove={shine}>
-      <div className="hero-art" />
+      <img
+        className="hero-art"
+        src={art("kit")}
+        alt="سه نمونه عطر عطرانه با برچسب‌های A، B و C"
+        fetchPriority="high"
+      />
       <div className="wrap">
         <div className="hero-copy">
           <small>BESPOKE PERFUME</small>
@@ -611,8 +616,4 @@ function App() {
     </>
   );
 }
-document.documentElement.style.setProperty(
-  "--kit",
-  'url("' + new URL(art("kit"), document.baseURI).href + '")',
-);
 createRoot(document.getElementById("root")).render(<App />);
