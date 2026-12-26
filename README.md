@@ -1,0 +1,20 @@
+# Atraneh · عطرانه
+
+## Design samples
+
+The root folders [classic](classic/) and [glass](glass/) each contain a static build of the same Persian storefront, with their own default theme and bundled fonts, photos, and code. Run a static server from the repository root, for example `python3 -m http.server 8000`, then open `/classic/` or `/glass/`. The layers control switches styles in either sample.
+
+Run `npm ci` and `npm run samples` to regenerate these folders after editing the shared source.
+
+Persian RTL perfume atelier prototype. Use Node 22.12+ and npm ci, then npm run dev. For static hosting, npm run build produces dist/ with relative assets and hash routes. npm run offline builds a self-contained Atraneh.html. Open it in a modern browser with JavaScript enabled. npm test after npm run offline exercises the journeys in Chromium. Set CHROME to its executable path if needed.
+
+Use the layers icon to compare classic and glass. Choose ساخت عطر, pick three preferences, and complete the simulated order. Compare A/B/C, save your fragrance and reorder from the passport. The cart, saved items, preferences and passport use browser storage. There is no backend, real payment, fulfillment, or personal data submission. All prices, brand details, packaging and scent profiles are illustrative. Replace these and clear the trading name before launch.
+
+## Review paths
+
+- Classic is the default. Open ?style=glass before the hash to start the translucent theme. The layers control switches in place.
+- #/shop has six scents, filters and price sorting. #/guide explains opening, heart and drydown. #/help covers the purchase and privacy questions.
+- #/quiz offers a simulated brief, #/samples saves individual ratings and notes, and #/passport stores revisions and allows requesting a new sample kit.
+- #/account links to the saved pages. On #/checkout choose the sample data button. #/orders retains receipts with item data and method only. This prototype is not a fulfillment system.
+
+Launch checklist: confirm trading name, final photography, fragrance claims and prices, merchant contacts and local return policies. Integrate an authenticated backend with server-side validation, inventory, real order handling, payment verification and shipping before accepting customer data or money.

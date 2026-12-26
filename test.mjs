@@ -1,0 +1,118 @@
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+const server = createServer((req, res) => {
+  res.setHeader("Content-Type", "text/html");
+  res.end(readFileSync("Atraneh.html"));
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+});
+try {
+  await Promise.all(
+    [390, 1440, 320, 768].map(async (width) => {
+      let p = await browser.newPage({ viewport: { width, height: 900 } });
+      p.setDefaultTimeout(12000);
+      p.on("pageerror", (e) => console.error(e));
+      const go = async (slug) => {
+        await p.goto(
+          "http://127.0.0.1:" + server.address().port + "/#/" + slug,
+        );
+        await p.waitForFunction((u) => location.hash === "#/" + u, slug);
+        await p.waitForTimeout(120);
+      };
+      const click = async (s) => {
+        await p.locator(s).first().click();
+        await p.waitForTimeout(70);
+      };
+      const capture = async (n) => {
+        await p.evaluate(() => document.fonts.ready);
+        await p.evaluate(() =>
+          document.getAnimations().forEach((a) => a.finish()),
+        );
+        if (
+          await p.evaluate(
+            () =>
+              document.documentElement.scrollWidth > innerWidth ||
+              [...document.images].some((i) => !i.naturalWidth),
+          )
+        )
+          throw Error(n + width);
+        if (width === 1440 || width === 390)
+          await p.screenshot({
+            path: "/tmp/" + n + width + ".png",
+            fullPage: true,
+          });
+      };
+      await go("");
+      await capture("classic");
+      await click(".switch");
+      await capture("glass");
+      if (width === 320 || width === 1440) await click(".switch");
+      await click(".hero a");
+      await capture("quiz");
+      for (let i of [0, 1, 2]) {
+        await click(".bp-options button:nth-child(" + (i + 1) + ")");
+        await click("main .btn");
+      }
+      for (let n of ["review", "cart", "checkout", "success"]) {
+        await capture(n);
+        if (n === "checkout") {
+          await click("main .btn");
+          assert.equal(await p.locator("[role=alert]").count(), 5);
+          await click(".cart-prefill");
+        }
+        await click("main .btn");
+      }
+      await capture("samples");
+      await click('main button:has-text("B")');
+      await p.fill("#bp-feedback", "تست بهارنارنج");
+      await click("main .btn");
+      await capture("passport");
+      await p.reload();
+      await p.waitForSelector("main .btn");
+      assert.match(await p.locator("main").innerText(), /نسخه B/);
+      await click("main .btn");
+      assert.equal(new URL(p.url()).hash, "#/cart");
+      await go("shop");
+      await click(".heart");
+      await go("saved");
+      await click(".product-card a");
+      await capture("item");
+      await click(".sizes button:last-child");
+      await click(".buy button");
+      assert.equal(new URL(p.url()).hash, "#/cart");
+      await go("search");
+      await p.fill(".query", "مدار");
+      assert.equal(await p.locator(".product-card").count(), 1);
+      await go("story");
+      await capture("story");
+      await go("orders");
+      await capture("orders");
+      assert.ok(
+        !JSON.stringify(
+          await p.evaluate(() => ({ ...localStorage, ...sessionStorage })),
+        ).includes("مینا نمونه"),
+      );
+      await click(".cart-mini a");
+      await go("orders");
+      await click(".cart-reorder");
+      await go("samples");
+      assert.equal(await p.inputValue("#bp-feedback"), "تست بهارنارنج");
+      for (let slug of ["guide", "help", "account", "shop"]) {
+        await go(slug);
+        await capture(slug);
+        await click(".switch");
+        await capture(slug + "-alt");
+      }
+      console.log("passed", width);
+      await p.close();
+    }),
+  );
+} finally {
+  server.close();
+  await browser.close();
+}

@@ -1,0 +1,295 @@
+.bar {
+  gap: 5%;
+}
+.bar nav {
+  gap: clamp(15px, 2.4vw, 36px);
+}
+.mobile-links {
+  max-height: calc(100dvh - 60px);
+  overflow-y: auto;
+}
+.filters {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.results {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+  font-size: 14px;
+}
+.results select {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #9996;
+  padding: 8px;
+}
+.atelier-banner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f5f3ec;
+  align-items: stretch;
+}
+.atelier-banner img {
+  height: 100%;
+  object-fit: cover;
+}
+.atelier-banner > div {
+  padding: 7vw;
+  align-self: center;
+}
+.atelier-banner small {
+  font: 13px Georgia;
+  letter-spacing: 0.24em;
+  color: #806a3d;
+}
+.atelier-banner h2 {
+  font-size: clamp(24px, 2.3vw, 38px);
+  font-weight: 500;
+  margin: 14px 0;
+}
+.atelier-banner a {
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
+  border-bottom: 1px solid;
+  padding-bottom: 5px;
+  margin-top: 22px;
+}
+.atelier-banner p,
+.step-row p,
+.help-list p,
+.guide-page p {
+  color: #54584d;
+  line-height: 2.05;
+}
+.process,
+.guide-page,
+.faq-page {
+  padding: 60px 0;
+}
+.step-row,
+.scent-timeline,
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.step-row article {
+  padding: 24px 0 10px 22px;
+  border-top: 1px solid #96876361;
+}
+.step-row svg {
+  color: #857243;
+}
+.step-row h3,
+.step-row h2 {
+  font-size: 19px;
+  margin: 12px 0 6px;
+}
+.guide-page .step-row,
+.account-grid {
+  margin: 32px auto;
+}
+.account-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.account-grid a {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  border: 1px solid #7c826744;
+  padding: 20px;
+}
+.account-grid img {
+  width: 112px;
+  aspect-ratio: 1.4;
+  object-fit: cover;
+}
+.account-grid a > svg:last-child {
+  margin-right: auto;
+}
+.guide-page h1,
+.faq-page h1 {
+  margin-bottom: 14px;
+}
+.help-list details {
+  border-bottom: 1px solid #83816b45;
+}
+.help-list summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px 0;
+}
+.help-list summary:after {
+  content: "+";
+  font: 24px Georgia;
+}
+.help-list details[open] summary:after {
+  content: "−";
+}
+.help-list p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  max-width: 78ch;
+}
+.faq-page {
+  max-width: 840px;
+}
+.faq-page .btn {
+  margin-top: 35px;
+}
+.home-faq {
+  padding-bottom: 70px;
+}
+.scent-timeline {
+  padding: 14px 0;
+  border-block: 1px solid #87856842;
+  gap: 8px;
+  text-align: center;
+}
+.scent-timeline small {
+  display: block;
+  color: #68675b;
+}
+.scent-timeline strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+.info .help-list {
+  margin-bottom: 22px;
+  font-size: 15px;
+}
+footer .wrap {
+  align-items: flex-start;
+  padding-block: 16px;
+}
+.footer-col {
+  display: grid;
+  gap: 8px;
+}
+.footer-col strong {
+  margin-bottom: 6px;
+}
+@media (max-width: 1000px) {
+  .bar {
+    gap: 2%;
+  }
+  .bar nav {
+    font-size: 13px;
+    gap: 12px;
+  }
+  .bar .switch span {
+    display: none;
+  }
+  .atelier-banner > div {
+    padding: 5vw;
+  }
+  .account-grid a {
+    padding: 14px;
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .atelier-banner,
+  .step-row,
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+  .atelier-banner > div {
+    padding: 28px 6% 35px;
+  }
+  .process,
+  .guide-page,
+  .faq-page {
+    padding: 34px 0;
+  }
+  .step-row {
+    gap: 12px;
+  }
+  .step-row article {
+    padding: 15px 2px;
+  }
+  .step-row h3,
+  .step-row h2 {
+    margin-top: 0;
+    font-size: 17px;
+  }
+  .step-row svg {
+    float: right;
+    margin-left: 15px;
+    width: 22px;
+  }
+  .step-row p,
+  .atelier-banner p,
+  .account-grid p,
+  .guide-page p,
+  .help-list summary {
+    font-size: 14px;
+  }
+  .heading a {
+    white-space: nowrap;
+  }
+  .home-faq {
+    padding-bottom: 45px;
+  }
+  .guide-page h1,
+  .faq-page h1 {
+    font-size: 25px;
+  }
+  .guide-page h2,
+  .process h2 {
+    font-size: 18px;
+  }
+  .account-grid img {
+    width: 76px;
+  }
+  footer .wrap {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 10px;
+  }
+  footer .brand,
+  footer .footer-col:last-child {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  .filters {
+    gap: 6px;
+  }
+  .filters button {
+    flex: auto;
+    padding: 8px;
+    font-size: 13px;
+  }
+}
+.rerun {
+  text-decoration: underline;
+  margin-right: 10px;
+}
+@media (min-width: 761px) {
+  .grid.featured .product-card:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .bar .brand {
+    font-size: 16px;
+    letter-spacing: 0.17em;
+    left: 50%;
+  }
+}
+@media (max-width: 760px) {
+  .mobile-links a {
+    min-height: 44px;
+  }
+  .mobile-links {
+    overscroll-behavior: contain;
+  }
+}
