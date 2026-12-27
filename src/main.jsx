@@ -18,6 +18,7 @@ import "./main.css";
 import Bespoke from "./Bespoke";
 import BespokeBrief from "./BespokeBrief";
 import Ready from "./Ready";
+import Support from "./Support";
 import Cart from "./Cart";
 import { HomeSections, Guide, Help, Account, Notes } from "./Pages";
 import "./pages.css";
@@ -243,6 +244,7 @@ function Header({ page, cart }) {
               ...links,
               ...extra,
               ["help", "راهنمای خرید"],
+        ["support", "راهنمای عطرانه"],
             ]}
           />
         </div>
@@ -271,6 +273,7 @@ function Hero() {
             <a href="#/quiz" className="btn hero-secondary">
               عطر دست‌ساز
             </a>
+            <a href="#/support" className="btn hero-secondary">راهنمای عطرانه</a>
           </div>
         </div>
       </div>
@@ -554,6 +557,7 @@ function App() {
         ...links,
         ...extra,
         ["help", "راهنمای خرید"],
+        ["support", "راهنمای عطرانه"],
         ["account", "عطرانه من"],
         ["cart", "سبد خرید"],
         ["search", "جستجو"],
@@ -577,6 +581,8 @@ function App() {
         {page === "home" && <Hero />}
         {["cart", "checkout", "success", "orders"].includes(page) ? (
           <Cart {...{ page, cart, setCart }} />
+        ) : page === "support" ? (
+          <Support products={products} />
         ) : page === "discover" ? (
           <Ready products={products} />
         ) : page === "quiz" ? (
@@ -619,6 +625,7 @@ function App() {
           </div>
           <div className="footer-col">
             <strong>راهنمای خرید</strong>
+            <a href="#/support">راهنمای عطرانه</a>
             <a href="#/help">پرسش‌های متداول</a>
             <a href="#/help">ارسال و حریم خصوصی</a>
             <small>نسخه نمایشی · بدون پرداخت واقعی</small>

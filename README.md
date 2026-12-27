@@ -24,3 +24,9 @@ Launch checklist: confirm trading name, final photography, fragrance claims and 
 The Glass preview is the featured version. The ready-made journey uses a five-question catalog ranking. The bespoke journey uses a 20-field questionnaire with optional text and preference questions. GitHub Pages shows a simulated sample request receipt. Customer answers are neither transmitted nor retained.
 
 Run `node tools/perfumer-brief.mjs --demo` to see a synthetic perfumer-only brief. The script runs outside the customer app. A production intake must pass submitted answers to a private backend with authenticated staff access. The perfumer checks the source perfume, base suitability and required exclusions before preparing samples.
+
+## Customer question tree
+
+Open `#/support` in either preview. The Persian router and starter answers live in `src/support-tree.js`. Review the answers with the business owner before using them in a live storefront. Add new phrases and expected routes to `tests/support-tree.test.mjs`, then run `node --test tests/support-tree.test.mjs`. Use redacted examples and keep customer conversations out of this public repository.
+
+The preview runs entirely in the browser. It routes stock questions to a product and size selector and bulk questions to a reviewable quote brief. There is no live inventory source or submission to the workshop.
