@@ -27,6 +27,6 @@ Run `node tools/perfumer-brief.mjs --demo` to see a synthetic perfumer-only brie
 
 ## Customer question tree
 
-Open `#/support` in either preview. The Persian router and starter answers live in `src/support-tree.js`. Review the answers with the business owner before using them in a live storefront. Add new phrases and expected routes to `tests/support-tree.test.mjs`, then run `node --test tests/support-tree.test.mjs`. Use redacted examples and keep customer conversations out of this public repository.
+Open `#/support` in either preview. The editable taxonomy lives in `src/question-bank.js`. Each category contains stable intent labels, each label lists known Persian questions, and each group points to a saved answer or an existing workflow. Exact normalized matches use the bank before keyword routing. The route logic and answer copy live in `src/support-tree.js`. Review the answers with the business owner before using them in a live storefront. Add new phrases and expected routes to `tests/support-tree.test.mjs`, then run `node --test tests/*.test.mjs`. Use redacted examples and keep customer conversations out of this public repository.
 
 The preview runs entirely in the browser. It routes stock questions to a product and size selector and bulk questions to a reviewable quote brief. There is no live inventory source or submission to the workshop.

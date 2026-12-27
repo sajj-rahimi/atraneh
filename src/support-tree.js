@@ -1,3 +1,5 @@
+import { questionBank } from "./question-bank.js";
+
 export const topics = [
   { id: "ready", title: "پیشنهاد عطر آماده", description: "پیدا کردن رایحه برای سلیقه و موقعیت تو", example: "برای باشگاه عطر خنک چی پیشنهاد می‌دی؟", link: ["شروع آزمون عطر آماده", "#/discover"] },
   { id: "bespoke", title: "ساخت عطر دست‌ساز", description: "طراحی رایحه و درخواست سه نمونه", example: "می‌خوام یه عطر اختصاصی بدون وانیل بسازم", link: ["شروع فرم عطر دست‌ساز", "#/quiz"] },
@@ -29,7 +31,30 @@ export function normalizeQuestion(value) {
     .replace(/\s+/g, " ").trim().toLowerCase();
 }
 
+const knownQuestions = new Map();
+for (const category of questionBank) {
+  for (const label of category.children) {
+    for (const question of label.questions) {
+      knownQuestions.set(normalizeQuestion(question), {
+        categoryId: category.id,
+        labelId: label.id,
+        response: label.response,
+      });
+    }
+  }
+}
+
+export function matchKnownQuestion(question) {
+  return knownQuestions.get(normalizeQuestion(question)) ?? null;
+}
+
 export function routeQuestion(question) {
+  const known = matchKnownQuestion(question);
+  if (known) {
+    const { topic, faq } = known.response;
+    return faq ? { topic, faq } : { topic };
+  }
+
   const query = normalizeQuestion(question);
   if (/عمده|تیراژ|تعداد بالا|ظرفیت تولید|استعلام تولید|سفارش سازمانی|wholesale/.test(query) ||
       findQuantity(question) >= 10) return { topic: "bulk" };
