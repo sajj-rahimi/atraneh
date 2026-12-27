@@ -52,7 +52,25 @@ try {
       await click(".switch");
       await capture("glass");
       if (width === 320 || width === 1440) await click(".switch");
-      await click(".hero a");
+      await click('.hero a[href="#/discover"]');
+      for (let step = 0; step < 5; step++) {
+        await p.locator("main input[type=radio]").first().check();
+        await click("main button[type=submit]");
+      }
+      await p.locator('main a[href^="#/product/"]').first().waitFor();
+      await go("quiz");
+      for (const field of await p.locator(".brief-field").all()) {
+        await field.locator("input").first().check();
+      }
+      await click(".brief-panel button[type=submit]");
+      await p.locator(".brief-input input").first().fill("نارنجستان");
+      for (let step = 0; step < 3; step++) {
+        if (step === 1) await p.locator('input[name="projection"]').first().check();
+        await click(".brief-panel button[type=submit]");
+      }
+      await p.locator(".brief-complete h1").waitFor();
+      assert.doesNotMatch(await p.locator(".brief-complete").innerText(), /نارنجستان/);
+      await go("sample-demo");
       await capture("quiz");
       for (let i of [0, 1, 2]) {
         await click(".bp-options button:nth-child(" + (i + 1) + ")");

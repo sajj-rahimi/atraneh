@@ -518,3 +518,15 @@ footer small {
     animation: none !important;
   }
 }
+
+.hero-choices { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.hero-choices .btn { gap: 8px; }
+.hero-choices .btn.hero-secondary {
+  color: #fff;
+  border: 1px solid #e1e5d090;
+  background: #102a2455;
+}
+.hero-choices .btn.hero-secondary:hover { background: #102a24; }
+@media (max-width: 760px) {
+  .hero-choices { justify-content: center; }
+}

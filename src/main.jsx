@@ -16,6 +16,8 @@ import {
 import "@fontsource-variable/vazirmatn";
 import "./main.css";
 import Bespoke from "./Bespoke";
+import BespokeBrief from "./BespokeBrief";
+import Ready from "./Ready";
 import Cart from "./Cart";
 import { HomeSections, Guide, Help, Account, Notes } from "./Pages";
 import "./pages.css";
@@ -112,6 +114,7 @@ const products = [
 }));
 const links = [
   ["shop", "فروشگاه"],
+  ["discover", "پیشنهاد عطر آماده"],
   ["quiz", "عطر اختصاصی"],
   ["guide", "راهنمای رایحه"],
   ["story", "درباره ما"],
@@ -261,9 +264,14 @@ function Hero() {
           <small>BESPOKE PERFUME</small>
           <h1>عطری برای خودت</h1>
           <p>سه نمونه را امتحان کن و رایحه‌ی خودت را انتخاب کن.</p>
-          <a href="#/quiz" className="btn light">
-            شروع طراحی عطر <ArrowLeft />
-          </a>
+          <div className="hero-choices">
+            <a href="#/discover" className="btn light">
+              پیشنهاد عطر آماده <ArrowLeft size={18} />
+            </a>
+            <a href="#/quiz" className="btn hero-secondary">
+              عطر دست‌ساز
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -569,8 +577,12 @@ function App() {
         {page === "home" && <Hero />}
         {["cart", "checkout", "success", "orders"].includes(page) ? (
           <Cart {...{ page, cart, setCart }} />
-        ) : ["quiz", "samples", "passport"].includes(page) ? (
-          <Bespoke page={page} add={add} />
+        ) : page === "discover" ? (
+          <Ready products={products} />
+        ) : page === "quiz" ? (
+          <BespokeBrief />
+        ) : ["sample-demo", "samples", "passport"].includes(page) ? (
+          <Bespoke page={page === "sample-demo" ? "quiz" : page} add={add} />
         ) : View ? (
           <View />
         ) : page === "product" && current ? (

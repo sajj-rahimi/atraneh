@@ -1,0 +1,41 @@
+.brief-layout {
+  --brief-line: #a7b0a280;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 56px);
+  padding: clamp(24px, 6vw, 76px) 0;
+  align-items: start;
+}
+.brief-panel { min-width: 0; padding: clamp(18px, 3vw, 38px); border: 1px solid var(--brief-line); }
+.spatial .brief-panel {
+  background: var(--glaze), var(--frost);
+  border: var(--edge);
+  border-radius: var(--round);
+  box-shadow: var(--cut), var(--depth);
+  backdrop-filter: var(--blur);
+}
+.spatial .brief-photo { border-radius: var(--round); box-shadow: var(--depth); }
+.brief-photo { position: sticky; top: 110px; aspect-ratio: 1; object-fit: cover; }
+.brief-kicker { margin-block: 22px 4px; }
+.brief-link, .brief-note, .brief-kicker { font-size: 14px; color: #355648; }
+.brief-link { text-decoration: underline; text-underline-offset: 4px; }
+.brief-progress { width: 100%; height: 5px; display: block; margin-block: 8px 20px; color: #31654d; }
+.brief-panel h1 { font-size: clamp(22px, 3vw, 36px); }
+.brief-panel h1:focus { outline: none; }
+.brief-field { display: block; border: 0; padding: 0; margin: 22px 0; min-width: 0; }
+.brief-field legend, .brief-input { font-weight: 650; }
+.brief-field small { font-size: 12px; font-weight: 400; margin-inline-start: 10px; color: #4b6053; }
+.brief-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.brief-options label { cursor: pointer; position: relative; }
+.brief-options input { position: absolute; opacity: 0; inset-inline-start: 0; }
+.brief-options span { display: block; padding: 8px 13px; min-height: 44px; border: 1px solid var(--brief-line); border-radius: 9px; }
+.brief-options input:checked + span { background: #204d40; color: #fff; border-color: #204d40; }
+.brief-options input:focus-visible + span { outline: 2px solid #285846; outline-offset: 3px; }
+.brief-input input { display: block; width: 100%; margin-top: 7px; border: 1px solid var(--brief-line); border-radius: 9px; background: #fff9; font-weight: 400; }
+.brief-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 20px; }
+.brief-actions button:not(.btn) { min-height: 44px; padding-inline: 8px; }
+.brief-complete { display: grid; gap: 14px; justify-items: start; padding-block: 24px; }
+@media (max-width: 760px) {
+  .brief-layout { grid-template-columns: 1fr; }
+  .brief-photo { display: none; }
+}

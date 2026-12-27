@@ -18,3 +18,9 @@ Use the layers icon to compare classic and glass. Choose ساخت عطر, pick t
 - #/account links to the saved pages. On #/checkout choose the sample data button. #/orders retains receipts with item data and method only. This prototype is not a fulfillment system.
 
 Launch checklist: confirm trading name, final photography, fragrance claims and prices, merchant contacts and local return policies. Integrate an authenticated backend with server-side validation, inventory, real order handling, payment verification and shipping before accepting customer data or money.
+
+## Fragrance discovery and bespoke requests
+
+The Glass preview is the featured version. The ready-made journey uses a five-question catalog ranking. The bespoke journey uses a 20-field questionnaire with optional text and preference questions. GitHub Pages shows a simulated sample request receipt. Customer answers are neither transmitted nor retained.
+
+Run `node tools/perfumer-brief.mjs --demo` to see a synthetic perfumer-only brief. The script runs outside the customer app. A production intake must pass submitted answers to a private backend with authenticated staff access. The perfumer checks the source perfume, base suitability and required exclusions before preparing samples.
