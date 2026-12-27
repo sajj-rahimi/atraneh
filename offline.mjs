@@ -7,7 +7,7 @@ const uri = (path, mime) =>
   fs.readFileSync("dist/" + path).toString("base64");
 let html = read("index.html");
 const images = Object.fromEntries(
-  ["kit", "citrus", "leather", "orbit", "iris", "tea", "amber", "atelier"].map(
+  ["kit", "citrus", "leather", "orbit", "iris", "tea", "amber", "atelier", "greenley"].map(
     (id) => [id, uri("images/" + id + ".webp", "image/webp")],
   ),
 );

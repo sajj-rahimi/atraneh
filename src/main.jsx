@@ -19,6 +19,7 @@ import Bespoke from "./Bespoke";
 import BespokeBrief from "./BespokeBrief";
 import Ready from "./Ready";
 import Support from "./Support";
+import Forum from "./Forum";
 import Cart from "./Cart";
 import { HomeSections, Guide, Help, Account, Notes } from "./Pages";
 import "./pages.css";
@@ -117,7 +118,7 @@ const links = [
   ["shop", "فروشگاه"],
   ["discover", "پیشنهاد عطر آماده"],
   ["quiz", "عطر اختصاصی"],
-  ["guide", "راهنمای رایحه"],
+  ["forum", "انجمن رایحه‌ها"],
   ["story", "درباره ما"],
 ];
 const extra = [
@@ -482,6 +483,7 @@ function Detail({ p, add, liked, like }) {
         </div>
         <p>{p.description}</p>
         <Notes id={p.id} />
+        <p className="forum-product-link"><a href={"#/forum/" + p.id}>نقد و گفت‌وگو دربارهٔ رایحه <ArrowLeft size={16} /></a></p>
         <a href="#/quiz">
           طراحی عطر اختصاصی <ArrowLeft size={16} />
         </a>
@@ -581,6 +583,8 @@ function App() {
         {page === "home" && <Hero />}
         {["cart", "checkout", "success", "orders"].includes(page) ? (
           <Cart {...{ page, cart, setCart }} />
+        ) : page === "forum" ? (
+          <Forum products={products} fragranceId={id} />
         ) : page === "support" ? (
           <Support products={products} />
         ) : page === "discover" ? (
@@ -626,6 +630,7 @@ function App() {
           <div className="footer-col">
             <strong>راهنمای خرید</strong>
             <a href="#/support">راهنمای عطرانه</a>
+            <a href="#/guide">راهنمای انتخاب رایحه</a>
             <a href="#/help">پرسش‌های متداول</a>
             <a href="#/help">ارسال و حریم خصوصی</a>
             <small>نسخه نمایشی · بدون پرداخت واقعی</small>

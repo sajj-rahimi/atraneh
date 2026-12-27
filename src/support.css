@@ -148,21 +148,13 @@
 .support-group-header { display: flex; gap: 11px; align-items: center; margin-bottom: 14px; }
 .support-group-header h3 { margin-bottom: 0; font-size: 1.18rem; }
 .support-group ul { list-style: none; padding: 0; margin: 0; }
-.support-topic-detail { border-top: 1px solid var(--support-border); }
-.support-topic-detail > summary {
+.support-answer-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  min-height: 55px; cursor: pointer; font-weight: 650; list-style: none;
+  width: 100%; min-height: 55px; border-top: 1px solid var(--support-border);
+  text-align: start; color: #19472f; font-weight: 650; background: transparent;
 }
-.support-topic-detail > summary::-webkit-details-marker { display: none; }
-.support-topic-detail[open] > summary > svg { transform: rotate(-90deg); }
-.support-topic-body { display: grid; gap: 4px; margin-block-end: 14px; padding: 6px 10px; background: #eaf2eb; border-radius: 12px; }
-.support-topic-body button {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  min-height: 44px; width: 100%; padding: 7px; text-align: start; background: transparent;
-  color: #315545;
-}
-.support-topic-body button:hover { background: #fff; border-radius: 8px; }
-.support-topic-body .support-open-answer { font-weight: 700; border-top: 1px solid #bdd0c2; color: #19472f; }
+.support-answer-row:hover { background: #edf5ee; }
+.support-answer-row svg { flex-shrink: 0; }
 
 .support-result { margin-top: 22px; scroll-margin-top: 110px; border-inline-start: 4px solid #487c62; }
 .support-result-header { display: flex; align-items: start; justify-content: space-between; gap: 10px; }

@@ -110,11 +110,6 @@ export default function Support({ products }) {
     select(routeQuestion(query), query);
   }
 
-  function openLabel(label) {
-    const { topic, faq: faqId } = label.response;
-    select({ topic, faq: faqId });
-  }
-
   return (
     <section className="wrap support-page">
       <div className="support-hero">
@@ -177,17 +172,9 @@ export default function Support({ products }) {
           <ul>
             {category.children.map(label => (
               <li key={label.id}>
-                <details className="support-topic-detail">
-                  <summary>{label.title}<ChevronLeft size={18} aria-hidden="true" /></summary>
-                  <div className="support-topic-body">
-                    {label.questions.map(question => (
-                      <button key={question} type="button" onClick={() => { setInput(question); ask(question); }}>
-                        {question}<ArrowLeft size={16} aria-hidden="true" />
-                      </button>
-                    ))}
-                    <button className="support-open-answer" type="button" onClick={() => openLabel(label)}>مشاهده پاسخ <ArrowLeft size={16} /></button>
-                  </div>
-                </details>
+                <button className="support-answer-row" type="button" onClick={() => ask(label.questions[0])}>
+                  {label.questions[0]} <ChevronLeft size={18} aria-hidden="true" />
+                </button>
               </li>
             ))}
           </ul>
