@@ -1,9 +1,27 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CircleHelp, FlaskConical, Package, ClipboardList, Compass, LockKeyhole } from "lucide-react";
-import { answers, topics, findProduct, findSize, findQuantity, routeQuestion } from "./support-tree";
+import {
+  ArrowLeft, ChevronLeft, ClipboardList, Compass, FlaskConical,
+  Package, Search, Truck, X,
+} from "lucide-react";
+import { answers, topics, findProduct, findSize, findQuantity, matchKnownQuestion, routeQuestion } from "./support-tree";
+import { questionBank } from "./question-bank";
+import { art } from "./art";
 import "./support.css";
 
-const icons = [Compass, FlaskConical, Package, ClipboardList, CircleHelp, LockKeyhole];
+const categoryIcons = {
+  "find-fragrance": Compass,
+  bespoke: FlaskConical,
+  catalog: Package,
+  "order-help": Truck,
+  production: ClipboardList,
+};
+
+const shortcuts = ["نارنجستان ۳۰ میل موجوده؟", "چند تا نمونه می‌فرستید؟", "هزینه پست چقدره؟"];
+
+function CategoryIcon({ id }) {
+  const Icon = categoryIcons[id];
+  return <span className="support-category-icon" data-category={id}><Icon size={22} aria-hidden="true" /></span>;
+}
 
 function Next({ link }) {
   return <a className="btn" href={link[1]}>{link[0]} <ArrowLeft size={17}/></a>;
@@ -71,8 +89,11 @@ export default function Support({ products }) {
   const [input, setInput] = useState("");
   const [result, show] = useState(null);
   const [revision, setRevision] = useState(0);
+  const [categoryId, setCategoryId] = useState(questionBank[0].id);
   const resultHeading = useRef(null);
+  const searchInput = useRef(null);
   useEffect(() => { resultHeading.current?.focus(); }, [revision]);
+  const category = questionBank.find(group => group.id === categoryId);
   const active = topics.find(topic => topic.id === result?.topic);
   const faq = answers.find(answer => answer.id === result?.faq);
 
@@ -81,48 +102,96 @@ export default function Support({ products }) {
     setRevision(number => number + 1);
   }
 
+  function ask(question) {
+    const query = question.trim();
+    if (!query) return;
+    const known = matchKnownQuestion(query);
+    if (known) setCategoryId(known.categoryId);
+    select(routeQuestion(query), query);
+  }
+
+  function openLabel(label) {
+    const { topic, faq: faqId } = label.response;
+    select({ topic, faq: faqId });
+  }
+
   return (
     <section className="wrap support-page">
-      <div className="support-intro">
-        <h1>راهنمای عطرانه</h1>
-        <p>سؤالت را بنویس یا موضوعی را انتخاب کن.</p>
-        <form className="support-search" onSubmit={event => { event.preventDefault(); if (input.trim()) select(routeQuestion(input), input); }}>
-          <label htmlFor="support-question">سؤال تو</label>
-          <div>
-            <input id="support-question" value={input} onChange={event => setInput(event.target.value)} maxLength={240} placeholder="مثلاً نارنجستان ۳۰ میل موجوده؟" required />
-            <button className="btn" type="submit">پیدا کردن پاسخ</button>
+      <div className="support-hero">
+        <div className="support-hero-copy">
+          <h1>راهنمای عطرانه</h1>
+          <p>از انتخاب رایحه تا پیگیری سفارش، سؤالت را بپرس یا یک موضوع را باز کن.</p>
+          <form className="support-search" onSubmit={event => { event.preventDefault(); ask(input); }}>
+            <label className="support-sr" htmlFor="support-question">سؤال تو</label>
+            <div className="support-search-bar">
+              <Search size={20} aria-hidden="true" />
+              <input id="support-question" ref={searchInput} value={input} onChange={event => setInput(event.target.value)} maxLength={240} placeholder="مثلاً نارنجستان ۳۰ میل موجوده؟" required />
+              {input && <button aria-label="پاک کردن سؤال" className="support-clear" type="button" onClick={() => { setInput(""); show(null); searchInput.current.focus(); }}><X size={18} /></button>}
+              <button className="btn" type="submit">جست‌وجو</button>
+            </div>
+          </form>
+          <div className="support-shortcuts" aria-label="سؤال‌های پیشنهادی">
+            {shortcuts.map(question => <button key={question} type="button" onClick={() => { setInput(question); ask(question); }}>{question}</button>)}
           </div>
-        </form>
+        </div>
+        <div className="support-hero-photo" aria-hidden="true">
+          <img src={art("atelier")} alt="" />
+        </div>
       </div>
-      <div className="support-topics" aria-label="موضوع سؤال">
-        {topics.map(({ id, title, description }, index) => {
-          const Icon = icons[index];
-          return <button type="button" key={id} aria-pressed={active?.id === id} onClick={() => select({ topic: id })}>
-            <Icon aria-hidden="true" size={22} />
-            <span><strong>{title}</strong><small>{description}</small></span>
-          </button>;
-        })}
-      </div>
+
       {result && (
         <section className="support-result" key={revision} aria-label="نتیجه">
-          <h2 ref={resultHeading} tabIndex={-1}>{active?.title || "لطفاً موضوع سؤال را مشخص کن"}</h2>
-          {result.topic === "clarify" && <p>موضوع را از گزینه‌های بالا انتخاب کن یا جزئیاتی مثل نام عطر و حجم شیشه را به سؤالت اضافه کن.</p>}
+          <div className="support-result-header">
+            <div>
+              {result.question && <p className="support-result-query">{result.question}</p>}
+              <h2 ref={resultHeading} tabIndex={-1}>{active?.title || "لطفاً موضوع سؤال را مشخص کن"}</h2>
+            </div>
+            <button type="button" className="support-dismiss" aria-label="بستن نتیجه" onClick={() => { show(null); searchInput.current.focus(); }}><X size={20} /></button>
+          </div>
+          {result.topic === "clarify" && <p>موضوع را از دسته‌های پایین انتخاب کن یا جزئیاتی مثل نام عطر و حجم شیشه را به سؤالت اضافه کن.</p>}
           {result.topic === "ready" && <><p>با پنج انتخاب دربارهٔ رایحه و کاربرد، چند عطر مناسب از کاتالوگ پیدا کن.</p><Next link={active.link} /></>}
           {result.topic === "bespoke" && <><p>رایحه‌های محبوب و نامطلوب و میزان پخش دلخواهت را برای درخواست نمونه مشخص کن.</p><Next link={active.link} /></>}
           {result.topic === "stock" && <Availability products={products} question={result.question} />}
           {result.topic === "bulk" && <Bulk products={products} question={result.question} />}
           {result.topic === "formula" && <p>برای امتحان عطر اختصاصی، سه نمونه و راهنمای تست در نظر گرفته می‌شود. فرمول، نسبت ترکیب و گزارش ساخت در اختیار کارگاه می‌ماند.</p>}
-          {result.topic === "faq" && (
-            <div className="support-faq">
-              {faq ? <><h3>{faq.question}</h3><p>{faq.answer}</p><Next link={faq.link} /><button className="support-text-button" type="button" onClick={() => select({ topic: "faq" })}>همهٔ سؤال‌های خرید</button></> :
-                answers.map(item => <button className="support-faq-choice" key={item.id} type="button" onClick={() => select({ topic: "faq", faq: item.id })}>{item.question} <ArrowLeft size={17} /></button>)}
-            </div>
-          )}
+          {faq && <div className="support-faq"><h3>{faq.question}</h3><p>{faq.answer}</p><Next link={faq.link} /></div>}
         </section>
       )}
-      <div className="support-examples">
-        <p>چند نمونه سؤال برای امتحان</p>
-        {topics.map(({ id, example }) => <button key={id} type="button" onClick={() => { setInput(example); select(routeQuestion(example), example); }}>{example}</button>)}
+
+      <h2 className="support-browse-title">دسته‌های راهنما</h2>
+      <div className="support-library">
+        <nav className="support-topics" aria-label="دسته‌های سؤال">
+          {questionBank.map(item => (
+            <button key={item.id} type="button" aria-pressed={item.id === categoryId} onClick={() => setCategoryId(item.id)}>
+              <CategoryIcon id={item.id} />
+              <span>{item.title}</span>
+              <ChevronLeft className="support-chevron" size={17} aria-hidden="true" />
+            </button>
+          ))}
+        </nav>
+        <section className="support-group" aria-label={category.title}>
+          <div className="support-group-header">
+            <CategoryIcon id={category.id} />
+            <h3>{category.title}</h3>
+          </div>
+          <ul>
+            {category.children.map(label => (
+              <li key={label.id}>
+                <details className="support-topic-detail">
+                  <summary>{label.title}<ChevronLeft size={18} aria-hidden="true" /></summary>
+                  <div className="support-topic-body">
+                    {label.questions.map(question => (
+                      <button key={question} type="button" onClick={() => { setInput(question); ask(question); }}>
+                        {question}<ArrowLeft size={16} aria-hidden="true" />
+                      </button>
+                    ))}
+                    <button className="support-open-answer" type="button" onClick={() => openLabel(label)}>مشاهده پاسخ <ArrowLeft size={16} /></button>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </section>
   );
