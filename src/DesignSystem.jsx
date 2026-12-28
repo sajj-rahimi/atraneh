@@ -20,7 +20,7 @@ export default function DesignSystem() {
   return (
     <section className="wrap catalog">
       <h1 className="catalog-title">راهنمای طراحی عطرانه</h1>
-      <p className="form-description">نسخه شیشه‌ای · قلم وزیرمتن</p>
+      <p className="form-description">تیترها با قلم المسیری (El Messiri) و متن‌ها با قلم وزیرمتن</p>
       <div className="catalog-grid">
         <article className="brief-panel">
           <h2>رنگ‌ها</h2>
@@ -52,7 +52,7 @@ export default function DesignSystem() {
           </div>
           <h2>تایپوگرافی</h2>
           <div className="catalog-type">
-            <div className="catalog-title">تیتر فرم <code>24–32px</code></div>
+            <div className="catalog-title">عطری برای خودت <code>24–32px</code></div>
             <div className="catalog-label">عنوان سؤال <code>17px</code></div>
             <div className="form-description">توضیحات و متن <code>16px</code></div>
             <div className="catalog-option">گزینه‌ها و دکمه‌ها <code>15px</code></div>

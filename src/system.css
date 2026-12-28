@@ -1,4 +1,13 @@
+@font-face {
+  font-family: "El Messiri";
+  src: url("./el-messiri-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
 :root {
+  --font-display: "El Messiri", "Vazirmatn Variable", sans-serif;
   --ink: #102f2a;
   --muted: #445a50;
   --accent: #205548;
@@ -67,3 +76,13 @@
   padding: clamp(18px, 3vw, 40px);
 }
 .brief-layout, .ready { padding-block: clamp(16px, 3vw, 48px); }
+
+main :is(h1, h2, .catalog-title) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.hero h1 {
+  line-height: 1.5;
+  margin-bottom: var(--space-xs);
+}
