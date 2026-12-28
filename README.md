@@ -54,7 +54,7 @@ An owner can access every tab. Perfumer accounts can access only scent cases. Fu
 
 ## Inventory
 
-Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Each tab has a bookmarkable URL.
+Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Use the right sidebar to switch sections. On phones and smaller tablets, open **منوی مدیریت کارگاه** for the same links. Each section has a bookmarkable URL.
 
 [Practice with sample data](https://sajj-rahimi.github.io/atraneh/glass/#/inventory) on GitHub Pages. This preview stores adjustments in the browser and shares stock with checkout in that browser. It uses illustrative counts and never asks for a key.
 

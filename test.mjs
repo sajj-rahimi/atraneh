@@ -104,7 +104,14 @@ try {
       await go("orders");
       const receipts = await p.evaluate(() => JSON.parse(localStorage.getItem("atraneh:orders")));
       assert.deepEqual(receipts.map(order => order.total), [1500000, 515000]);
-      await go("inventory/fulfillment");
+      await go("inventory/catalog");
+      if (width < 1040) await click(".workshop-trigger");
+      const menu = p.locator(".workshop-nav");
+      assert.equal(await menu.locator("a").count(), 12);
+      const bounds = await menu.boundingBox();
+      assert.ok(bounds.x + bounds.width > width * 0.85);
+      await click('.workshop-nav a[href="#/inventory/fulfillment"]');
+      assert.equal(await p.locator(".workshop-drawer[open]").count(), 0);
       await click(".dispatch-detail .btn");
       await click(".dispatch-detail .btn");
       assert.match(await p.locator(".dispatch-detail").innerText(), /آماده دریافت/);

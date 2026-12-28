@@ -1,3 +1,4 @@
+import WorkshopNav, { tabs } from "./WorkshopNav";
 import Studio from "./Studio";
 import Insights from "./Insights";
 import Campaigns from "./Campaigns";
@@ -5,7 +6,7 @@ import CatalogEditor from "./CatalogEditor";
 import Pricing from "./Pricing";
 import Dispatch from "./Dispatch";
 import React, { useRef, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Check, History, KeyRound, LogOut, RefreshCw, Search, Warehouse, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, History, KeyRound, LogOut, RefreshCw, Search, X } from "lucide-react";
 import { art } from "./art";
 import { connected, navigate } from "./navigation";
 import Reports from "./Reports";
@@ -88,7 +89,6 @@ function Editor({ item, save, busy, error, close, suppliers }) {
   </aside>;
 }
 
-const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری", catalog: "کاتالوگ عطر", campaigns: "کدهای تخفیف", customers:"مشتریان", sales:"تحلیل فروش", perfumer:"میز عطرساز" };
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
   invalid_transition: "مرحله یا کد رهگیری معتبر نیست. فهرست را تازه‌سازی کن.",
@@ -180,17 +180,15 @@ export default function Inventory({ section }) {
     }
   }
 
-  return <section className="wrap stock-page">
+  return <section className="wrap stock-page workshop-layout">
+    <WorkshopNav {...{tab, restricted, busy, switchTab, data}}/>
+    <div className="workshop-content">
     <div className="stock-head">
-      <div><h1><Warehouse/> مدیریت کارگاه</h1>
+      <div><h1>{tabs[tab]}</h1>
         <p>{connected ? data.staff.name+" · "+({owner:"مدیر",perfumer:"عطرساز",fulfillment:"ارسال سفارش"})[data.staff.role] : "نسخه تمرینی · تغییرات فقط در همین مرورگر ذخیره می‌شوند."}</p>
       </div>
       <button disabled={busy} onClick={() => load()} aria-label="تازه‌سازی"><RefreshCw size={18}/> تازه‌سازی</button>
       {connected && <button disabled={busy} onClick={() => { setData(null); setToken(""); setError(""); setNotice(""); }}><LogOut size={17}/> خروج</button>}
-    </div>
-    <div className="stock-filters workshop-tabs">
-      {Object.entries(tabs).filter(([key])=>!restricted || key===restricted).map(([key, label]) =>
-        <button key={key} disabled={busy} aria-pressed={tab === key} onClick={() => switchTab(key)}>{label}</button>)}
     </div>
     {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "perfumer"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
@@ -225,5 +223,6 @@ export default function Inventory({ section }) {
           <p className="stock-pane">{error || "برای ثبت تغییر، محصولی را از فهرست انتخاب کن."}</p>}
       </div>
     </div>}
+    </div>
   </section>;
 }
