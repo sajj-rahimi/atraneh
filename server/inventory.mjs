@@ -1,4 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
+import { materials, planBatch } from "../src/materials.js";
+import { stockItems } from "../src/stock.js";
 
 export async function initializeInventory(db) {
   await db.query(`
@@ -16,35 +18,52 @@ export async function initializeInventory(db) {
       created timestamptz NOT NULL DEFAULT now(),
       UNIQUE (sku, revision)
     );
+    ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS material boolean NOT NULL DEFAULT false;
+    ALTER TABLE demo_stock ALTER COLUMN price_irr DROP NOT NULL;
+    ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS unit_cost integer CHECK (unit_cost > 0);
+    ALTER TABLE demo_movements ADD COLUMN IF NOT EXISTS supplier text;
+    ALTER TABLE demo_movements ADD COLUMN IF NOT EXISTS unit_cost integer CHECK (unit_cost > 0);
+    CREATE TABLE IF NOT EXISTS demo_batches (
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      sku text NOT NULL REFERENCES demo_stock(sku),
+      quantity integer NOT NULL CHECK (quantity > 0),
+      cost_toman bigint,
+      created timestamptz NOT NULL DEFAULT now()
+    );
   `);
+  await db.query(`
+    INSERT INTO demo_stock(sku, price_irr, available, material)
+    SELECT sku, NULL, 0, true FROM unnest($1::text[]) AS sku
+    ON CONFLICT DO NOTHING
+  `, [materials.map(item => item.sku)]);
 }
 
 // Called inside the checkout transaction or a staff adjustment transaction.
-export async function moveStock(client, sku, delta, reason, orderCode = null, threshold = null) {
+export async function moveStock(client, sku, delta, reason, orderCode = null, threshold = null, purchase = null) {
   await client.query(`
     WITH changed AS (
       UPDATE demo_stock
-      SET available = available + $2, threshold = COALESCE($3, threshold), revision = revision + 1
+      SET available = available + $2, threshold = COALESCE($3, threshold), unit_cost = COALESCE($7, unit_cost), revision = revision + 1
       WHERE sku = $1 RETURNING *
     )
-    INSERT INTO demo_movements(sku, revision, delta, balance, threshold, reason, order_code)
-    SELECT sku, revision, $2, available, threshold, $4, $5 FROM changed
-  `, [sku, delta, threshold, reason, orderCode]);
+    INSERT INTO demo_movements(sku, revision, delta, balance, threshold, reason, order_code, supplier, unit_cost)
+    SELECT sku, revision, $2, available, threshold, $4, $5, $6, $7 FROM changed
+  `, [sku, delta, threshold, reason, orderCode, purchase?.supplier, purchase?.unit_cost]);
 }
 
 function fail(statusCode, message) {
   throw Object.assign(new Error(message), { statusCode });
 }
 
-async function snapshot(db) {
+async function snapshot(db, material = false) {
   const { rows } = await db.query(`
-    SELECT sku, available, threshold, revision, (
+    SELECT sku, available, threshold, revision, unit_cost, (
       SELECT COALESCE(json_agg(m ORDER BY revision DESC), '[]') FROM (
-        SELECT revision, delta, balance, threshold, reason, order_code, created
+        SELECT revision, delta, balance, threshold, reason, order_code, created, supplier, unit_cost
         FROM demo_movements WHERE sku = s.sku ORDER BY revision DESC LIMIT 10
       ) m
-    ) AS history FROM demo_stock s
-  `);
+    ) AS history FROM demo_stock s WHERE material = $1
+  `, [material]);
   return rows;
 }
 
@@ -65,7 +84,7 @@ export function inventoryRoutes(app, db, token) {
     reply.header("Cache-Control", "private, no-store");
   });
   app.get("/availability", async () => {
-    const { rows } = await db.query("SELECT sku, available > 0 AS available FROM demo_stock");
+    const { rows } = await db.query("SELECT sku, available > 0 AS available FROM demo_stock WHERE NOT material");
     return Object.fromEntries(rows.map(row => [row.sku, row.available]));
   });
 
@@ -76,20 +95,86 @@ export function inventoryRoutes(app, db, token) {
     if (actual.length !== expected.length || !timingSafeEqual(expected, actual)) fail(401, "unauthorized");
   }
   app.get("/inventory", { onRequest: authorize }, () => snapshot(db));
-  app.post("/inventory", { onRequest: authorize, schema: { body: adjustment } }, async req => {
+  app.get("/materials", { onRequest: authorize }, () => snapshot(db, true));
+  app.get("/purchases", { onRequest: authorize }, () => purchases(db));
+  async function purchases(client) {
+    const { rows } = await client.query(`
+      SELECT sku, supplier, unit_cost, delta, created, reason
+      FROM demo_movements WHERE supplier IS NOT NULL ORDER BY id DESC
+    `);
+    return rows;
+  }
+
+  const purchase = {
+    type: "object", additionalProperties: false, required: ["supplier", "unit_cost"],
+    properties: {
+      supplier: { type: "string", minLength: 1, maxLength: 100, pattern: "\\S" },
+      unit_cost: { type: "integer", minimum: 1, maximum: 100000000 },
+    },
+  };
+  const materialChange = { ...adjustment, properties: { ...adjustment.properties, purchase } };
+  app.post("/inventory", { onRequest: authorize, schema: { body: adjustment } }, req => adjust(req, false));
+  app.post("/materials", { onRequest: authorize, schema: { body: materialChange } }, req => adjust(req, true));
+
+  async function adjust(req, material) {
     const { sku, revision, delta, threshold, reason } = req.body;
+    if (req.body.purchase && delta <= 0) fail(400, "invalid_purchase");
     const client = await db.connect();
     try {
       await client.query("BEGIN");
-      const { rows: [row] } = await client.query("SELECT * FROM demo_stock WHERE sku=$1 FOR UPDATE", [sku]);
+      const { rows: [row] } = await client.query("SELECT * FROM demo_stock WHERE sku=$1 AND material=$2 FOR UPDATE", [sku, material]);
       if (!row) fail(404, "unknown_sku");
       if (row.revision !== revision) fail(409, "stale");
       if (row.available + delta < 0 || row.available + delta > 1000000) fail(400, "invalid_balance");
       if (!delta && row.threshold === threshold) fail(400, "unchanged");
-      await moveStock(client, sku, delta, reason.trim(), null, threshold);
-      const updated = await snapshot(client);
+      await moveStock(client, sku, delta, reason.trim(), null, threshold, req.body.purchase);
+      const updated = material
+        ? { materials: await snapshot(client, true), purchases: await purchases(client) }
+        : await snapshot(client);
       await client.query("COMMIT");
       return updated;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  app.post("/batches", {
+    onRequest: authorize,
+    schema: { body: {
+      type: "object", additionalProperties: false, required: ["sku", "requested", "revisions"],
+      properties: {
+        sku: { enum: stockItems.filter(item => item.sku.includes("-")).map(item => item.sku) },
+        requested: { type: "integer", minimum: 1, maximum: 1000000 },
+        revisions: { type: "object", additionalProperties: adjustment.properties.revision },
+      },
+    } },
+  }, async req => {
+    const { sku, requested, revisions } = req.body;
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const { rows } = await client.query(`
+        SELECT * FROM demo_stock WHERE sku=$1 OR material ORDER BY sku FOR UPDATE
+      `, [sku]);
+      const finished = rows.find(row => row.sku === sku);
+      const plan = planBatch(sku, requested, finished.available, rows);
+      for (const item of [finished, ...plan.lines]) {
+        if (item.revision !== revisions[item.sku]) fail(409, "stale");
+      }
+      if (!plan.produce || plan.produce > plan.capacity) fail(409, "insufficient");
+      const { rows: [batch] } = await client.query(
+        "INSERT INTO demo_batches(sku, quantity, cost_toman) VALUES ($1,$2,$3) RETURNING id",
+        [sku, plan.produce, plan.cost],
+      );
+      const reason = "تولید سری " + batch.id + " · " + sku;
+      for (const item of plan.lines) await moveStock(client, item.sku, -item.needed, reason);
+      await moveStock(client, sku, plan.produce, reason);
+      const result = { id: batch.id, stock: await snapshot(client), materials: await snapshot(client, true) };
+      await client.query("COMMIT");
+      return result;
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;

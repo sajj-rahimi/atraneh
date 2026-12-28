@@ -85,3 +85,39 @@
   .stock-status { font-size: 12px; }
   .stock-filters button { font-size: 13px; padding: 6px 8px; }
 }
+.stock-toggle { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
+.stock-page select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: #ffffff94;
+  padding: 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid #32584540;
+  min-height: 46px;
+  margin-block: 5px 14px;
+}
+.stock-preview select { width: auto; max-width: 100%; }
+.workshop-tabs { margin-bottom: 22px; }
+.workshop-tabs button { flex: 1; min-width: 124px; font-weight: 600; }
+.production h2 { margin-bottom: 18px; }
+.production-line {
+  display: grid;
+  grid-template-columns: 1.65fr repeat(3, 1fr);
+  align-items: center;
+  gap: 5px;
+  border-top: 1px solid #22514125;
+  padding: 12px 0;
+  font-size: 15px;
+}
+.production-line > :not(:first-child) { text-align: end; overflow-wrap: anywhere; }
+.production .short { color: #953722; }
+.production aside > .btn { width: 100%; }
+.production .stock-filters .btn { background: var(--emerald); }
+@media(max-width: 540px) {
+  .production .stock-inputs { grid-template-columns: 1fr; }
+  .production-line { font-size: 13px; }
+  .workshop-tabs button { padding: 6px; min-width: 42%; }
+}

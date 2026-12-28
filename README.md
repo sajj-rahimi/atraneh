@@ -39,6 +39,14 @@ For the connected app, set a separate server-only `INVENTORY_TOKEN` before start
 - Refresh before editing if the list is stale. The server rejects conflicting edits. The last ten changes appear per item, including demo checkout deductions and order numbers. Existing quantities carry over when the tables are upgraded.
 - The connected product and support pages read availability from `/api/availability`. Exact counts and movement history require the staff key. The server still verifies stock at checkout.
 
+### Workshop and procurement
+
+In **مواد و بسته‌بندی**, select a supply and use **خرید** to receive stock with a supplier name, unit cost in toman and a reference or reason. **دفتر خرید** shows purchase totals by supplier. Ordinary stock corrections leave the latest purchase price intact. The connected database starts materials at zero. The browser preview has illustrative material counts and costs.
+
+In **بررسی تولید**, select a perfume and enter the total number requested. The planner counts existing finished units first. Each new 2 ml sample uses 2 ml of its ready-to-fill liquid, one capped vial and a sample label. A 30 ml unit uses 30 ml of liquid, a bottle, pump and cap set, label and box. Raw essence and base movements are recorded separately. These are sample packaging assumptions. Cost estimates use the latest unit price and exclude losses, labor and lead time.
+
+Planning is read-only. Confirm only a completed batch. Each confirmation increments finished stock and deducts the inputs in one transaction. Refresh after conflicting edits. This records production without reserving or shipping a customer order.
+
 ## Design system
 
 [Open the interactive Persian catalog](https://sajj-rahimi.github.io/atraneh/glass/#/design-system). It shares the storefront’s CSS variables and bespoke fields. Edit the palette, radii, spacing and form typography in `src/system.css`. Glass material styles are in `src/spatial.css`. The catalog is accessible by direct link to keep customer navigation focused.

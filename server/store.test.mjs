@@ -94,4 +94,36 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.equal((await quote(a, "tea-2", 4)).statusCode, 409);
     assert.equal((await quote(a, "tea-2", 3)).statusCode, 200);
   });
+
+  await t.test("material purchases and completed batches update stock exactly once", async () => {
+    const headers = { authorization: "Bearer " + token };
+    const read = async url => (await app.inject({url, headers})).json();
+    const change = (url, payload) => app.inject({ method: "POST", url, headers, payload });
+    for (const url of ["/materials", "/purchases"]) {
+      assert.equal((await app.inject(url)).statusCode, 401);
+    }
+    assert.equal((await read("/availability")).vial, undefined);
+    for (const [sku, delta] of [["liquid-iris", 20], ["vial", 10], ["label-2", 9]]) {
+      const result = await change("/materials", {
+        sku, delta, threshold: 2, revision: 0, reason: "invoice",
+        purchase: { supplier: "shop", unit_cost: 100 },
+      });
+      assert.equal(result.statusCode, 200);
+    }
+    assert.equal((await read("/purchases")).length, 3);
+    const order = {
+      sku: "iris-2", requested: 35,
+      revisions: { "iris-2": 0, "liquid-iris": 1, vial: 1, "label-2": 1 },
+    };
+    assert.equal((await change("/batches", order)).statusCode, 409);
+    assert.equal((await read("/materials")).find(row => row.sku === "vial").available, 10);
+    order.requested = 34;
+    const results = await Promise.all([change("/batches", order), change("/batches", order)]);
+    assert.deepEqual(results.map(result => result.statusCode).sort(), [200,409]);
+    const result = results.find(item => item.statusCode === 200).json();
+    assert.equal(result.stock.find(row => row.sku === "iris-2").available, 34);
+    assert.equal(result.materials.find(row => row.sku === "liquid-iris").available, 2);
+    assert.equal(result.materials.find(row => row.sku === "label-2").available, 0);
+    assert.equal((await db.query("SELECT cost_toman FROM demo_batches")).rows[0].cost_toman, "3600");
+  });
 });
