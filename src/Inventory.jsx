@@ -1,3 +1,4 @@
+import Insights from "./Insights";
 import Campaigns from "./Campaigns";
 import CatalogEditor from "./CatalogEditor";
 import Pricing from "./Pricing";
@@ -86,7 +87,7 @@ function Editor({ item, save, busy, error, close, suppliers }) {
   </aside>;
 }
 
-const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری", catalog: "کاتالوگ عطر", campaigns: "کدهای تخفیف" };
+const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری", catalog: "کاتالوگ عطر", campaigns: "کدهای تخفیف", customers:"مشتریان", sales:"تحلیل فروش" };
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
   invalid_transition: "مرحله یا کد رهگیری معتبر نیست. فهرست را تازه‌سازی کن.",
@@ -105,6 +106,7 @@ export default function Inventory({ section }) {
   const stockItems = variants(data?.catalog);
   const materials = suppliesFor(data?.catalog);
   const supplies = tab === "materials";
+  const [orderCode, viewOrder] = useState(null);
   const [token, setToken] = useState("");
   const [selected, select] = useState(stockItems[0].sku);
   const [filter, setFilter] = useState("all");
@@ -187,14 +189,16 @@ export default function Inventory({ section }) {
       {Object.entries(tabs).map(([key, label]) =>
         <button key={key} disabled={busy} aria-pressed={tab === key} onClick={() => switchTab(key)}>{label}</button>)}
     </div>
-    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns"].includes(tab) ? <>
+    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {tab === "purchases" ? <Purchases materials={materials} purchases={data.purchases}/> : null}
+      {["customers","sales"].includes(tab) && <Insights orders={data.orders} customers={tab==="customers"}
+        openOrder={code=>{viewOrder(code);switchTab("fulfillment");}}/>}
       {tab === "campaigns" && <Campaigns campaigns={data.campaigns} busy={busy} save={load}/>}
       {tab === "catalog" && <CatalogEditor catalog={data.catalog} busy={busy} save={load}/>}
       {tab === "pricing" && <Pricing stockItems={stockItems} stock={data.stock} busy={busy} save={load}/>}
-      {tab === "fulfillment" && <Dispatch orders={data.orders} busy={busy} save={load}/>}
+      {tab === "fulfillment" && <Dispatch initialCode={orderCode} orders={data.orders} busy={busy} save={load}/>}
       {tab === "reports" && <Reports data={data} busy={busy}/>}
       {tab === "batches" && <Production data={data} busy={busy} save={load}/>}
     </> : <div className="stock-columns">

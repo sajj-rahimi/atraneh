@@ -110,8 +110,8 @@ export function inventoryRoutes(app, db, token) {
   campaignRoutes(app,db,authorize);
   catalogRoutes(app,db,authorize,snapshot,moveStock);
   async function queue(client) {
-    const { rows } = await client.query("SELECT code, created, receipt FROM demo_orders ORDER BY code DESC");
-    return rows.map(({code, created, receipt}) => ({...receipt, code, created: created.getTime()}));
+    const { rows } = await client.query("SELECT code, created, receipt, min(code) OVER (PARTITION BY guest) AS customer FROM demo_orders ORDER BY code DESC");
+    return rows.map(({code, created, receipt, customer}) => ({...receipt, code, customer, created: created.getTime()}));
   }
   app.get("/fulfillment", { onRequest: authorize }, () => queue(db));
   app.post("/fulfillment", {

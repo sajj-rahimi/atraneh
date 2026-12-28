@@ -19,7 +19,7 @@ function Detail({ order, busy, save }) {
   }
   return <article className="stock-pane dispatch-detail">
     <div className="stock-preview"><h2>سفارش {number(order.code)}</h2><span className="stock-status">{stageLabel(order)}</span></div>
-    <p>{order.delivery} · {date(order.created)}</p>
+    <p>مهمان {number(order.customer ?? 1)} · {order.delivery} · {date(order.created)}</p>
     {order.items.map((item,i) => <div className="stock-event" key={i}>
       <span className="stock-title"><img src={art(item.image)} alt=""/><span>{item.name}<small>{item.size}</small></span></span>
       <b>{number(item.qty)} عدد</b>
@@ -40,10 +40,10 @@ function Detail({ order, busy, save }) {
   </article>;
 }
 
-export default function Dispatch({ orders, busy, save }) {
+export default function Dispatch({ orders, busy, save, initialCode }) {
   const [query, search] = useState("");
   const [filter, setFilter] = useState("all");
-  const [code, select] = useState(null);
+  const [code, select] = useState(initialCode);
   const visible = orders.filter(order => {
     const stage = order.stage ?? 0;
     return (filter === "all" || (filter === "open" ? stage >= 0 && stage < 3 : stage === -1 || stage === 3))

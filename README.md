@@ -53,6 +53,14 @@ New entries appear in the shop, search, forum, reports and workshop. The ready-m
 
 The connected store renders prices and availability in the initial HTML and publishes both sizes as IRR offers in product structured data. Staff updates require the inventory key and the current stock revision. Confirmation rechecks prices and sales availability in the stock transaction.
 
+### Customer profiles and sales
+
+[مشتریان](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/customers) groups orders using the guest cookie. Staff see a label based on the first order number. The guest identifier and delivery form fields stay out of the report. A different browser, a cleared cookie or cookie expiry can create another profile. Search by guest number, order number or perfume name. Expand an order to open it in fulfillment.
+
+[تحلیل فروش](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/sales) uses the date of confirmation in Tehran. Choose the last 7, 30 or 90 calendar days including today, or all dates. Net merchandise sales include confirmed, undelivered orders. They exclude cancellations, discounts and delivery fees. A repeat guest has at least two non-cancelled orders within the selected period. The Excel workbook exports the filtered orders, products and guests. Cancelled orders have zero sales amounts. Product totals are before order-level discounts.
+
+On GitHub Pages, one browser represents one guest. **مثال آموزشی** displays fictional orders separately and is selected when the browser has no orders. **سفارش‌های این مرورگر** switches back to local checkout data. Connected staff always see the database orders.
+
 ### Discount campaigns
 
 [Open کدهای تخفیف](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/campaigns) to create, pause or resume a code. Codes start immediately and last for the configured number of 24-hour periods. The interface displays expiration in Tehran time. Use one code per order in the delivery step. Minimum spend and discounts apply only to merchandise. Percentage discounts round down to whole toman and fixed discounts cannot exceed the merchandise subtotal.

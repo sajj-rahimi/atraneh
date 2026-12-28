@@ -264,4 +264,25 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     await db.query("UPDATE demo_campaigns SET expires=0 WHERE code='FIXED'");
     assert.equal((await preview(a,"kit-012","FIXED")).statusCode,409);
   });
+
+  await t.test("guest grouping is stable and restricted to staff", async () => {
+    const headers = {authorization:"Bearer "+token};
+    const staff = (await app.inject({url:"/fulfillment",headers})).json();
+    assert.ok(staff.every(row=>!Object.hasOwn(row,"guest")));
+    for (const cookie of [a,b]) {
+      const guestQuote = (await quote(cookie,"amber-30")).json();
+      assert.equal((await buy(cookie,guestQuote.id)).statusCode,200);
+    }
+    const updated = (await app.inject({url:"/fulfillment",headers})).json();
+    const groups = [];
+    for (const cookie of [a,b]) {
+      const own = (await app.inject({url:"/orders",headers:{cookie}})).json();
+      assert.ok(own.every(row=>!Object.hasOwn(row,"customer")));
+      assert.ok(own.length);
+      const first = Math.min(...own.map(row=>row.code));
+      groups.push(first);
+      for (const row of own) assert.equal(updated.find(o=>o.code===row.code).customer,first);
+    }
+    assert.equal(new Set(groups).size,2);
+  });
 });
