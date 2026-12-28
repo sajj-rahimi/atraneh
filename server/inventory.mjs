@@ -1,3 +1,4 @@
+import { campaignRoutes, initializeCampaigns } from "./campaigns.mjs";
 import { catalogRoutes, initializeCatalog } from "./catalog.mjs";
 import { publicOffers, priceReason } from "../src/pricing.js";
 import { transition, quantities } from "../src/fulfillment.js";
@@ -7,6 +8,7 @@ import { materials, planBatch } from "../src/materials.js";
 
 export async function initializeInventory(db) {
   await initializeCatalog(db);
+  await initializeCampaigns(db);
   await db.query(`
     ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS paused boolean NOT NULL DEFAULT false;
     ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS threshold integer NOT NULL DEFAULT 5 CHECK (threshold >= 0);
@@ -105,6 +107,7 @@ export function inventoryRoutes(app, db, token) {
     const actual = Buffer.from(req.headers.authorization || "");
     if (actual.length !== expected.length || !timingSafeEqual(expected, actual)) fail(401, "unauthorized");
   }
+  campaignRoutes(app,db,authorize);
   catalogRoutes(app,db,authorize,snapshot,moveStock);
   async function queue(client) {
     const { rows } = await client.query("SELECT code, created, receipt FROM demo_orders ORDER BY code DESC");

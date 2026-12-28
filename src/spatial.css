@@ -839,3 +839,30 @@ html.spatial {
     display: none;
   }
 }
+
+.spatial .actions a.workshop-link {
+  display:flex;
+  direction:rtl;
+  width:auto;
+  gap:7px;
+  padding:0 12px;
+  font-size:13px;
+  white-space:nowrap;
+  border-radius:var(--radius-control);
+  background:#ffffff65;
+  border:var(--edge);
+  color:var(--emerald);
+}
+@media (min-width:761px) and (max-width:1100px) {
+  .spatial .bar nav { gap:2px; white-space:nowrap; }
+  .spatial .bar nav a { padding-inline:5px; font-size:14px; }
+  .spatial .bar { gap:1.5%; }
+}
+@media (min-width:761px) and (max-width:930px) {
+  .spatial .actions .workshop-link span { display:none; }
+  .spatial .actions a.workshop-link { padding:0 8px; }
+}
+@media (max-width:760px) {
+  .spatial .actions a.workshop-link { display:none; }
+  .spatial .mobile-links { max-height:calc(100dvh - 90px); overflow:auto; }
+}

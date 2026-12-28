@@ -24,6 +24,7 @@ function Detail({ order, busy, save }) {
       <span className="stock-title"><img src={art(item.image)} alt=""/><span>{item.name}<small>{item.size}</small></span></span>
       <b>{number(item.qty)} عدد</b>
     </div>)}
+    {order.coupon && <div className="stock-event"><span>تخفیف <bdi>{order.coupon}</bdi></span><b>{number(order.discount)} تومان</b></div>}
     <div className="stock-event"><span>جمع با هزینه تحویل</span><b>{number(order.total)} تومان</b></div>
     {order.tracking && <p>کد رهگیری پستی <bdi dir="ltr">{order.tracking}</bdi></p>}
     {action && <form onSubmit={submit}>

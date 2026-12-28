@@ -435,3 +435,8 @@
   background: #246850;
   margin-inline-end: 8px;
 }
+.coupon-entry { margin:16px 0; font-size:14px; }
+.coupon-entry > div { display:flex; gap:8px; margin-top:6px; }
+.coupon-entry input, .coupon-entry button { padding:9px 14px; background:#ffffff90; border:1px solid #22514136; border-radius:var(--radius-control); }
+.coupon-entry input { flex:1; min-width:0; }
+.coupon-entry button { color:var(--emerald); font-weight:600; }

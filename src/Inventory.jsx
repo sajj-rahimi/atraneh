@@ -1,10 +1,11 @@
+import Campaigns from "./Campaigns";
 import CatalogEditor from "./CatalogEditor";
 import Pricing from "./Pricing";
 import Dispatch from "./Dispatch";
 import React, { useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, History, KeyRound, LogOut, RefreshCw, Search, Warehouse, X } from "lucide-react";
 import { art } from "./art";
-import { connected } from "./navigation";
+import { connected, navigate } from "./navigation";
 import Reports from "./Reports";
 import { suppliesFor } from "./materials";
 import { Purchases, Production } from "./Production";
@@ -85,10 +86,11 @@ function Editor({ item, save, busy, error, close, suppliers }) {
   </aside>;
 }
 
-const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری", catalog: "کاتالوگ عطر" };
+const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری", catalog: "کاتالوگ عطر", campaigns: "کدهای تخفیف" };
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
   invalid_transition: "مرحله یا کد رهگیری معتبر نیست. فهرست را تازه‌سازی کن.",
+  duplicate_campaign: "این کد قبلاً ثبت شده است.",
   duplicate_product: "این کد قبلاً ثبت شده است. کد دیگری انتخاب کن.",
   invalid_product: "مشخصات و مقدارهای وارد شده را بررسی کن.",
   insufficient: "مواد کافی نیست. فهرست را تازه‌سازی کن.",
@@ -99,7 +101,7 @@ const messages = {
 
 export default function Inventory({ section }) {
   const [data, setData] = useState(() => connected ? null : practice());
-  const [tab, setTab] = useState(Object.hasOwn(tabs, section) ? section : "inventory");
+  const tab = Object.hasOwn(tabs, section) ? section : "inventory";
   const stockItems = variants(data?.catalog);
   const materials = suppliesFor(data?.catalog);
   const supplies = tab === "materials";
@@ -111,6 +113,13 @@ export default function Inventory({ section }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const editor = useRef(null);
+  React.useEffect(() => {
+    setFilter("all");
+    search("");
+    select(tab === "materials" ? materials[0].sku : stockItems[0].sku);
+    setNotice("");
+    setError("");
+  }, [tab]);
 
   async function load(change) {
     setBusy(true);
@@ -119,7 +128,13 @@ export default function Inventory({ section }) {
     try {
       const result = await workshop(token, tab, change);
       setData(previous => ({ ...previous, ...result }));
-      if (change) setNotice(tab === "catalog" ? "عطر در فروشگاه ثبت شد." : tab === "pricing" ? "تغییرات فروش ثبت شد." : tab === "fulfillment" ? "سفارش به‌روز شد." : tab === "batches" ? "سری تولید ثبت شد و موجودی به‌روز شد." : "تغییر موجودی ثبت شد.");
+      if (change) setNotice({
+        campaigns: "تغییرات تخفیف ثبت شد.",
+        catalog: "عطر در فروشگاه ثبت شد.",
+        pricing: "تغییرات فروش ثبت شد.",
+        fulfillment: "سفارش به‌روز شد.",
+        batches: "سری تولید ثبت شد و موجودی به‌روز شد.",
+      }[tab] || "تغییر موجودی ثبت شد.");
       return true;
     } catch (err) {
       if (err.message === "unauthorized") setData(null);
@@ -131,7 +146,7 @@ export default function Inventory({ section }) {
 
   if (!data) return <section className="wrap stock-page">
     <form className="stock-pane stock-login" onSubmit={e => { e.preventDefault(); load(); }}>
-      <KeyRound/><h1>ورود به انبار</h1>
+      <KeyRound/><h1>ورود به مدیریت کارگاه</h1>
       <label>کلید دسترسی کارگاه<input type="password" dir="ltr" required value={token} onChange={e => setToken(e.target.value.trim())}/></label>
       {error && <p role="alert">{error}</p>}
       <button className="btn" disabled={busy}>ورود</button>
@@ -143,12 +158,7 @@ export default function Inventory({ section }) {
   const items = catalog.map(item => ({...item, ...rows.find(row => row.sku === item.sku)}));
   const active = items.find(item => item.sku === selected);
   function switchTab(key) {
-    setTab(key);
-    setFilter("all");
-    search("");
-    select(key === "materials" ? materials[0].sku : stockItems[0].sku);
-    setNotice("");
-    setError("");
+    if (key !== tab) navigate(key === "inventory" ? "/inventory" : "/inventory/" + key);
   }
   function matches(item, key) {
     if (key === "capacity") return ["kit", "custom"].includes(item.sku);
@@ -167,7 +177,7 @@ export default function Inventory({ section }) {
 
   return <section className="wrap stock-page">
     <div className="stock-head">
-      <div><h1><Warehouse/> مدیریت موجودی</h1>
+      <div><h1><Warehouse/> مدیریت کارگاه</h1>
         <p>{connected ? "انبار عطرانه و ظرفیت کارگاه" : "نسخه تمرینی · تغییرات فقط در همین مرورگر ذخیره می‌شوند."}</p>
       </div>
       <button disabled={busy} onClick={() => load()} aria-label="تازه‌سازی"><RefreshCw size={18}/> تازه‌سازی</button>
@@ -177,10 +187,11 @@ export default function Inventory({ section }) {
       {Object.entries(tabs).map(([key, label]) =>
         <button key={key} disabled={busy} aria-pressed={tab === key} onClick={() => switchTab(key)}>{label}</button>)}
     </div>
-    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog"].includes(tab) ? <>
+    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {tab === "purchases" ? <Purchases materials={materials} purchases={data.purchases}/> : null}
+      {tab === "campaigns" && <Campaigns campaigns={data.campaigns} busy={busy} save={load}/>}
       {tab === "catalog" && <CatalogEditor catalog={data.catalog} busy={busy} save={load}/>}
       {tab === "pricing" && <Pricing stockItems={stockItems} stock={data.stock} busy={busy} save={load}/>}
       {tab === "fulfillment" && <Dispatch orders={data.orders} busy={busy} save={load}/>}

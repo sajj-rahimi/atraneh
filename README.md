@@ -30,6 +30,8 @@ The GitHub Pages preview, offline file and Nginx container run the static demo. 
 
 ## Inventory
 
+Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Each tab has a bookmarkable URL.
+
 [Practice with sample data](https://sajj-rahimi.github.io/atraneh/glass/#/inventory) on GitHub Pages. This preview stores adjustments in the browser and shares stock with checkout in that browser. It uses illustrative counts and never asks for a key.
 
 For the connected app, set a separate server-only `INVENTORY_TOKEN` before starting Fastify. Generate it with `openssl rand -hex 32`. Keep it out of Git and frontend environment variables. The staff API is disabled if the token is absent or shorter than 32 characters. Use the key at `/inventory` on localhost or HTTPS. This first version uses a shared staff key in memory. Reload or sign out to clear it.
@@ -50,6 +52,12 @@ New entries appear in the shop, search, forum, reports and workshop. The ready-m
 [Open قیمت‌گذاری](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/pricing) to change the price of an existing size, sample kit or custom bottle. Enter whole toman and a reason. Pausing a SKU blocks new purchases while retaining its counts and product page. Recent changes appear in the stock history. Price changes apply to open carts on the next load. Completed receipts keep their original prices.
 
 The connected store renders prices and availability in the initial HTML and publishes both sizes as IRR offers in product structured data. Staff updates require the inventory key and the current stock revision. Confirmation rechecks prices and sales availability in the stock transaction.
+
+### Discount campaigns
+
+[Open کدهای تخفیف](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/campaigns) to create, pause or resume a code. Codes start immediately and last for the configured number of 24-hour periods. The interface displays expiration in Tehran time. Use one code per order in the delivery step. Minimum spend and discounts apply only to merchandise. Percentage discounts round down to whole toman and fixed discounts cannot exceed the merchandise subtotal.
+
+The server checks eligibility at quote and confirmation. A confirmed order consumes one redemption, even after cancellation. A quote alone consumes none. The staff list remains private in the connected version. To test on GitHub Pages, create and redeem the code in the same browser.
 
 ### Order fulfillment
 

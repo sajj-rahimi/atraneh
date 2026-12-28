@@ -187,3 +187,18 @@
   .catalog-art { grid-template-columns:repeat(3,1fr); }
   .catalog-note { gap:5px; }
 }
+.campaign-panel { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); }
+.campaign-panel h2 { display:flex; align-items:center; gap:8px; }
+.campaign-panel label { min-width:0; }
+.campaign-panel p { margin-block:16px; }
+.campaign { border-top:1px solid #22514125; padding-block:18px; margin-top:14px; display:grid; gap:6px; }
+.campaign bdi { font:bold 18px monospace; overflow-wrap:anywhere; }
+.campaign button { justify-self:start; padding:8px 14px; border-radius:var(--radius-control); background:#ffffff80; }
+.stock-filters.workshop-tabs { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); }
+.workshop-tabs button { min-width:0; padding:7px 3px; }
+@media(max-width:1120px) {
+  .stock-filters.workshop-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:410px) {
+  .stock-filters.workshop-tabs button { font-size:12px; }
+}

@@ -1,3 +1,4 @@
+import { applyCoupon } from "./campaigns.mjs";
 import { readCatalog } from "./catalog.mjs";
 import { randomUUID } from "node:crypto";
 import { products } from "../src/products.js";
@@ -114,6 +115,7 @@ async function commit(db, guest, id) {
     if (quote.expired) reject(409, "expired");
     const { items, pickup } = quote.details;
     const { receipt, demand } = await calculate(client, items, pickup, true);
+    await applyCoupon(client,receipt,quote.details.coupon,true);
     if (receipt.items.some((item, index) => item.price !== items[index].price) ||
         receipt.total !== quote.details.total) reject(409, "price_changed");
     receipt.reference = "DEMO-" + id.slice(0, 8).toUpperCase();
@@ -161,10 +163,11 @@ export function orderRoutes(app, db, secure) {
   app.post("/quotes", {
     schema: { body: {
       type: "object", required: ["items", "pickup"], additionalProperties: false,
-      properties: { items: { type: "array", minItems: 1, maxItems: 50, items: line }, pickup: { type: "boolean" } },
+      properties: { coupon: { type:"string", pattern:"^[A-Z0-9][A-Z0-9_-]{2,23}$" }, items: { type: "array", minItems: 1, maxItems: 50, items: line }, pickup: { type: "boolean" } },
     } },
   }, async req => {
     const { receipt } = await calculate(db, req.body.items, req.body.pickup);
+    await applyCoupon(db,receipt,req.body.coupon);
     const id = randomUUID();
     await db.query("INSERT INTO demo_quotes(id,guest,details) VALUES ($1,$2,$3)", [id, req.guest, receipt]);
     return { ...receipt, id };

@@ -21,6 +21,8 @@ test("public pages have distinct Persian HTML, canonical paths and crawlable lin
     titles.add(head.match(/<title>(.*?)<\/title>/)[1]);
   }
   assert.equal(titles.size, publicPaths.length);
+  assert.match(render("/", origin).body, /href="\/inventory\/fulfillment"/);
+  assert.match(render("/inventory/campaigns", origin).head, /noindex/);
   assert.match(render("/product/tea", origin).head, /"@type":"Product"/);
   assert.match(render("/forum/greenley", origin).head, /"@type":"Article"/);
   assert.match(render("/orders", origin).head, /noindex/);
@@ -226,5 +228,40 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.doesNotMatch(page.head,/<script>1/);
     assert.equal(render("/forum/neroli","https://example.com",offers,catalog).status,200);
     assert.equal((await buy(a,q.id)).json().items[0].name,entry.name);
+  });
+
+  await t.test("discounts apply to goods only and the last redemption is atomic", async () => {
+    const headers = {authorization:"Bearer "+token};
+    const save = payload => app.inject({method:"POST",url:"/campaigns",headers,payload});
+    const campaign = {code:"SPRING10",kind:"percent",amount:10,minimum:150000,days:2,quota:1};
+    const preview = (cookie,id,coupon=campaign.code) =>
+      post(cookie,"/quotes",{items:[{id,qty:1}],pickup:false,coupon});
+    assert.equal((await app.inject("/campaigns")).statusCode,401);
+    assert.equal((await post(a,"/campaigns",campaign)).statusCode,401);
+    assert.equal((await save({...campaign,amount:110})).statusCode,400);
+    assert.equal((await save(campaign)).statusCode,200);
+    assert.equal((await save(campaign)).statusCode,409);
+    const qa = (await preview(a,"amber-2")).json();
+    const qb = (await preview(b,"orbit-2")).json();
+    assert.equal(qa.total,200000);
+    assert.equal(qa.discount,15000);
+    await save({code:campaign.code, active:false});
+    assert.equal((await buy(a,qa.id)).json().message,"invalid_coupon");
+    await save({code:campaign.code, active:true});
+    const results = await Promise.all([buy(a,qa.id),buy(b,qb.id)]);
+    assert.deepEqual(results.map(r=>r.statusCode).sort(),[200,409]);
+    const winner = results.findIndex(r=>r.statusCode===200);
+    const receipt = results[winner].json();
+    assert.equal(receipt.total,200000);
+    assert.equal(receipt.coupon,campaign.code);
+    assert.deepEqual((await buy([a,b][winner],[qa,qb][winner].id)).json(),receipt);
+    assert.equal((await app.inject({url:"/campaigns",headers})).json()[0].used,1);
+    assert.equal((await preview(a,"amber-2")).statusCode,409);
+    const fixed = {...campaign,code:"FIXED",kind:"fixed",amount:500000,minimum:160000};
+    await save(fixed);
+    assert.equal((await preview(a,"amber-2","FIXED")).statusCode,409);
+    assert.equal((await preview(a,"kit-012","FIXED")).json().total,65000);
+    await db.query("UPDATE demo_campaigns SET expires=0 WHERE code='FIXED'");
+    assert.equal((await preview(a,"kit-012","FIXED")).statusCode,409);
   });
 });

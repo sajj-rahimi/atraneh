@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import {
   ShoppingBag,
+  Warehouse,
   UserRound,
   Heart,
   Search,
@@ -96,7 +97,15 @@ function Header({ page, cart }) {
   return (
     <header
       className="topbar"
-      onClick={(e) => e.target.closest("a") && expand(false)}
+      onClick={e => {
+        const link = e.target.closest("a");
+        if (!link) return;
+        expand(false);
+        if (connected && page === "inventory" && link.pathname === "/inventory/fulfillment" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+          e.preventDefault();
+          navigate(link.pathname);
+        }
+      }}
     >
       <div className="wrap bar">
         <button
@@ -114,6 +123,9 @@ function Header({ page, cart }) {
           <Nav items={links} page={page} />
         </nav>
         <div className="actions">
+          <a className="workshop-link" href={href("/inventory/fulfillment")} title="مدیریت کارگاه و سفارش‌ها" aria-label="مدیریت کارگاه">
+            <Warehouse size={17}/><span>مدیریت کارگاه</span>
+          </a>
           <a href={href("/cart")} aria-label="سبد خرید">
             <ShoppingBag />
             {count > 0 && <b>{count.toLocaleString("fa")}</b>}
@@ -131,6 +143,7 @@ function Header({ page, cart }) {
           <Nav
             items={[
               ["account", "عطرانه من"],
+              ["inventory/fulfillment", "مدیریت کارگاه و سفارش‌ها"],
               ...links,
               ...extra,
               ["help", "راهنمای خرید"],
@@ -479,7 +492,7 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
         ["help", "راهنمای خرید"],
         ["story", "درباره ما"],
         ["account", "عطرانه من"],
-        ["inventory", "مدیریت موجودی"],
+        ["inventory", "مدیریت کارگاه"],
         ["design-system", "راهنمای طراحی"],
         ["cart", "سبد خرید"],
         ["search", "جستجو"],
@@ -503,7 +516,7 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
   return (
     <Offers.Provider value={offers}>
       <Header page={page} cart={cart} />
-      <main key={page === "checkout" ? page : path}>
+      <main key={["checkout","inventory"].includes(page) ? page : path}>
         {page === "home" && <Hero />}
         {["cart", "checkout", "success", "orders"].includes(page) ? (
           <Cart {...{ page, id, cart, setCart }} />
@@ -545,6 +558,7 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
             <strong>کشف عطرانه</strong>
             <Nav items={links} page={page} />
             <a href={href("/story")}>درباره ما</a>
+            <a href={href("/inventory/fulfillment")}>مدیریت کارگاه و سفارش‌ها</a>
           </div>
           <div className="footer-col">
             <strong>

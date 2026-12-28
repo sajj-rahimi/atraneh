@@ -1,4 +1,5 @@
-import { readOrders, reserve } from "./workshop";
+import { discountFor, validCode } from "./discounts";
+import { readOrders, reserve, practice, digits } from "./workshop";
 import { stageLabel } from "./fulfillment";
 import { connected, href, navigate } from "./navigation";
 import { ordersApi } from "./orders";
@@ -193,6 +194,7 @@ function Orders({ setCart, orders }) {
               <small>
                 {order.delivery} · {order.fee ? money(order.fee) : "رایگان"}
               </small>
+              {order.coupon && <small>تخفیف <bdi>{order.coupon}</bdi> · {money(order.discount)}</small>}
               <b>جمع کل {money(order.total)}</b>
             </div>
             <button
@@ -320,6 +322,7 @@ function Confirmation({ id, orders }) {
             <dt>تعداد کالا</dt>
             <dd>{number(receipt.count)}</dd>
           </div>
+          {receipt.coupon && <div><dt>تخفیف <bdi>{receipt.coupon}</bdi></dt><dd>{money(receipt.discount)}</dd></div>}
           {receipt.reference && <div><dt>پیگیری پرداخت آزمایشی</dt><dd dir="ltr">{receipt.reference}</dd></div>}
           <div>
             <dt>روش تحویل</dt>
@@ -370,6 +373,7 @@ function Payment({ delivery, count, total, onPay, busy, error, quote }) {
           <div><dt>فروشنده</dt><dd>عطرانه</dd></div>
           <div><dt>تعداد کالا</dt><dd>{number(count)}</dd></div>
           <div><dt>تحویل</dt><dd>{delivery.label}</dd></div>
+          {quote?.coupon && <div><dt>تخفیف <bdi>{quote.coupon}</bdi></dt><dd>{money(quote.discount)}</dd></div>}
           <div><dt>مبلغ نهایی</dt><dd>{money(quote?.total ?? total)}</dd></div>
         </dl>
         {quote && quote.total !== total && <p role="status">مبلغ بر اساس قیمت روز به‌روزرسانی شد.</p>}
@@ -393,6 +397,8 @@ export default function Cart({ page, id, cart, setCart }) {
   const [quote, setQuote] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [code, setCode] = useState("");
+  const [applied, apply] = useState(null);
   const [method, setMethod] = useState(0);
   const checkout = page === "checkout";
   React.useEffect(() => {
@@ -416,7 +422,31 @@ export default function Cart({ page, id, cart, setCart }) {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const delivery = methods[method];
-  const total = subtotal + (checkout ? delivery.fee : 0);
+  const discount = applied?.discount || 0;
+  const total = subtotal + (checkout ? delivery.fee : 0) - discount;
+  async function reviewCoupon() {
+    if (busy) return;
+    setError("");
+    if (applied) { apply(null); setCode(""); return; }
+    setBusy(true);
+    try {
+      const result = await calculateQuote(code);
+      apply({coupon:code, discount:result.discount});
+    } catch (err) {
+      setError(err.message);
+    } finally { setBusy(false); }
+  }
+  async function calculateQuote(coupon) {
+    const invalid = "کد معتبر نیست یا حداقل خرید و شرایط تخفیف برقرار نیست.";
+    if (coupon && !validCode.test(coupon)) throw new Error(invalid);
+    if (connected) {
+      const items = cart.map(({id,qty}) => ({id,qty}));
+      return ordersApi("quotes", {items,pickup:method===1,coupon});
+    }
+    const amount = coupon ? discountFor(practice().campaigns.find(c=>c.code===coupon),subtotal) : 0;
+    if (coupon && !amount) throw new Error(invalid);
+    return {coupon,discount:amount,total:subtotal+delivery.fee-amount};
+  }
   const adjust = (id, qty) =>
     setCart((prev) =>
       prev
@@ -431,7 +461,8 @@ export default function Cart({ page, id, cart, setCart }) {
       reference: "DEMO-" + Date.now().toString(36).toUpperCase(),
       kit: cart.some(item => item.id.startsWith("kit-")),
       count,
-      total,
+      total:quote.total,
+      ...(quote.coupon && {coupon:quote.coupon,discount:quote.discount}),
       delivery: delivery.label,
       pickup: method === 1,
       fee: delivery.fee,
@@ -472,18 +503,16 @@ export default function Cart({ page, id, cart, setCart }) {
   async function reviewPayment() {
     if (busy || blocked) return;
     setError("");
-    if (connected) {
-      setBusy(true);
-      try {
-        const items = cart.map(({ id, qty }) => ({ id, qty }));
-        setQuote(await ordersApi("quotes", { items, pickup: method === 1 }));
-      } catch (err) {
-        setError(err.message);
-        return;
-      } finally {
-        setBusy(false);
-      }
-    }
+    setBusy(true);
+    try {
+      const result = await calculateQuote(code || undefined);
+      setQuote(result);
+      if (code) apply({coupon:code,discount:result.discount});
+    } catch (err) {
+      apply(null);
+      setError(err.message);
+      return;
+    } finally { setBusy(false); }
     setValidated(true);
     navigate("/checkout/payment");
   }
@@ -580,11 +609,20 @@ export default function Cart({ page, id, cart, setCart }) {
                 </span>
               </div>
             ))}
+          {checkout && <div className="coupon-entry">
+            <label htmlFor="coupon-code">کد تخفیف</label>
+            <div><input id="coupon-code" maxLength={24} dir="ltr" disabled={busy || !!applied} value={code}
+              onKeyDown={e=>{if(e.key==="Enter" && code) {e.preventDefault(); reviewCoupon();}}}
+              onChange={e=>{setCode(digits(e.target.value).trim().toUpperCase());setError("");}}/>
+              <button type="button" disabled={!code || busy} onClick={reviewCoupon}>{applied?"حذف":"اعمال"}</button>
+            </div>
+          </div>}
           <dl aria-live="polite">
             <div>
               <dt>جمع کالاها ({number(count)})</dt>
               <dd>{money(subtotal)}</dd>
             </div>
+            {applied && <div><dt>تخفیف</dt><dd>− {money(discount)}</dd></div>}
             <div>
               <dt>هزینه تحویل</dt>
               <dd>

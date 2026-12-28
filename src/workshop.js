@@ -1,3 +1,4 @@
+import { discountFor, validCampaign } from "./discounts";
 import { initialCatalog, validProduct } from "./catalog";
 import { skuOf, publicOffers, priceReason } from "./pricing";
 import { transition, quantities } from "./fulfillment";
@@ -47,7 +48,7 @@ function apply(row, delta, reason, threshold = row.threshold, purchase) {
 }
 
 export function practice() {
-  return { catalog:initialCatalog, ...inventoryData(), orders: readOrders() };
+  return { campaigns:[], catalog:initialCatalog, ...inventoryData(), orders: readOrders() };
 }
 
 function persist(data) {
@@ -69,6 +70,14 @@ export function reserve(receipt) {
     const row = data.stock.find(item => item.sku === sku);
     if (!row || row.available < qty) throw new Error("موجودی کافی نیست. تعداد یا حجم کالا را در سبد تغییر بده.");
     apply(row, -qty, "رزرو سفارش " + number(receipt.code));
+  }
+  if (receipt.coupon) {
+    const campaign = data.campaigns.find(c => c.code === receipt.coupon);
+    const subtotal = receipt.items.reduce((sum,item) => sum + item.qty * item.price,0);
+    const discount = discountFor(campaign,subtotal);
+    if (!discount || discount !== receipt.discount || subtotal+receipt.fee-discount !== receipt.total)
+      throw new Error("کد تخفیف دیگر معتبر نیست. به مرحله تحویل برگرد.");
+    campaign.used++;
   }
   data.orders.unshift({ ...receipt, reserved: true });
   return persist(data);
@@ -97,7 +106,17 @@ function simulate(route, change) {
     data.orders[index] = next;
     return persist(data);
   }
-  if (route === "catalog") {
+  if (route === "campaigns") {
+    const existing = data.campaigns.find(c=>c.code === change.code);
+    if (typeof change.active === "boolean") {
+      if (!existing || existing.active === change.active) throw new Error("stale");
+      existing.active = change.active;
+    } else {
+      if (existing) throw new Error("duplicate_campaign");
+      if (!validCampaign(change)) throw new Error("invalid_campaign");
+      data.campaigns.unshift({...change, active:true, used:0, expires:Date.now()+change.days*86400000});
+    }
+  } else if (route === "catalog") {
     const { entry, opening } = change;
     if (!validProduct(entry,opening)) throw new Error("invalid_product");
     const existing = data.catalog.find(p => p.id === entry.id);
@@ -157,6 +176,6 @@ export async function workshop(token, route, change) {
     const result = await request(route, change);
     return route === "inventory" ? { stock: result } : result;
   }
-  const [stock, supplies, purchases, orders, catalog] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog")]);
-  return { stock, materials: supplies, purchases, orders, catalog };
+  const [stock, supplies, purchases, orders, catalog, campaigns] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns")]);
+  return { stock, materials: supplies, purchases, orders, catalog, campaigns };
 }
