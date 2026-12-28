@@ -1,3 +1,4 @@
+import { href, navigate } from "./navigation";
 import { local } from "./store";
 import { art } from "./art";
 import React, { useState } from "react";
@@ -239,7 +240,7 @@ function Quiz({ add }) {
             {ready ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18} />
           </button>
         </div>
-        <a className="bp-link" href="#/samples">
+        <a className="bp-link" href={href("/samples")}>
           نمونه‌ها را دارم <ChevronLeft size={16} />
         </a>
       </section>
@@ -273,7 +274,7 @@ function Samples() {
   const main = (note + active) % 3;
   const select = () => {
     activate({ profile: current, sample: active });
-    location.hash = "/passport";
+    navigate("/passport");
   };
   return (
     <div className="bp-split">
@@ -370,7 +371,7 @@ function Samples() {
         <button className="btn" onClick={select}>
           ثبت نسخه {variants[active]} در شناسنامه <ArrowLeft size={18} />
         </button>
-        <a className="bp-link" href="#/quiz">
+        <a className="bp-link" href={href("/quiz")}>
           طراحی دوباره <RefreshCcw size={15} />
         </a>
       </section>
@@ -462,10 +463,10 @@ function Passport({ add }) {
             هنوز نسخه‌ای ثبت نکرده‌ای. با انتخاب رایحه محبوبت، مشخصات آن برای
             سفارش بعدی در همین مرورگر ذخیره می‌شود.
           </p>
-          <a className="btn" href="#/quiz">
+          <a className="btn" href={href("/quiz")}>
             طراحی عطر من <ArrowLeft size={18} />
           </a>
-          <a className="bp-link" href="#/samples">
+          <a className="bp-link" href={href("/samples")}>
             مقایسه نمونه‌ها <ChevronLeft size={16} />
           </a>
         </section>
@@ -507,7 +508,7 @@ function Passport({ add }) {
         </button>
         <a
           className="bp-link"
-          href="#/samples"
+          href={href("/samples")}
           onClick={() => write(profileKey, profile)}
         >
           تغییر انتخاب <RefreshCcw size={15} />

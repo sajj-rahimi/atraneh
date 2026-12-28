@@ -1,7 +1,8 @@
+import { connected, href, navigate } from "./navigation";
 import { local } from "./store";
 import { art } from "./art";
 import React, { useState, useEffect } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import {
   ShoppingBag,
   UserRound,
@@ -26,95 +27,8 @@ import "./spatial.css";
 import "./system.css";
 import DesignSystem from "./DesignSystem";
 
-const products = [
-  [
-    "citrus",
-    "نارنجستان",
-    "مرکباتی",
-    "خنک و شاداب",
-    "صبح بهاری در حیاطی پر از شکوفه. ترنج تازه کم‌کم جایش را به بهارنارنج و گرمای ملایم سدر می‌دهد.",
-    1500000,
-    [
-      ["بهارنارنج", 98, "#df8b3d"],
-      ["ترنج", 76, "#8a9a66"],
-      ["سدر", 48, "#bd9776"],
-    ],
-  ],
-  [
-    "leather",
-    "چرم تبریز",
-    "چرمی",
-    "گرم و تلخ",
-    "زعفران در آغاز و بوی چرم نرم در میانه، با ردی از کهربا که تا پایان روی پوست می‌ماند.",
-    1850000,
-    [
-      ["چرم", 96, "#935335"],
-      ["زعفران", 70, "#e29331"],
-      ["کهربا", 58, "#b3844a"],
-    ],
-  ],
-  [
-    "orbit",
-    "مدار",
-    "معدنی",
-    "خنک و فلزی",
-    "خنکای فلز زیر باران، با شروعی از فلفل صورتی و پایانی آرام از مشک سفید.",
-    1650000,
-    [
-      ["فلزی", 94, "#83969e"],
-      ["مشک", 75, "#b1aaa0"],
-      ["فلفل صورتی", 50, "#c98687"],
-    ],
-  ],
-  [
-    "iris",
-    "بنفشه",
-    "گلی",
-    "پودری و لطیف",
-    "بنفشه با طراوت برگ‌های سبز باز می‌شود. نرمی زنبق و مشک سفید به‌آرامی روی پوست باقی می‌ماند.",
-    1600000,
-    [
-      ["زنبق", 95, "#9875a7"],
-      ["بنفشه", 80, "#bc9dd3"],
-      ["مشک", 48, "#baa798"],
-    ],
-  ],
-  [
-    "tea",
-    "چای باران",
-    "سبز",
-    "خنک و گیاهی",
-    "تلخی ظریف چای سبز کنار شیرینی انجیر تازه قرار می‌گیرد. در پایان بوی ریشه خس‌خس به یاد خاک باران‌خورده می‌ماند.",
-    1450000,
-    [
-      ["چای سبز", 96, "#899951"],
-      ["انجیر", 73, "#915b6e"],
-      ["خس‌خس", 56, "#ad885b"],
-    ],
-  ],
-  [
-    "amber",
-    "شب کاشان",
-    "عنبری",
-    "گرم و شیرین",
-    "زعفران راه را برای گل محمدی باز می‌کند و گرمای عنبر تا ساعت‌ها حس گلبرگ‌ها را زنده نگه می‌دارد.",
-    1900000,
-    [
-      ["گل محمدی", 95, "#c17475"],
-      ["زعفران", 78, "#e19336"],
-      ["عنبر", 64, "#ad6741"],
-    ],
-  ],
-].map(([id, name, family, mood, description, price, notes]) => ({
-  id,
-  name,
-  family,
-  mood,
-  description,
-  price,
-  notes,
-  image: art(id),
-}));
+import { products as catalog } from "./products";
+export const products = catalog.map(product => ({ ...product, image: art(product.id) }));
 const links = [
   ["shop", "فروشگاه"],
   ["discover", "پیشنهاد عطر"],
@@ -129,18 +43,21 @@ const extra = [
   ["orders", "سفارش‌های من"],
 ];
 const money = (n) => n.toLocaleString("fa-IR") + " تومان";
-const route = () => location.hash.slice(2) || "home";
+const route = () => (connected ? location.pathname.slice(1) : location.hash.slice(2)) || "home";
 function stored(key, initial) {
-  const [value, set] = useState(() => {
+  function read() {
     try {
       return JSON.parse(local.getItem(key)) ?? initial;
     } catch {
       return initial;
     }
-  });
+  }
+  const [value, set] = useState(() => connected ? null : read());
   useEffect(() => {
-    local.setItem(key, JSON.stringify(value));
+    if (value === null) set(read());
+    else local.setItem(key, JSON.stringify(value));
   }, [value]);
+  if (value === null) return [initial, set];
   return [value, set];
 }
 function shine(e) {
@@ -151,7 +68,7 @@ function shine(e) {
 }
 function Nav({ items, page }) {
   return items.map(([id, name]) => (
-    <a key={id} href={"#/" + id} aria-current={page === id ? "page" : undefined}>
+    <a key={id} href={href("/" + id)} aria-current={page === id ? "page" : undefined}>
       {name}
     </a>
   ));
@@ -188,21 +105,21 @@ function Header({ page, cart }) {
         >
           {open ? <X /> : <Menu />}
         </button>
-        <a className="brand" href="#/">
+        <a className="brand" href={href("/")}>
           ATRANEH
         </a>
         <nav>
           <Nav items={links} page={page} />
         </nav>
         <div className="actions">
-          <a href="#/cart" aria-label="سبد خرید">
+          <a href={href("/cart")} aria-label="سبد خرید">
             <ShoppingBag />
             {count > 0 && <b>{count.toLocaleString("fa")}</b>}
           </a>
-          <a className="person" href="#/account" aria-label="عطرانه من">
+          <a className="person" href={href("/account")} aria-label="عطرانه من">
             <UserRound />
           </a>
-          <a href="#/search" aria-label="جستجو">
+          <a href={href("/search")} aria-label="جستجو">
             <Search />
           </a>
         </div>
@@ -237,10 +154,10 @@ function Hero() {
           <h1>عطری برای خودت</h1>
           <p>سه نمونه را امتحان کن و رایحه‌ی خودت را انتخاب کن.</p>
           <div className="hero-choices">
-            <a href="#/discover" className="btn light">
+            <a href={href("/discover")} className="btn light">
               پیشنهاد عطر <ArrowLeft size={18} />
             </a>
-            <a href="#/quiz" className="btn hero-secondary">
+            <a href={href("/quiz")} className="btn hero-secondary">
               ساخت عطر اختصاصی
             </a>
           </div>
@@ -250,6 +167,7 @@ function Hero() {
   );
 }
 function Collection({ page, liked, like, related }) {
+  const Heading = page === "home" ? "h2" : "h1";
   const [sort, order] = useState("default"),
     [term, change] = useState(""),
     [family, filter] = useState("");
@@ -283,7 +201,7 @@ function Collection({ page, liked, like, related }) {
   return (
     <section className="collection wrap">
       <div className="heading">
-        <h2>
+        <Heading>
           {home
             ? related
               ? "شاید این‌ها را هم بپسندی"
@@ -293,13 +211,13 @@ function Collection({ page, liked, like, related }) {
               : page === "search"
                 ? "جستجو"
                 : "فروشگاه"}
-        </h2>
+        </Heading>
         {home ? (
-          <a href="#/shop">
+          <a href={href("/shop")}>
             مشاهده همه <ArrowLeft size={18} />
           </a>
         ) : (
-          <a href={saved ? "#/shop" : "#/saved"}>
+          <a href={href(saved ? "/shop" : "/saved")}>
             {saved ? "فروشگاه" : "علاقه‌مندی‌ها"} <Heart size={18} />
           </a>
         )}
@@ -363,7 +281,7 @@ function Collection({ page, liked, like, related }) {
       <div className={home ? "grid featured" : "grid"}>
         {list.map((p) => (
           <article className="product-card" key={p.id} onPointerMove={shine}>
-            <a href={"#/product/" + p.id}>
+            <a href={href("/product/" + p.id)}>
               <div className="product-photo">
                 <img src={p.image} alt={p.name} />
               </div>
@@ -406,7 +324,7 @@ function Detail({ p, add, liked, like }) {
         </button>
       </div>
       <div className="info">
-        <a className="crumb" href="#/shop">
+        <a className="crumb" href={href("/shop")}>
           فروشگاه <ChevronLeft size={14} /> {p.family}
         </a>
         <h1>{p.name}</h1>
@@ -451,8 +369,8 @@ function Detail({ p, add, liked, like }) {
         </div>
         <p>{p.description}</p>
         <Notes id={p.id} />
-        <p className="forum-product-link"><a href={"#/forum/" + p.id}>نقد و گفت‌وگو دربارهٔ رایحه <ArrowLeft size={16} /></a></p>
-        <a href="#/quiz">
+        <p className="forum-product-link"><a href={href("/forum/" + p.id)}>نقد و گفت‌وگو دربارهٔ رایحه <ArrowLeft size={16} /></a></p>
+        <a href={href("/quiz")}>
           طراحی عطر اختصاصی <ArrowLeft size={16} />
         </a>
       </div>
@@ -478,15 +396,15 @@ function Story() {
           انتخابت را در شناسنامه عطر نگه دار تا دفعه بعد همان نسخه را سفارش
           بدهی.
         </p>
-        <a href="#/quiz" className="btn">
+        <a href={href("/quiz")} className="btn">
           شروع طراحی عطر <ArrowLeft />
         </a>
       </div>
     </section>
   );
 }
-function App() {
-  const [path, go] = useState(route),
+export function App({ initialPath }) {
+  const [path, go] = useState(initialPath || route),
     [cart, setCart] = stored("atr-cart", []),
     [liked, save] = stored("atr-hearts", []);
   const [page, id] = path.split("/");
@@ -495,8 +413,9 @@ function App() {
       go(route());
       window.scrollTo(0, 0);
     };
-    window.addEventListener("hashchange", change);
-    return () => window.removeEventListener("hashchange", change);
+    const event = connected ? "popstate" : "hashchange";
+    window.addEventListener(event, change);
+    return () => window.removeEventListener(event, change);
   }, []);
   const add = (source) => {
     const { id, name, size, price, profile, image } = source;
@@ -516,12 +435,14 @@ function App() {
         ? c.map((i) => (i.id === item.id ? { ...i, qty: i.qty + 1 } : i))
         : [...c, { ...item, qty: 1 }],
     );
-    location.hash = "/cart";
+    navigate("/cart");
   };
   const current = products.find((p) => p.id === id);
   const pages = { "design-system": DesignSystem, guide: Guide, help: Help, account: Account, story: Story };
   const View = Object.hasOwn(pages, page) ? pages[page] : null;
   useEffect(() => {
+    if (connected && initialPath === path) return;
+    const previous = document.title;
     document.title =
       ([
         ...links,
@@ -537,6 +458,7 @@ function App() {
       ].find(([key]) => key === page)?.[1] ||
         current?.name ||
         "عطری برای خودت") + " | عطرانه";
+    return () => { document.title = previous; };
   }, [path]);
   const shared = {
     page,
@@ -574,7 +496,7 @@ function App() {
         ) : (
           <section className="wrap guide-page">
             <h1>این صفحه پیدا نشد.</h1>
-            <a className="btn" href="#/shop">
+            <a className="btn" href={href("/shop")}>
               بازگشت به فروشگاه
             </a>
           </section>
@@ -583,26 +505,26 @@ function App() {
       </main>
       <footer>
         <div className="wrap">
-          <a className="brand" href="#/">
+          <a className="brand" href={href("/")}>
             ATRANEH
           </a>
           <div className="footer-col">
             <strong>کشف عطرانه</strong>
             <Nav items={links} page={page} />
-            <a href="#/story">درباره ما</a>
+            <a href={href("/story")}>درباره ما</a>
           </div>
           <div className="footer-col">
             <strong>
-              <a href="#/account">عطرانه من</a>
+              <a href={href("/account")}>عطرانه من</a>
             </strong>
             <Nav items={extra} />
           </div>
           <div className="footer-col">
             <strong>راهنمای خرید</strong>
-            <a href="#/support">راهنمای عطرانه</a>
-            <a href="#/guide">راهنمای انتخاب رایحه</a>
-            <a href="#/help">پرسش‌های متداول</a>
-            <a href="#/help">ارسال و حریم خصوصی</a>
+            <a href={href("/support")}>راهنمای عطرانه</a>
+            <a href={href("/guide")}>راهنمای انتخاب رایحه</a>
+            <a href={href("/help")}>پرسش‌های متداول</a>
+            <a href={href("/help")}>ارسال و حریم خصوصی</a>
             <small>نسخه نمایشی · بدون پرداخت واقعی</small>
           </div>
         </div>
@@ -610,4 +532,14 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+if (!import.meta.env.SSR) {
+  const root = document.getElementById("root");
+  const legacy = location.hash.slice(2);
+  if (connected && location.hash.startsWith("#/") && /^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(legacy)) {
+    location.replace("/" + legacy);
+  } else if (root.hasChildNodes()) {
+    hydrateRoot(root, <App initialPath={route()} />);
+  } else {
+    createRoot(root).render(<App />);
+  }
+}

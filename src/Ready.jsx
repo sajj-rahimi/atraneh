@@ -1,3 +1,4 @@
+import { href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass, RotateCcw } from "lucide-react";
 import "./ready.css";
@@ -111,7 +112,7 @@ function ReadyResults({ products, answers, restart, edit }) {
       <div className="ready-result-grid">
         {results.map(({ product, matches, season }) => (
           <article key={product.id} className="ready-card">
-            <a href={"#/product/" + product.id}>
+            <a href={href("/product/" + product.id)}>
               <img src={product.image} alt="" />
               <div className="ready-card-copy">
                 <h2>{product.name}</h2>
@@ -127,7 +128,7 @@ function ReadyResults({ products, answers, restart, edit }) {
       <div className="ready-actions">
         <button className="ready-secondary" type="button" onClick={edit}>ویرایش پاسخ‌ها</button>
         <button className="ready-secondary" type="button" onClick={restart}><RotateCcw size={16} /> شروع دوباره</button>
-        <a className="btn" href="#/shop">مشاهدهٔ همهٔ عطرها <ArrowLeft size={16} /></a>
+        <a className="btn" href={href("/shop")}>مشاهدهٔ همهٔ عطرها <ArrowLeft size={16} /></a>
       </div>
     </div>
   );

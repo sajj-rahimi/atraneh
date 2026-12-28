@@ -1,3 +1,5 @@
+import { connected, href, navigate } from "./navigation";
+import { ordersApi } from "./orders";
 import { local } from "./store";
 import React, { useState } from "react";
 import {
@@ -131,8 +133,23 @@ function Fulfillment({ order }) {
   );
 }
 
-function Orders({ setCart }) {
-  const orders = readOrders();
+function Receipts({ page, id, setCart }) {
+  const [orders, setOrders] = useState(() => connected ? null : readOrders());
+  const [error, setError] = useState("");
+  React.useEffect(() => {
+    if (connected) ordersApi("orders").then(setOrders).catch(err => setError(err.message));
+  }, []);
+  if (!orders) return (
+    <section className="wrap cart-end">
+      {error ? <><p role="alert">{error}</p><button className="btn" onClick={() => location.reload()}>تلاش دوباره</button></>
+        : <p role="status">در حال دریافت سفارش‌ها…</p>}
+    </section>
+  );
+  if (page === "success") return <Confirmation id={id} orders={orders} />;
+  return <Orders orders={orders} setCart={setCart} />;
+}
+
+function Orders({ setCart, orders }) {
   function reorder(items) {
     setCart((prev) => {
       const merged = new Map(prev.map((item) => [item.id, item]));
@@ -145,14 +162,14 @@ function Orders({ setCart }) {
       }
       return Array.from(merged.values());
     });
-    window.location.hash = "/cart";
+    navigate("/cart");
   }
   if (!orders.length)
     return (
       <section className="wrap cart-end">
         <ShoppingBag size={46} />
         <h1>هنوز سفارشی ثبت نکرده‌اید</h1>
-        <a href="#/shop" className="btn">
+        <a href={href("/shop")} className="btn">
           مشاهده عطرها <ArrowLeft size={18} />
         </a>
       </section>
@@ -162,16 +179,16 @@ function Orders({ setCart }) {
       <h1>سفارش‌های من</h1>
       <p>فقط سفارش‌های آزمایشی همین مرورگر نمایش داده می‌شوند.</p>
       {orders.map((order) => (
-        <article key={order.created} className="cart-receipt panel">
+        <article key={order.code} className="cart-receipt panel">
           <div className="cart-title">
-            <h2><a href={"#/success/" + order.code}>رسید سفارش {number(order.code)}</a></h2>
+            <h2><a href={href("/success/" + order.code)}>رسید سفارش {number(order.code)}</a></h2>
             <time dateTime={new Date(order.created).toISOString()}>
               {new Date(order.created).toLocaleDateString("fa-IR", {
                 dateStyle: "medium",
               })}
             </time>
           </div>
-          {order.reference && <Fulfillment order={order} />}
+          {!connected && order.reference && <Fulfillment order={order} />}
           {order.items.map((item) => (
             <div className="cart-mini" key={item.id}>
               <img src={art(imageKey(item))} alt="" />
@@ -183,7 +200,7 @@ function Orders({ setCart }) {
                 {item.profile && (
                   <a
                     className="cart-text"
-                    href="#/samples"
+                    href={href("/samples")}
                     onClick={() =>
                       local.setItem(
                         "atraneh:profile",
@@ -301,14 +318,13 @@ function Steps({ step }) {
   );
 }
 
-function Confirmation({ id }) {
-  const orders = readOrders();
+function Confirmation({ id, orders }) {
   const receipt = id ? orders.find(order => String(order.code) === id) : orders[0];
   if (!receipt)
     return (
       <section className="wrap cart-end">
         <h1>رسید در این مرورگر پیدا نشد</h1>
-        <a className="btn" href="#/shop">
+        <a className="btn" href={href("/shop")}>
           مشاهده فروشگاه <ArrowLeft size={17} />
         </a>
       </section>
@@ -319,7 +335,7 @@ function Confirmation({ id }) {
       <div className="cart-end">
         <Check size={46} strokeWidth={1.2} />
         <h1>سفارش آزمایشی ثبت شد</h1>
-        <p>این رسید فقط در همین مرورگر ذخیره شد. مبلغی از حساب شما کم نشده است.</p>
+        <p>{connected ? "رسید آزمایشی با شناسه مهمان روی سرور ذخیره شد." : "این رسید فقط در همین مرورگر ذخیره شد."} مبلغی از حساب شما کم نشده است.</p>
         <dl>
           <div>
             <dt>شماره سفارش</dt>
@@ -345,7 +361,7 @@ function Confirmation({ id }) {
             مورد علاقه‌تان را انتخاب کنید.
           </p>
         )}
-        <a className="btn" href={receipt.kit ? "#/samples" : "#/shop"}
+        <a className="btn" href={href(receipt.kit ? "/samples" : "/shop")}
           onClick={() => {
             const kit = receipt.items.find(item => item.profile);
             if (kit) local.setItem("atraneh:profile", JSON.stringify(kit.profile));
@@ -353,7 +369,7 @@ function Confirmation({ id }) {
           {receipt.kit ? "مقایسه سه نمونه" : "بازگشت به فروشگاه"}{" "}
           <ArrowLeft size={17} />
         </a>
-        <a className="cart-text" href="#/orders">
+        <a className="cart-text" href={href("/orders")}>
           پیگیری سفارش‌های من
         </a>
       </div>
@@ -361,7 +377,7 @@ function Confirmation({ id }) {
   );
 }
 
-function Payment({ delivery, count, total, onPay }) {
+function Payment({ delivery, count, total, onPay, busy, error, quote }) {
   const [failed, setFailed] = useState(false);
   const Icon = failed ? CircleAlert : CreditCard;
   return (
@@ -379,15 +395,17 @@ function Payment({ delivery, count, total, onPay }) {
           <div><dt>فروشنده</dt><dd>عطرانه</dd></div>
           <div><dt>تعداد کالا</dt><dd>{number(count)}</dd></div>
           <div><dt>تحویل</dt><dd>{delivery.label}</dd></div>
-          <div><dt>مبلغ نهایی</dt><dd>{money(total)}</dd></div>
+          <div><dt>مبلغ نهایی</dt><dd>{money(quote?.total ?? total)}</dd></div>
         </dl>
-        <button className="btn" onClick={failed ? () => setFailed(false) : onPay}>
+        {quote && quote.total !== total && <p role="status">مبلغ بر اساس قیمت روز به‌روزرسانی شد.</p>}
+        {error && <p role="alert">{error}</p>}
+        <button className="btn" disabled={busy} onClick={failed ? () => setFailed(false) : onPay}>
           {failed ? "تلاش دوباره" : "تأیید پرداخت آزمایشی"} <ArrowLeft size={18} />
         </button>
-        <div className="payment-options">
-          <a className="cart-text" href="#/checkout">انصراف و بازگشت</a>
+        {!busy && <div className="payment-options">
+          <button className="cart-text" onClick={() => navigate("/checkout", true)}>انصراف و بازگشت</button>
           {!failed && <button className="cart-text" onClick={() => setFailed(true)}>شبیه‌سازی خطا</button>}
-        </div>
+        </div>}
       </div>
     </section>
   );
@@ -397,21 +415,23 @@ export default function Cart({ page, id, cart, setCart }) {
   const [values, setValues] = useState({});
   const [validated, setValidated] = useState(false);
   const committed = React.useRef(false);
+  const [quote, setQuote] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [method, setMethod] = useState(0);
   const checkout = page === "checkout";
   React.useEffect(() => {
     if (checkout && id === "payment" && !validated) {
-      window.location.replace("#/checkout");
+      navigate("/checkout", true);
     }
   }, [checkout, id, validated]);
-  if (page === "orders") return <Orders setCart={setCart} />;
-  if (page === "success") return <Confirmation id={id} />;
+  if (page === "orders" || page === "success") return <Receipts {...{ page, id, setCart }} />;
   if (!cart.length)
     return (
       <section className="wrap cart-end">
         <ShoppingBag size={46} strokeWidth={1.2} />
         <h1>سبد خریدتان خالی است</h1>
-        <a className="btn" href="#/shop">
+        <a className="btn" href={href("/shop")}>
           مشاهده عطرها <ArrowLeft size={17} />
         </a>
       </section>
@@ -427,18 +447,13 @@ export default function Cart({ page, id, cart, setCart }) {
         .map((item) => (item.id === id ? { ...item, qty } : item))
         .filter((item) => item.qty > 0),
     );
-  function confirmOrder() {
-    if (committed.current) return;
-    committed.current = true;
-    const kit = cart.find((item) => String(item.id).startsWith("kit-"));
-    if (kit?.profile)
-      local.setItem("atraneh:profile", JSON.stringify(kit.profile));
+  function localReceipt() {
     const orders = readOrders();
     const receipt = {
       code: (orders[0]?.code || 1000) + 1,
       created: Date.now(),
       reference: "DEMO-" + Date.now().toString(36).toUpperCase(),
-      kit: !!kit,
+      kit: cart.some(item => item.id.startsWith("kit-")),
       count,
       total,
       delivery: delivery.label,
@@ -451,16 +466,50 @@ export default function Cart({ page, id, cart, setCart }) {
     };
     local.setItem(ordersKey, JSON.stringify([receipt, ...orders]));
 
-    setCart([]);
-    window.location.hash = "/success/" + receipt.code;
+    return receipt;
+  }
+
+  async function confirmOrder() {
+    if (committed.current) return;
+    committed.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const receipt = connected
+        ? await ordersApi("demo-orders", { quoteId: quote.id })
+        : localReceipt();
+      const kit = receipt.items.find(item => item.profile);
+      if (kit) local.setItem("atraneh:profile", JSON.stringify(kit.profile));
+      setCart([]);
+      navigate("/success/" + receipt.code, true);
+    } catch (err) {
+      committed.current = false;
+      setError(err.message);
+      setBusy(false);
+    }
   }
 
   if (checkout && id === "payment" && validated) {
-    return <Payment {...{ delivery, count, total }} onPay={confirmOrder} />;
+    return <Payment {...{ delivery, count, total, busy, error, quote }} onPay={confirmOrder} />;
   }
-  function reviewPayment() {
+
+  async function reviewPayment() {
+    if (busy) return;
+    setError("");
+    if (connected) {
+      setBusy(true);
+      try {
+        const items = cart.map(({ id, qty }) => ({ id, qty }));
+        setQuote(await ordersApi("quotes", { items, pickup: method === 1 }));
+      } catch (err) {
+        setError(err.message);
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
     setValidated(true);
-    window.location.hash = "/checkout/payment";
+    navigate("/checkout/payment");
   }
   return (
     <section className="wrap cart-page">
@@ -469,7 +518,7 @@ export default function Cart({ page, id, cart, setCart }) {
         <div>
           <div className="cart-title">
             <h1>{stages[checkout ? 1 : 0]}</h1>
-            <a className="cart-text" href={checkout ? "#/cart" : "#/shop"}>
+            <a className="cart-text" href={href(checkout ? "/cart" : "/shop")}>
               {checkout ? "ویرایش سبد" : "ادامه خرید"}
             </a>
           </div>
@@ -482,6 +531,7 @@ export default function Cart({ page, id, cart, setCart }) {
                     <input
                       type="radio"
                       name="delivery"
+                      disabled={busy}
                       checked={method === i}
                       onChange={() => { setValidated(false); setMethod(i); }}
                     />
@@ -575,14 +625,15 @@ export default function Cart({ page, id, cart, setCart }) {
             </div>
           </dl>
           {checkout ? (
-            <button className="btn" type="submit" form="cart-delivery">
+            <button className="btn" disabled={busy} type="submit" form="cart-delivery">
               ادامه به پرداخت <ArrowLeft size={18} />
             </button>
           ) : (
-            <a className="btn" href="#/checkout">
+            <a className="btn" href={href("/checkout")}>
               ادامه ثبت سفارش <ArrowLeft size={18} />
             </a>
           )}
+          {error && <p role="alert">{error}</p>}
           <small>نسخه نمایشی · بدون پرداخت واقعی</small>
         </aside>
       </div>

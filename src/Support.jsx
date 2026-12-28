@@ -1,3 +1,4 @@
+import { href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ChevronLeft, ClipboardList, Compass, FlaskConical,
@@ -24,7 +25,7 @@ function CategoryIcon({ id }) {
 }
 
 function Next({ link }) {
-  return <a className="btn" href={link[1]}>{link[0]} <ArrowLeft size={17}/></a>;
+  return <a className="btn" href={href(link[1].slice(1))}>{link[0]} <ArrowLeft size={17}/></a>;
 }
 
 function ProductFields({ products, question, request, onProduct, onSize }) {

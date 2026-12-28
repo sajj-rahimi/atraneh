@@ -1,3 +1,4 @@
+import { connected, href } from "./navigation";
 import React from "react";
 import {
   ArrowLeft,
@@ -53,7 +54,7 @@ const faqs = [
   ],
   [
     "سفارش‌ها و شناسنامه من کجا ذخیره می‌شوند؟",
-    "اطلاعات رایحه، یادداشت‌ها، علاقه‌مندی‌ها و سفارش‌های آزمایشی فقط در همین مرورگر می‌مانند. با پاک کردن داده‌های سایت ممکن است از دست بروند. فرم تحویل را با اطلاعات نمونه پر کن. نام و نشانی به سرور ارسال نمی‌شوند.",
+    connected ? "سفارش آزمایشی و کد نمونه روی سرور ذخیره می‌شوند. برای مشاهده رسید به کوکی همین مرورگر نیاز داری. نام و نشانی ارسال نمی‌شوند. یادداشت‌ها، علاقه‌مندی‌ها و شناسنامه روی مرورگرت می‌مانند." : "اطلاعات رایحه، یادداشت‌ها، علاقه‌مندی‌ها و سفارش‌های آزمایشی فقط در همین مرورگر می‌مانند. با پاک کردن داده‌های سایت ممکن است از دست بروند. فرم تحویل را با اطلاعات نمونه پر کن. نام و نشانی به سرور ارسال نمی‌شوند.",
   ],
 ];
 export function Questions({ compact = false }) {
@@ -81,7 +82,7 @@ export function HomeSections() {
             می‌شود. سه نسخه نزدیک به هم را امتحان کن و ببین کدام روی پوستت بهتر
             می‌نشیند.
           </p>
-          <a href="#/story">
+          <a href={href("/story")}>
             داستان عطرانه <ArrowLeft size={18} />
           </a>
         </div>
@@ -89,7 +90,7 @@ export function HomeSections() {
       <section className="wrap process">
         <div className="heading">
           <h2>سه گام تا عطر اختصاصی</h2>
-          <a href="#/quiz">
+          <a href={href("/quiz")}>
             شروع طراحی <ArrowLeft size={16} />
           </a>
         </div>
@@ -106,7 +107,7 @@ export function HomeSections() {
       <section className="wrap home-faq">
         <div className="heading">
           <h2>پیش از انتخاب</h2>
-          <a href="#/help">
+          <a href={href("/help")}>
             همه پرسش‌ها <ArrowLeft size={16} />
           </a>
         </div>
@@ -148,7 +149,7 @@ export function Guide() {
           ["باغ گل‌های بنفش", "زنبق و بنفشه", "iris"],
           ["غروب در کاشان", "گل محمدی و عنبر", "amber"],
         ].map(([name, desc, id]) => (
-          <a href={"#/product/" + id} key={id}>
+          <a href={href("/product/" + id)} key={id}>
             <img alt="" src={art(id)} />
             <div>
               <strong>{name}</strong>
@@ -158,7 +159,7 @@ export function Guide() {
           </a>
         ))}
       </div>
-      <a href="#/quiz" className="btn">
+      <a href={href("/quiz")} className="btn">
         طراحی عطر من <ArrowLeft size={17} />
       </a>
     </section>
@@ -169,7 +170,7 @@ export function Help() {
     <section className="wrap faq-page">
       <h1>راهنمای خرید و پرسش‌ها</h1>
       <Questions />
-      <a href="#/orders" className="btn">
+      <a href={href("/orders")} className="btn">
         سفارش‌های من <ArrowLeft size={18} />
       </a>
     </section>
@@ -200,7 +201,7 @@ export function Account() {
       <p>انتخاب‌ها و یادداشت‌هایت در همین مرورگر ذخیره می‌شوند.</p>
       <div className="account-grid">
         {views.map(([Icon, name, desc, id]) => (
-          <a href={"#/" + id} key={id}>
+          <a href={href("/" + id)} key={id}>
             <Icon />
             <div>
               <strong>{name}</strong>

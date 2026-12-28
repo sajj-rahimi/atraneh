@@ -420,7 +420,7 @@ footer small {
   .heading {
     margin-bottom: 15px;
   }
-  .heading h2 {
+  .heading :is(h1, h2) {
     font-size: 20px;
   }
   .heading a {

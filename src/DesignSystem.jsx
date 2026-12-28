@@ -1,3 +1,4 @@
+import { href } from "./navigation";
 import React, { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { BriefField } from "./BespokeBrief";
@@ -73,7 +74,7 @@ export default function DesignSystem() {
             <div className="brief-actions">
               <button type="button" onClick={() => setValues({})}>پاک کردن</button>
               <button type="button" className="btn" disabled>غیرفعال</button>
-              <a href="#/quiz" className="btn">فرم اصلی <ArrowLeft size={17} /></a>
+              <a href={href("/quiz")} className="btn">فرم اصلی <ArrowLeft size={17} /></a>
             </div>
           </form>
         </article>

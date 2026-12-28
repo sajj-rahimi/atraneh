@@ -76,10 +76,10 @@ try {
           await click(".cart-prefill");
         }
         if (n === "payment") {
-          await click(".payment-options a");
+          await click(".payment-options button:first-child");
           assert.equal(await p.inputValue("#cart-recipient"), "مینا نمونه");
           await click("main .btn");
-          await click(".payment-options button");
+          await click(".payment-options button:last-child");
           assert.equal(await p.locator("[role=alert]").count(), 1);
           assert.equal(await p.evaluate(() => localStorage.getItem("atraneh:orders")), null);
           await click(".payment .btn");

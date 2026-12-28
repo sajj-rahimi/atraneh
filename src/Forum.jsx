@@ -1,10 +1,11 @@
+import { connected, href } from "./navigation";
 import React, { useState } from "react";
 import { ArrowLeft, ArrowRight, Leaf, MessageCircle, PenLine } from "lucide-react";
 import { art } from "./art";
 import { local } from "./store";
 import "./forum.css";
 
-const featured = {
+export const featured = {
   id: "greenley",
   name: "مارلی گرینلی",
   brand: "Parfums de Marly · Greenley",
@@ -53,7 +54,7 @@ function Thread({ scent, entries, save }) {
   }
 
   return <>
-    <a className="forum-back" href="#/forum"><ArrowRight size={17} /> همهٔ گفت‌وگوها</a>
+    <a className="forum-back" href={href("/forum")}><ArrowRight size={17} /> همهٔ گفت‌وگوها</a>
     <article className="forum-feature">
       <div className="forum-feature-image"><img src={scent.image} alt={scent.id === featured.id ? "تصویر الهام‌گرفته از رایحهٔ سبز و چوبی گرینلی" : scent.name} /></div>
       <div className="forum-feature-copy">
@@ -108,7 +109,8 @@ function Thread({ scent, entries, save }) {
 }
 
 export default function Forum({ products, fragranceId }) {
-  const [entries, setEntries] = useState(readEntries);
+  const [entries, setEntries] = useState(() => connected ? [] : readEntries());
+  React.useEffect(() => { if (connected) setEntries(readEntries()); }, []);
   const fragrances = [featured, ...products.map(product => ({ ...product, tags: [product.family, product.mood] }))];
   const scent = fragrances.find(item => item.id === fragranceId);
   function save(next) {
@@ -117,27 +119,27 @@ export default function Forum({ products, fragranceId }) {
   }
   return <div className="wrap forum-page">
     {scent ? <Thread scent={scent} entries={entries.filter(entry => entry.fragrance === scent.id)} save={save} />
-      : fragranceId ? <><h1>این گفت‌وگو پیدا نشد</h1><a href="#/forum">همهٔ گفت‌وگوها <ArrowLeft size={16} /></a></>
+      : fragranceId ? <><h1>این گفت‌وگو پیدا نشد</h1><a href={href("/forum")}>همهٔ گفت‌وگوها <ArrowLeft size={16} /></a></>
       : <>
         <header className="forum-intro">
           <h1>انجمن رایحه‌ها</h1>
           <p>دربارهٔ حس و حال خود عطر حرف بزنیم. از اولین بو تا چیزی که روی پوست می‌ماند.</p>
         </header>
         <article className="forum-feature">
-          <a className="forum-feature-image" href="#/forum/greenley" aria-label="نقد و گفت‌وگوی مارلی گرینلی"><img src={featured.image} alt="سیب سبز و چوب روی بستر خزه" /></a>
+          <a className="forum-feature-image" href={href("/forum/greenley")} aria-label="نقد و گفت‌وگوی مارلی گرینلی"><img src={featured.image} alt="سیب سبز و چوب روی بستر خزه" /></a>
           <div className="forum-feature-copy">
             <p className="forum-brand" lang="en" dir="ltr">{featured.brand}</p>
             <h2>مارلی گرینلی</h2>
             <Tags tags={featured.tags} />
             <p>{featured.description}</p>
-            <a className="btn" href="#/forum/greenley">خواندن نقد و گفت‌وگو <ArrowLeft size={17} /></a>
+            <a className="btn" href={href("/forum/greenley")}>خواندن نقد و گفت‌وگو <ArrowLeft size={17} /></a>
           </div>
         </article>
         <section className="forum-more">
           <h2><Leaf size={22} aria-hidden="true" /> رایحه‌های دیگر</h2>
           <div className="forum-grid">
             {fragrances.slice(1).map(item => (
-              <a className="forum-card" key={item.id} href={"#/forum/" + item.id}>
+              <a className="forum-card" key={item.id} href={href("/forum/" + item.id)}>
                 <img src={item.image} alt="" loading="lazy" />
                 <div>
                   <h3>{item.name}</h3>

@@ -753,7 +753,7 @@ html.spatial {
     gap: 8px;
     flex-wrap: wrap;
   }
-  .spatial .heading h2 {
+  .spatial .heading :is(h1, h2) {
     font-size: 18px;
   }
   .spatial .heading a {

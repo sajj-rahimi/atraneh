@@ -4,3 +4,6 @@ dist/
 *.zip
 
 Atraneh.html
+build/
+.env
+.env.*

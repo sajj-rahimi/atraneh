@@ -1,1 +1,3 @@
-export const art = (id) => window.atrImages?.[id] || "images/" + id + ".webp";
+import { connected } from "./navigation";
+
+export const art = (id) => globalThis.atrImages?.[id] || (connected ? "/images/" : "images/") + id + ".webp";

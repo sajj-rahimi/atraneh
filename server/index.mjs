@@ -1,0 +1,51 @@
+import Fastify from "fastify";
+import cookie from "@fastify/cookie";
+import serve from "@fastify/static";
+import pg from "pg";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { publicPaths, render } from "../build/ssr/render.js";
+import { initialize, orderRoutes } from "./orders.mjs";
+
+const { DATABASE_URL, COOKIE_SECRET, SITE_URL = "http://localhost:3000" } = process.env;
+if (!DATABASE_URL || !COOKIE_SECRET || COOKIE_SECRET.length < 32) {
+  throw new Error("Set DATABASE_URL and a COOKIE_SECRET of at least 32 characters");
+}
+const { origin, protocol } = new URL(SITE_URL);
+const db = new pg.Pool({ connectionString: DATABASE_URL });
+await initialize(db);
+const app = Fastify({ bodyLimit: 16384, ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
+app.setErrorHandler((error, req, reply) => {
+  if (error.statusCode >= 400 && error.statusCode < 500) {
+    return reply.code(error.statusCode).send({ message: error.message });
+  }
+  req.log.error(error);
+  return reply.code(500).send({ message: "internal_error" });
+});
+await app.register(cookie, { secret: COOKIE_SECRET });
+await app.register(async api => orderRoutes(api, db, protocol === "https:"), { prefix: "/api" });
+const root = resolve("build/store");
+const shell = readFileSync(resolve(root, "index.html"), "utf8");
+await app.register(serve, { root, serve: false });
+app.get("/assets/*", (req, reply) => reply.sendFile("assets/" + req.params["*"], { immutable: true, maxAge: "1y" }));
+app.get("/images/*", (req, reply) => reply.sendFile("images/" + req.params["*"]));
+app.get("/El-Messiri-OFL.txt", (_, reply) => reply.sendFile("El-Messiri-OFL.txt"));
+app.get("/favicon.ico", (_, reply) => reply.redirect("/images/citrus.webp"));
+app.get("/robots.txt", (_, reply) => reply.type("text/plain").send("User-agent: *\nAllow: /\nSitemap: " + origin + "/sitemap.xml\n"));
+app.get("/sitemap.xml", (_, reply) => {
+  const urls = publicPaths.map(path => "<url><loc>" + origin + path + "</loc></url>");
+  return reply.type("application/xml").send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.join("") + "</urlset>");
+});
+app.get("/*", (req, reply) => {
+  const path = req.url.split("?")[0];
+  if (path === "/index.html" || path === "/glass/") return reply.redirect("/", 301);
+  if (path.length > 1 && path.endsWith("/") && /^\/[a-z0-9/-]+\/$/.test(path) && !path.includes("//")) {
+    return reply.redirect(path.slice(0, -1), 301);
+  }
+  const { status, head, body } = render(path, origin);
+  const html = shell.replace(/<title>.*?<\/title>/, () => head)
+    .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>');
+  return reply.code(status).type("text/html").send(html);
+});
+app.addHook("onClose", () => db.end());
+await app.listen({ host: process.env.HOST || "127.0.0.1", port: Number(process.env.PORT || 3000) });

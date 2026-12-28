@@ -11,6 +11,23 @@ Use Node 22.12+ and run the following from the repository root.
 - `node --test tests/*.test.mjs` checks the support routing.
 - `npm run samples` refreshes glass/. Commit the updated Glass assets and entry with the source for GitHub Pages.
 
+## Server-rendered Glass development
+
+Use Node 24 and a local PostgreSQL database. Run `npm ci` and `npm run build:store`. Set the following environment variables in your shell, then run `npm start`.
+
+| Variable | Value |
+| --- | --- |
+| DATABASE_URL | PostgreSQL connection URL for a dedicated development database |
+| COOKIE_SECRET | A persistent random secret of at least 32 characters, generated with `openssl rand -hex 32` |
+| SITE_URL | Public origin for canonical links, the sitemap and cookie security. Defaults to http://localhost:3000 |
+| PORT | Local HTTP port, defaults to 3000 |
+
+The server creates demo tables on first start and seeds 25 units per stock category. Catalog prices initialize the database once. Prices are stored in rials and the checkout displays toman. Guest order access uses a signed HTTP-only cookie valid for 30 days. The server accepts only variant IDs, quantities and pickup choice for quotes. Demo confirmation locks stock and records an order once per quote. Quotes expire after 15 minutes. Stock is committed at confirmation. Customer contact fields stay in memory.
+
+Open /shop, /product/tea, /forum/greenley and /sitemap.xml. The React client hydrates the Persian HTML. Private routes use a noindex shell. To test after building, set TEST_DATABASE_URL to a disposable PostgreSQL database with permission to create schemas and run `node --test server/store.test.mjs`.
+
+The GitHub Pages preview, offline file and Nginx container run the static demo. The Fastify server runs the connected version. Both use simulated payments.
+
 ## Design system
 
 [Open the interactive Persian catalog](https://sajj-rahimi.github.io/atraneh/glass/#/design-system). It shares the storefront’s CSS variables and bespoke fields. Edit the palette, radii, spacing and form typography in `src/system.css`. Glass material styles are in `src/spatial.css`. The catalog is accessible by direct link to keep customer navigation focused.

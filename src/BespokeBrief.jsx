@@ -1,3 +1,4 @@
+import { href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { art } from "./art";
@@ -135,7 +136,7 @@ export default function BespokeBrief({ add }) {
             <button type="submit" className="btn" disabled={!canContinue}>{isLast ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18}/></button>
           </div>
         </form>
-        {step === 0 && <a className="brief-link" href="#/discover">دنبال عطر آماده‌ای؟ پیشنهاد عطر را ببین</a>}
+        {step === 0 && <a className="brief-link" href={href("/discover")}>دنبال عطر آماده‌ای؟ پیشنهاد عطر را ببین</a>}
       </div>
       <img className="brief-photo" src={art("kit")} alt="سه ویال نمونه عطر" />
     </section>
