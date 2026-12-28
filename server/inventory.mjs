@@ -1,10 +1,12 @@
+import { catalogRoutes, initializeCatalog } from "./catalog.mjs";
 import { publicOffers, priceReason } from "../src/pricing.js";
 import { transition, quantities } from "../src/fulfillment.js";
 import { timingSafeEqual } from "node:crypto";
 import { materials, planBatch } from "../src/materials.js";
-import { stockItems } from "../src/stock.js";
+
 
 export async function initializeInventory(db) {
+  await initializeCatalog(db);
   await db.query(`
     ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS paused boolean NOT NULL DEFAULT false;
     ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS threshold integer NOT NULL DEFAULT 5 CHECK (threshold >= 0);
@@ -103,6 +105,7 @@ export function inventoryRoutes(app, db, token) {
     const actual = Buffer.from(req.headers.authorization || "");
     if (actual.length !== expected.length || !timingSafeEqual(expected, actual)) fail(401, "unauthorized");
   }
+  catalogRoutes(app,db,authorize,snapshot,moveStock);
   async function queue(client) {
     const { rows } = await client.query("SELECT code, created, receipt FROM demo_orders ORDER BY code DESC");
     return rows.map(({code, created, receipt}) => ({...receipt, code, created: created.getTime()}));
@@ -227,7 +230,7 @@ export function inventoryRoutes(app, db, token) {
     schema: { body: {
       type: "object", additionalProperties: false, required: ["sku", "requested", "revisions"],
       properties: {
-        sku: { enum: stockItems.filter(item => item.sku.includes("-")).map(item => item.sku) },
+        sku: { type: "string", pattern: "^[a-z][a-z0-9]{1,23}-(2|30)$" },
         requested: { type: "integer", minimum: 1, maximum: 1000000 },
         revisions: { type: "object", additionalProperties: adjustment.properties.revision },
       },
@@ -240,7 +243,8 @@ export function inventoryRoutes(app, db, token) {
       const { rows } = await client.query(`
         SELECT * FROM demo_stock WHERE sku=$1 OR material ORDER BY sku FOR UPDATE
       `, [sku]);
-      const finished = rows.find(row => row.sku === sku);
+      const finished = rows.find(row => row.sku === sku && !row.material);
+      if (!finished) fail(400,"unknown_sku");
       const plan = planBatch(sku, requested, finished.available, rows);
       for (const item of [finished, ...plan.lines]) {
         if (item.revision !== revisions[item.sku]) fail(409, "stale");

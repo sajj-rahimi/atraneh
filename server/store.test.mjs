@@ -194,4 +194,37 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.equal((await edit({...change, revision:3})).statusCode,200);
     assert.equal((await read())[sku].available,true);
   });
+
+  await t.test("staff publish both sizes once, edit details and preserve historical receipts", async () => {
+    const headers = {authorization:"Bearer "+token};
+    const save = payload => app.inject({method:"POST",url:"/catalog",headers,payload});
+    const entry = {id:"neroli", name:"بهار", family:"گلی", mood:"خنک", description:"گل و ترنج",
+      notes:[["ترنج",90,"#ff8800"],["گل",70,"#ffdddd"],["چوب",40,"#885522"]], photo:"citrus", revision:0};
+    const opening = {2:{quantity:3,price:182000},30:{quantity:0,price:1600000}};
+    assert.equal((await post(a,"/catalog",{entry,opening})).statusCode,401);
+    assert.equal((await save({entry:{...entry,id:"kit"},opening})).statusCode,400);
+    assert.equal((await save({entry,opening:{}})).statusCode,400);
+    const race = await Promise.all([save({entry,opening}),save({entry,opening})]);
+    assert.deepEqual(race.map(r=>r.statusCode).sort(),[200,409]);
+    const data = race.find(r=>r.statusCode===200).json();
+    assert.equal(data.stock.find(row=>row.sku==="neroli-2").available,3);
+    assert.equal(data.materials.find(row=>row.sku==="liquid-neroli").available,0);
+    assert.equal((await quote(a,"neroli-30")).statusCode,409);
+    const q = (await quote(a,"neroli-2")).json();
+    assert.equal(q.total,247000);
+    const receipt = (await buy(a,q.id)).json();
+    assert.equal(receipt.items[0].name,entry.name);
+    assert.equal((await save({entry})).statusCode,409);
+    const edit = await save({entry:{...entry,revision:1,name:"بهار شیراز",description:"</script><script>1</script>"}});
+    assert.equal(edit.statusCode,200);
+    assert.equal(edit.json().stock.find(row=>row.sku==="neroli-2").available,2);
+    const catalog = (await app.inject("/catalog")).json();
+    const offers = (await app.inject("/offers")).json();
+    const page = render("/product/neroli","https://example.com",offers,catalog);
+    assert.equal(page.status,200);
+    assert.match(page.body,/بهار شیراز/);
+    assert.doesNotMatch(page.head,/<script>1/);
+    assert.equal(render("/forum/neroli","https://example.com",offers,catalog).status,200);
+    assert.equal((await buy(a,q.id)).json().items[0].name,entry.name);
+  });
 });

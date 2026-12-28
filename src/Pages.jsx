@@ -222,8 +222,10 @@ const journey = {
   tea: ["چای سبز", "انجیر", "خس‌خس", "بهار و تابستان", "صبح و روزمره"],
   amber: ["زعفران", "گل محمدی", "عنبر", "پاییز و زمستان", "عصر و مهمانی"],
 };
-export function Notes({ id }) {
-  const values = journey[id];
+export function Notes({ product }) {
+  const original = journey[product.id];
+  const names = product.notes.map(note => note[0]);
+  const values = original && names.every(name => original.slice(0,3).includes(name)) ? original : names;
   return (
     <>
       <div className="scent-timeline">
@@ -235,12 +237,12 @@ export function Notes({ id }) {
         ))}
       </div>
       <div className="help-list">
-        <details>
+        {values[3] && <details>
           <summary>فصل و موقعیت پیشنهادی</summary>
           <p>
             {values[3]} · {values[4]}
           </p>
-        </details>
+        </details>}
         <details>
           <summary>اندازه و شیوه تحویل</summary>
           <p>

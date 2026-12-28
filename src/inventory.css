@@ -172,3 +172,18 @@
   .pricing .stock-row > :last-child { grid-column: 2; }
   .pricing .stock-row > :first-child { grid-row: 1/3; }
 }
+.catalog-editor { grid-template-columns: minmax(260px,1fr) minmax(0,1.8fr); }
+.catalog-editor .stock-preview { margin-bottom: 14px; }
+.catalog-form textarea { display:block; width:100%; resize:vertical; border:1px solid #32584540; border-radius:var(--radius-control); background:#ffffff94; margin-top:5px; padding:10px; font:inherit; }
+.catalog-art { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+.catalog-art button { padding:3px; border-radius:var(--radius-control); }
+.catalog-art img { width:100%; display:block; aspect-ratio:4/5; object-fit:cover; border-radius:6px; }
+.catalog-note { display:grid; grid-template-columns:1.4fr 1fr 36px 36px; gap:10px; align-items:center; }
+.catalog-note input[type=color] { height:36px; padding:2px; }
+.catalog-note input[type=range] { padding:0; }
+.catalog-form > *, .catalog-art button, .catalog-editor label { min-width:0; }
+@media(max-width:480px) {
+  .catalog-form .stock-inputs { grid-template-columns:1fr; }
+  .catalog-art { grid-template-columns:repeat(3,1fr); }
+  .catalog-note { gap:5px; }
+}

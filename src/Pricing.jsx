@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Check, Search } from "lucide-react";
 import { art } from "./art";
-import { stockItems } from "./stock";
+
 import { digits, number } from "./workshop";
 import { publicOffers } from "./pricing";
 
@@ -40,7 +40,7 @@ function EditPrice({ item, busy, save }) {
   </div>;
 }
 
-export default function Pricing({ stock, busy, save }) {
+export default function Pricing({ stockItems, stock, busy, save }) {
   const [sku, select] = useState(stockItems[0].sku);
   const [query, search] = useState("");
   const editor = useRef(null);

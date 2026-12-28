@@ -31,8 +31,6 @@ import "./spatial.css";
 import "./system.css";
 import DesignSystem from "./DesignSystem";
 
-import { products as catalog } from "./products";
-export const products = catalog.map(product => ({ ...product, image: art(product.id) }));
 const links = [
   ["shop", "فروشگاه"],
   ["discover", "پیشنهاد عطر"],
@@ -170,7 +168,7 @@ function Hero() {
     </section>
   );
 }
-function Collection({ page, liked, like, related }) {
+function Collection({ page, liked, like, related, products }) {
   const offers = React.useContext(Offers);
   const Heading = page === "home" ? "h2" : "h1";
   const [sort, order] = useState("default"),
@@ -245,7 +243,7 @@ function Collection({ page, liked, like, related }) {
             onChange={(e) => change(e.target.value)}
           />
           <div className="filters">
-            {["", ...products.map((p) => p.family)].map((f) => (
+            {["", ...new Set(products.map((p) => p.family))].map((f) => (
               <button
                 key={f}
                 aria-pressed={family === f}
@@ -381,7 +379,7 @@ function Detail({ p, add, liked, like }) {
           </button>
         </div>
         <p>{p.description}</p>
-        <Notes id={p.id} />
+        <Notes product={p} />
         <p className="forum-product-link"><a href={href("/forum/" + p.id)}>نقد و گفت‌وگو دربارهٔ رایحه <ArrowLeft size={16} /></a></p>
         <a href={href("/quiz")}>
           طراحی عطر اختصاصی <ArrowLeft size={16} />
@@ -416,23 +414,26 @@ function Story() {
     </section>
   );
 }
-export function App({ initialPath, initialOffers }) {
+export function App({ initialPath, initialOffers, initialCatalog }) {
   const [path, go] = useState(initialPath || route),
     [storedCart, setCart] = stored("atr-cart", []),
     [liked, save] = stored("atr-hearts", []);
   const [page, id] = path.split("/");
-  const [remote, setRemote] = useState(initialOffers);
+  const [remote, setRemote] = useState({offers:initialOffers,catalog:initialCatalog});
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!connected || initialOffers) return;
     const controller = new AbortController();
-    fetch("/api/offers", {signal:controller.signal}).then(response => {
+    Promise.all(["catalog","offers"].map(async key => {
+      const response = await fetch("/api/"+key, {signal:controller.signal});
       if (!response.ok) throw new Error();
       return response.json();
-    }).then(setRemote).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    })).then(([catalog,offers]) => setRemote({catalog,offers})).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [initialOffers]);
-  const offers = connected ? remote : publicOffers(practice().stock);
+  const data = connected ? remote : practice();
+  const offers = connected ? remote.offers : publicOffers(data.stock);
+  const products = (data.catalog || []).map(p => ({...p,image:art(p.photo)}));
   const cart = storedCart.map(item => ({ ...item, ...offers?.[skuOf(item.id)] }));
   useEffect(() => {
     const change = () => {
@@ -493,7 +494,7 @@ export function App({ initialPath, initialOffers }) {
     {failed ? <button className="btn" onClick={() => location.reload()}>دریافت دوباره قیمت‌ها</button> : "در حال دریافت قیمت‌ها…"}
   </section>;
   const shared = {
-    page,
+    products, page,
     liked,
     add,
     like: (id) =>
@@ -570,7 +571,7 @@ if (!import.meta.env.SSR) {
   if (connected && location.hash.startsWith("#/") && /^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(legacy)) {
     location.replace("/" + legacy);
   } else if (root.hasChildNodes()) {
-    hydrateRoot(root, <App initialPath={route()} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} />);
+    hydrateRoot(root, <App initialPath={route()} initialCatalog={JSON.parse(document.getElementById("store-catalog").textContent)} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} />);
   } else {
     createRoot(root).render(<App />);
   }

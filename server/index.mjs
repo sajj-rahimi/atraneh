@@ -1,10 +1,11 @@
+import { readCatalog } from "./catalog.mjs";
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import serve from "@fastify/static";
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { publicPaths, render } from "../build/ssr/render.js";
+import { pathsFor, render } from "../build/ssr/render.js";
 import { currentOffers, inventoryRoutes } from "./inventory.mjs";
 import { initialize, orderRoutes } from "./orders.mjs";
 
@@ -34,8 +35,8 @@ app.get("/images/*", (req, reply) => reply.sendFile("images/" + req.params["*"])
 app.get("/El-Messiri-OFL.txt", (_, reply) => reply.sendFile("El-Messiri-OFL.txt"));
 app.get("/favicon.ico", (_, reply) => reply.redirect("/images/citrus.webp"));
 app.get("/robots.txt", (_, reply) => reply.type("text/plain").send("User-agent: *\nAllow: /\nSitemap: " + origin + "/sitemap.xml\n"));
-app.get("/sitemap.xml", (_, reply) => {
-  const urls = publicPaths.map(path => "<url><loc>" + origin + path + "</loc></url>");
+app.get("/sitemap.xml", async (_, reply) => {
+  const urls = pathsFor(await readCatalog(db)).map(path => "<url><loc>" + origin + path + "</loc></url>");
   return reply.type("application/xml").send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.join("") + "</urlset>");
 });
 app.get("/*", async (req, reply) => {
@@ -44,7 +45,8 @@ app.get("/*", async (req, reply) => {
   if (path.length > 1 && path.endsWith("/") && /^\/[a-z0-9/-]+\/$/.test(path) && !path.includes("//")) {
     return reply.redirect(path.slice(0, -1), 301);
   }
-  const { status, head, body } = render(path, origin, publicPaths.includes(path) ? await currentOffers(db) : undefined);
+  const catalog = await readCatalog(db);
+  const { status, head, body } = render(path, origin, pathsFor(catalog).includes(path) ? await currentOffers(db) : undefined, catalog);
   const html = shell.replace(/<title>.*?<\/title>/, () => head)
     .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>');
   return reply.code(status).type("text/html").send(html);

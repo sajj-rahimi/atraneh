@@ -1,3 +1,4 @@
+import {products as originalProducts} from "./products";
 import { href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass, RotateCcw } from "lucide-react";
@@ -61,10 +62,23 @@ function answerLabel(question, value) {
   return question.options.find(([key]) => key === value)?.[1] || undecided[1];
 }
 
+// New listings only match descriptors the workshop actually entered.
+function profileFor(product) {
+  const base = catalogProfiles[product.id];
+  if (base && (!product.revision || originalProducts.some(p =>
+    p.id === product.id && p.mood === product.mood && p.family === product.family))) return base;
+  const terms = product.mood.split(/[،\s]+/);
+  const matches = key => questions.find(q => q.id === key).options
+    .filter(([, label]) => key === "family"
+      ? label === product.family || label.split(" و ").includes(product.family)
+      : terms.includes(label))
+    .map(([value]) => value);
+  return { temperature:matches("temperature"), taste:matches("taste"), family:matches("family"), use:[] };
+}
+
 export function rankReadyProducts(products, answers) {
   return products.flatMap(product => {
-    const profile = catalogProfiles[product.id];
-    if (!profile) return [];
+    const profile = profileFor(product);
     let score = 0;
     const matches = [];
     for (const question of questions) {
@@ -85,10 +99,10 @@ function ReadyResults({ products, answers, restart, edit }) {
   const results = (best.length ? best : ranked).slice(0, 3);
   const family = questions.find(question => question.id === "family");
   const familyChosen = answers.family && answers.family !== "any";
-  const hasFamilyMatches = ranked.some(item => catalogProfiles[item.product.id].family.includes(answers.family));
+  const hasFamilyMatches = ranked.some(item => profileFor(item.product).family.includes(answers.family));
   const taste = questions.find(question => question.id === "taste");
   const tasteChosen = answers.taste && answers.taste !== "any";
-  const hasTasteMatches = ranked.some(item => catalogProfiles[item.product.id].taste.includes(answers.taste));
+  const hasTasteMatches = ranked.some(item => profileFor(item.product).taste.includes(answers.taste));
   const presentation = questions.find(question => question.id === "presentation");
 
   return (
@@ -118,7 +132,7 @@ function ReadyResults({ products, answers, restart, edit }) {
                 <h2>{product.name}</h2>
                 <p>{product.family} · {product.mood}</p>
                 <p>{matches.length ? "هم‌خوان با انتخابت: " + matches.join("، ") : "برای آشنایی با مجموعه"}</p>
-                <p>فصل پیشنهادی: {season}</p>
+                {season && <p>فصل پیشنهادی: {season}</p>}
                 <span className="ready-detail">جزئیات و نمونه <ArrowLeft size={16} /></span>
               </div>
             </a>

@@ -1,5 +1,5 @@
-import { materials, planBatch } from "./materials.js";
-import { stockItems, stockStatus, statusLabels } from "./stock.js";
+import { suppliesFor, planBatch } from "./materials.js";
+import { variants as stockFor, stockStatus, statusLabels } from "./stock.js";
 
 export function totalCost(lines, quantity) {
   let sum = 0;
@@ -12,7 +12,7 @@ export function totalCost(lines, quantity) {
 }
 
 export function inventoryReport(data, overhead = 0) {
-  const stock = stockItems.map(item => {
+  const stock = stockFor(data.catalog).map(item => {
     const row = data.stock.find(entry => entry.sku === item.sku);
     return { ...item, ...row, price: row.price_irr == null ? item.price : row.price_irr / 10 };
   });
@@ -22,7 +22,7 @@ export function inventoryReport(data, overhead = 0) {
     const margin = profit == null ? null : profit / item.price;
     return { ...item, cost, overhead, profit, margin };
   });
-  const supplies = materials.map(item => {
+  const supplies = suppliesFor(data.catalog).map(item => {
     const row = data.materials.find(entry => entry.sku === item.sku);
     return { ...item, ...row, shortage: Math.max(0, row.threshold + 1 - row.available) };
   });
@@ -66,7 +66,7 @@ export function reportSheets(report, purchases) {
       name: "دفتر خرید",
       headings: ["تاریخ شمسی", "تأمین‌کننده", "نام", "واحد", "مقدار", "فی (تومان)", "جمع (تومان)", "شرح"],
       rows: purchases.map(row => {
-        const item = materials.find(m => m.sku === row.sku);
+        const item = supplies.find(m => m.sku === row.sku);
         return [new Date(row.created).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }),
           row.supplier, item.name, item.unit, row.delta, row.unit_cost, row.delta * row.unit_cost, row.reason];
       }),

@@ -1,7 +1,8 @@
+import { initialCatalog, validProduct } from "./catalog";
 import { skuOf, publicOffers, priceReason } from "./pricing";
 import { transition, quantities } from "./fulfillment";
 import { materials, planBatch } from "./materials";
-import { stockItems } from "./stock";
+import { variants, stockItems } from "./stock";
 import { local } from "./store";
 import { connected } from "./navigation";
 
@@ -46,7 +47,7 @@ function apply(row, delta, reason, threshold = row.threshold, purchase) {
 }
 
 export function practice() {
-  return { ...inventoryData(), orders: readOrders() };
+  return { catalog:initialCatalog, ...inventoryData(), orders: readOrders() };
 }
 
 function persist(data) {
@@ -78,7 +79,7 @@ function simulate(route, change) {
   if (!change) return data;
   if (route === "fulfillment") {
     if (change.sample) {
-      const item = stockItems.find(item => item.sku.includes("-") && data.stock.some(row => row.sku === item.sku && !row.paused && row.available > 0));
+      const item = variants(data.catalog).find(item => item.sku.includes("-") && data.stock.some(row => row.sku === item.sku && !row.paused && row.available > 0));
       if (!item) throw new Error("insufficient");
       const price = publicOffers(data.stock)[item.sku].price;
       return reserve({ code: (data.orders[0]?.code || 1000) + 1, created: Date.now(),
@@ -96,7 +97,24 @@ function simulate(route, change) {
     data.orders[index] = next;
     return persist(data);
   }
-  if (route === "pricing") {
+  if (route === "catalog") {
+    const { entry, opening } = change;
+    if (!validProduct(entry,opening)) throw new Error("invalid_product");
+    const existing = data.catalog.find(p => p.id === entry.id);
+    if (opening && existing) throw new Error("duplicate_product");
+    if (!opening && existing?.revision !== entry.revision) throw new Error("stale");
+    const details = {...entry, revision:entry.revision+1};
+    if (opening) {
+      data.catalog = [...data.catalog, details];
+      for (const size of [2,30]) {
+        const {price,quantity} = opening[size];
+        const row = {sku:entry.id+"-"+size, price_irr:price*10, available:0, revision:0, threshold:5, history:[]};
+        if (quantity) apply(row, quantity, "موجودی اولیه");
+        data.stock.push(row);
+      }
+      data.materials.push({sku:"liquid-"+entry.id, available:0, threshold:5, revision:0, history:[]});
+    } else data.catalog = data.catalog.map(p => p.id === entry.id ? details : p);
+  } else if (route === "pricing") {
     const row = data.stock.find(item => item.sku === change.sku);
     if (row.revision !== change.revision) throw new Error("stale");
     const previous = publicOffers(data.stock)[row.sku].price;
@@ -139,6 +157,6 @@ export async function workshop(token, route, change) {
     const result = await request(route, change);
     return route === "inventory" ? { stock: result } : result;
   }
-  const [stock, supplies, purchases, orders] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment")]);
-  return { stock, materials: supplies, purchases, orders };
+  const [stock, supplies, purchases, orders, catalog] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog")]);
+  return { stock, materials: supplies, purchases, orders, catalog };
 }

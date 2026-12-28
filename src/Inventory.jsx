@@ -1,3 +1,4 @@
+import CatalogEditor from "./CatalogEditor";
 import Pricing from "./Pricing";
 import Dispatch from "./Dispatch";
 import React, { useRef, useState } from "react";
@@ -5,10 +6,10 @@ import { ArrowDownLeft, ArrowUpRight, Check, History, KeyRound, LogOut, RefreshC
 import { art } from "./art";
 import { connected } from "./navigation";
 import Reports from "./Reports";
-import { materials } from "./materials";
+import { suppliesFor } from "./materials";
 import { Purchases, Production } from "./Production";
 import { number, digits, practice, workshop } from "./workshop";
-import { stockItems, stockStatus, statusLabels } from "./stock";
+import { variants, stockStatus, statusLabels } from "./stock";
 import "./inventory.css";
 
 const normalize = text => digits(text.trim().toLowerCase())
@@ -84,10 +85,12 @@ function Editor({ item, save, busy, error, close, suppliers }) {
   </aside>;
 }
 
-const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری" };
+const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری", catalog: "کاتالوگ عطر" };
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
   invalid_transition: "مرحله یا کد رهگیری معتبر نیست. فهرست را تازه‌سازی کن.",
+  duplicate_product: "این کد قبلاً ثبت شده است. کد دیگری انتخاب کن.",
+  invalid_product: "مشخصات و مقدارهای وارد شده را بررسی کن.",
   insufficient: "مواد کافی نیست. فهرست را تازه‌سازی کن.",
   unauthorized: "کلید دسترسی صحیح نیست.",
   disabled: "دسترسی انبار روی سرور فعال نشده است.",
@@ -97,6 +100,8 @@ const messages = {
 export default function Inventory({ section }) {
   const [data, setData] = useState(() => connected ? null : practice());
   const [tab, setTab] = useState(Object.hasOwn(tabs, section) ? section : "inventory");
+  const stockItems = variants(data?.catalog);
+  const materials = suppliesFor(data?.catalog);
   const supplies = tab === "materials";
   const [token, setToken] = useState("");
   const [selected, select] = useState(stockItems[0].sku);
@@ -114,7 +119,8 @@ export default function Inventory({ section }) {
     try {
       const result = await workshop(token, tab, change);
       setData(previous => ({ ...previous, ...result }));
-      if (change) setNotice(tab === "pricing" ? "تغییرات فروش ثبت شد." : tab === "fulfillment" ? "سفارش به‌روز شد." : tab === "batches" ? "سری تولید ثبت شد و موجودی به‌روز شد." : "تغییر موجودی ثبت شد.");
+      if (change) setNotice(tab === "catalog" ? "عطر در فروشگاه ثبت شد." : tab === "pricing" ? "تغییرات فروش ثبت شد." : tab === "fulfillment" ? "سفارش به‌روز شد." : tab === "batches" ? "سری تولید ثبت شد و موجودی به‌روز شد." : "تغییر موجودی ثبت شد.");
+      return true;
     } catch (err) {
       if (err.message === "unauthorized") setData(null);
       setError(messages[err.message] || "دریافت اطلاعات انجام نشد. دوباره تلاش کن.");
@@ -171,11 +177,12 @@ export default function Inventory({ section }) {
       {Object.entries(tabs).map(([key, label]) =>
         <button key={key} disabled={busy} aria-pressed={tab === key} onClick={() => switchTab(key)}>{label}</button>)}
     </div>
-    {["batches", "purchases", "reports", "fulfillment", "pricing"].includes(tab) ? <>
+    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      {tab === "purchases" ? <Purchases purchases={data.purchases}/> : null}
-      {tab === "pricing" && <Pricing stock={data.stock} busy={busy} save={load}/>}
+      {tab === "purchases" ? <Purchases materials={materials} purchases={data.purchases}/> : null}
+      {tab === "catalog" && <CatalogEditor catalog={data.catalog} busy={busy} save={load}/>}
+      {tab === "pricing" && <Pricing stockItems={stockItems} stock={data.stock} busy={busy} save={load}/>}
       {tab === "fulfillment" && <Dispatch orders={data.orders} busy={busy} save={load}/>}
       {tab === "reports" && <Reports data={data} busy={busy}/>}
       {tab === "batches" && <Production data={data} busy={busy} save={load}/>}

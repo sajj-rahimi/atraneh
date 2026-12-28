@@ -1,7 +1,8 @@
+import { readCatalog } from "./catalog.mjs";
 import { randomUUID } from "node:crypto";
 import { products } from "../src/products.js";
 
-import { stockItems } from "../src/stock.js";
+import { stockItems, variants } from "../src/stock.js";
 import { initializeInventory, moveStock } from "./inventory.mjs";
 
 const families = products.map(p => p.name);
@@ -40,7 +41,7 @@ function reject(statusCode, message) {
   throw Object.assign(new Error(message), { statusCode });
 }
 
-function variant(id) {
+function variant(id, catalog) {
   const item = catalog.get(id);
   if (item && id !== "kit" && id !== "custom") return item;
   const kit = /^kit-([0-5][0-2][0-2])(?:-(AT-[1-6][1-3][1-3]-[ABC]))?$/.exec(id);
@@ -57,9 +58,10 @@ function variant(id) {
 }
 
 async function calculate(db, items, pickup, lock = false) {
+  const current = new Map(variants(await readCatalog(db)).map(item => [item.sku, item]));
   const demand = new Map();
   const lines = items.map(({ id, qty }) => {
-    const item = variant(id);
+    const item = variant(id, current);
     demand.set(item.sku, (demand.get(item.sku) || 0) + qty);
     return { ...item, id, qty };
   });

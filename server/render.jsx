@@ -1,7 +1,8 @@
+import { initialCatalog } from "../src/catalog.js";
 import { publicOffers } from "../src/pricing.js";
 import React from "react";
 import { renderToString, renderToStaticMarkup } from "react-dom/server";
-import { App, products } from "../src/main.jsx";
+import { App } from "../src/main.jsx";
 import { featured } from "../src/Forum.jsx";
 
 const pages = new Map();
@@ -19,17 +20,22 @@ page("/help", "راهنمای خرید عطر", "پاسخ پرسش‌های را
 page("/support", "پشتیبانی عطرانه", "راهنمای انتخاب عطر، سفارش‌های اختصاصی، خرید عمده و پیگیری سفارش.");
 page("/forum", "انجمن نقد و بررسی عطر", "برداشت‌ها و نقدهای رایحه را بخوان و از تجربه‌ات درباره عطرها بنویس.", featured.image);
 page("/forum/greenley", "نقد مارلی گرینلی | Parfums de Marly Greenley", featured.description, featured.image, "Article");
-for (const product of products) {
-  page("/product/" + product.id, "عطر " + product.name + " | " + product.family, product.description, product.image, "Product");
-  page("/forum/" + product.id, "گفت‌وگو درباره عطر " + product.name,
-    "تجربه رایحه " + product.name + " روی پوست و برداشت از نت‌های " + product.notes.map(note => note[0]).join("، "), product.image);
+function catalogPages(catalog) {
+  const entries = new Map(pages);
+  for (const product of catalog) {
+    const image = "/images/" + product.photo + ".webp";
+    entries.set("/product/" + product.id, {title:"عطر " + product.name + " | " + product.family, description:product.description, image, type:"Product"});
+    entries.set("/forum/" + product.id, {title:"گفت‌وگو درباره عطر " + product.name, image, type:"WebPage",
+      description:"تجربه رایحه " + product.name + " روی پوست و برداشت از نت‌های " + product.notes.map(note => note[0]).join("، ")});
+  }
+  return entries;
 }
+export const pathsFor = catalog => [...catalogPages(catalog).keys()];
+export const publicPaths = pathsFor(initialCatalog);
+const privatePaths = new Set(["/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
 
-export const publicPaths = [...pages.keys()];
-const privatePaths = new Set(["/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
-
-export function render(path, origin, offers = publicOffers([])) {
-  const entry = pages.get(path);
+export function render(path, origin, offers = publicOffers([]), catalog = initialCatalog) {
+  const entry = catalogPages(catalog).get(path);
   if (!entry) {
     const known = privatePaths.has(path) || /^\/success\/\d+$/.test(path);
     return {
@@ -55,6 +61,7 @@ export function render(path, origin, offers = publicOffers([])) {
     });
   }
   const head = renderToStaticMarkup(<>
+    <script type="application/json" id="store-catalog" dangerouslySetInnerHTML={{ __html: JSON.stringify(catalog).replaceAll("<", "\\u003c") }} />
     <script type="application/json" id="store-offers" dangerouslySetInnerHTML={{ __html: JSON.stringify(offers).replaceAll("<", "\\u003c") }} />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -67,5 +74,5 @@ export function render(path, origin, offers = publicOffers([])) {
     <meta property="og:image" content={image} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replaceAll("<", "\\u003c") }} />
   </>);
-  return { status: 200, head, body: renderToString(<App initialOffers={offers} initialPath={path.slice(1) || "home"} />) };
+  return { status: 200, head, body: renderToString(<App initialCatalog={catalog} initialOffers={offers} initialPath={path.slice(1) || "home"} />) };
 }

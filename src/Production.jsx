@@ -2,11 +2,11 @@ import React, { useState } from "react";
 import { Factory, ShoppingBasket } from "lucide-react";
 import ExcelDownload from "./ExcelDownload";
 import { purchaseList, totalCost } from "./reports";
-import { stockItems } from "./stock";
-import { materials, planBatch } from "./materials";
+import { variants } from "./stock";
+import { suppliesFor, planBatch } from "./materials";
 import { number, digits } from "./workshop";
 
-export function Purchases({ purchases }) {
+export function Purchases({ purchases, materials }) {
   const [supplier, setSupplier] = useState("");
   const names = [...new Set(purchases.map(entry => entry.supplier))];
   const rows = purchases.filter(row => !supplier || supplier === row.supplier);
@@ -29,14 +29,14 @@ export function Purchases({ purchases }) {
 }
 
 export function Production({ data, busy, save }) {
-  const choices = stockItems.filter(item => item.sku.includes("-"));
+  const choices = variants(data.catalog).filter(item => item.sku.includes("-"));
   const [sku, select] = useState("citrus-30");
   const [quantity, setQuantity] = useState("2000");
   const [confirming, confirm] = useState(false);
   const finished = data.stock.find(item => item.sku === sku);
   const requested = Number(quantity);
   const valid = /^\d+$/.test(quantity) && requested > 0 && requested <= 1000000;
-  const { lines, capacity, produce, cost } = planBatch(sku, valid ? requested : 0, finished.available, data.materials);
+  const { lines, capacity, produce, cost } = planBatch(sku, valid ? requested : 0, finished.available, data.materials, suppliesFor(data.catalog));
   const short = Math.max(0, produce - capacity);
 
   function record() {
