@@ -188,6 +188,6 @@ export async function workshop(token, route, change) {
   const staff = await request("staff");
   if (staff.role==="perfumer") return {staff,stock:[],cases:await request("perfumer")};
   if (staff.role==="fulfillment") return {staff,stock:[],orders:await request("fulfillment")};
-  const [stock, supplies, purchases, orders, catalog, campaigns, cases] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer")]);
-  return { staff,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
+  const [stock, supplies, purchases, orders, catalog, campaigns, cases, operations] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null)]);
+  return { staff,operations,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
 }

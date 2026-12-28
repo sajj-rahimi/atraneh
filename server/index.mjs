@@ -1,3 +1,4 @@
+import { operations } from "./operations.mjs";
 import { readCatalog } from "./catalog.mjs";
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
@@ -14,9 +15,11 @@ if (!DATABASE_URL || !COOKIE_SECRET || COOKIE_SECRET.length < 32) {
   throw new Error("Set DATABASE_URL and a COOKIE_SECRET of at least 32 characters");
 }
 const { origin, protocol } = new URL(SITE_URL);
-const db = new pg.Pool({ connectionString: DATABASE_URL });
+const db = new pg.Pool({ connectionString: DATABASE_URL, connectionTimeoutMillis: 2500 });
+db.on("error", () => console.error("PostgreSQL connection lost"));
 await initialize(db);
 const app = Fastify({ bodyLimit: 16384, ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
+const statusSnapshot = operations(app, db);
 app.setErrorHandler((error, req, reply) => {
   if (error.statusCode >= 400 && error.statusCode < 500) {
     return reply.code(error.statusCode).send({ message: error.message });
@@ -26,7 +29,7 @@ app.setErrorHandler((error, req, reply) => {
 });
 await app.register(cookie, { secret: COOKIE_SECRET });
 await app.register(async api => orderRoutes(api, db, protocol === "https:"), { prefix: "/api" });
-await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN, JSON.parse(process.env.STAFF_ACCOUNTS || "[]")), { prefix: "/api" });
+await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN, JSON.parse(process.env.STAFF_ACCOUNTS || "[]"), statusSnapshot), { prefix: "/api" });
 const root = resolve("build/store");
 const shell = readFileSync(resolve(root, "index.html"), "utf8");
 await app.register(serve, { root, serve: false });
@@ -53,3 +56,4 @@ app.get("/*", async (req, reply) => {
 });
 app.addHook("onClose", () => db.end());
 await app.listen({ host: process.env.HOST || "127.0.0.1", port: Number(process.env.PORT || 3000) });
+for (const signal of ["SIGINT","SIGTERM"]) process.once(signal, () => app.close());

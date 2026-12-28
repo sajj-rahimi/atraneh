@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChartNoAxesCombined, PackageOpen } from "lucide-react";
+import { Activity, ChartNoAxesCombined, PackageOpen } from "lucide-react";
 import { inventoryReport, reportSheets } from "./reports";
 import { number, digits } from "./workshop";
 import ExcelDownload from "./ExcelDownload";
@@ -9,6 +9,7 @@ function money(value) {
 }
 
 export default function Reports({ data, busy }) {
+  const ops = data.operations;
   const [extra, setExtra] = useState("");
   const valid = /^\d{0,9}$/.test(extra);
   const report = inventoryReport(data, valid ? Number(extra) : 0);
@@ -55,5 +56,15 @@ export default function Reports({ data, busy }) {
         {reorder.length > 0 && <div className="stock-event">هزینه برآوردی خرید <b>{money(budget)}</b></div>}
       </aside>
     </div>
+    {"operations" in data && <section className="stock-pane">
+      <h2><Activity/> وضعیت فروشگاه</h2>
+      {!ops ? <p>دریافت وضعیت سرور ممکن نشد.</p> : <>
+        <div className="stock-event">پایگاه داده<strong>{ops.database ? "متصل" : "قطع"}</strong></div>
+        <div className="stock-event">فضای تصاویر<strong>{ops.uploads === "local" ? "محلی · در دسترس" : ops.uploads === "s3-unchecked" ? "ابری · بررسی نشده" : "خارج از دسترس"}</strong></div>
+        <p>از آخرین راه‌اندازی این سرور · {number(Math.floor(ops.uptime/60))} دقیقه</p>
+        <div className="stock-event">درخواست‌ها<strong>{number(ops.requests)}</strong></div>
+        <div className="stock-event">خطاهای سرور<strong>{number(ops.errors)}</strong></div>
+      </>}
+    </section>}
   </div>;
 }

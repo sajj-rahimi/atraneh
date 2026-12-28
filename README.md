@@ -164,3 +164,5 @@ python3 -c "import shutil; shutil.make_archive('atraneh-static', 'zip', 'dist')"
 ```
 
 Both deployments are demo storefronts. Browser data is scoped to the hostname. For live orders, follow [the production roadmap](ROADMAP.md).
+
+See [Store operations](OPERATIONS.md) for health checks, private backups and recovery drills.

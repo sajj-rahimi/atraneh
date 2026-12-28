@@ -11,7 +11,10 @@
     "samples": "npm run build && node samples.mjs",
     "build:store": "vite build --mode storefront --outDir build/store && vite build --mode storefront --ssr server/render.jsx --outDir build/ssr",
     "start": "node server/index.mjs",
-    "media:copy": "node server/migrate-media.mjs"
+    "media:copy": "node server/migrate-media.mjs",
+    "backup": "node server/backup.mjs backup",
+    "backup:verify": "node server/backup.mjs verify",
+    "restore": "node server/backup.mjs restore"
   },
   "keywords": [],
   "author": "",

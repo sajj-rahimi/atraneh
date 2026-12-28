@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import Fastify from "fastify";
+import { operations } from "../server/operations.mjs";
+import { inventoryRoutes } from "../server/inventory.mjs";
+
+test("health probes redact failures and operational metrics are owner-only",async t=>{
+  const app = Fastify();
+  t.after(()=>app.close());
+  let offline = true;
+  const db = {async query(){ if (offline) throw Error("internal details"); }};
+  const env = {STORAGE_DRIVER:"s3"};
+  const snapshot = operations(app,db,env);
+  const owner = "a".repeat(32), staff = "b".repeat(32);
+  inventoryRoutes(app,db,owner,[{token:staff,role:"fulfillment",name:"Dispatch"}],snapshot);
+  const read = token=>app.inject({url:"/operations",headers:{authorization:"Bearer "+token}});
+  const failed = await app.inject("/health/ready");
+  assert.equal(failed.statusCode,503);
+  assert.deepEqual(failed.json(),{ok:false});
+  assert.equal((await app.inject("/health/live")).statusCode,200);
+  offline = false;
+  assert.equal((await app.inject("/health/ready")).statusCode,200);
+  assert.equal((await read(staff)).statusCode,403);
+  const status = await read(owner);
+  assert.equal(status.json().uploads,"s3-unchecked");
+  assert.equal(status.json().requests,1);
+  assert.match(status.headers["cache-control"],/no-store/);
+  env.STORAGE_DRIVER="local";
+  env.STORAGE_PATH="package.json";
+  assert.equal((await app.inject("/health/ready")).statusCode,503);
+});

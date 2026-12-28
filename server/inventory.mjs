@@ -94,7 +94,7 @@ export async function currentOffers(db) {
   return publicOffers(rows);
 }
 
-export function inventoryRoutes(app, db, token, accounts) {
+export function inventoryRoutes(app, db, token, accounts, statusSnapshot) {
   app.addHook("onRequest", async (req, reply) => {
     reply.header("Cache-Control", "private, no-store");
   });
@@ -105,6 +105,7 @@ export function inventoryRoutes(app, db, token, accounts) {
   });
 
   const authorize = staffAuth(token,accounts);
+  if (statusSnapshot) app.get("/operations", {onRequest:authorize}, statusSnapshot);
   app.get("/staff",{onRequest:authorize},async req=>req.staff);
   perfumerRoutes(app,db,authorize);
   campaignRoutes(app,db,authorize);
