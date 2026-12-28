@@ -83,6 +83,10 @@
   cursor: pointer;
 }
 .spatial .ready-option { border-radius: var(--radius-control); }
+.ready-option:last-child:nth-child(odd) { grid-column:1 / -1; }
+.ready-option:hover { border-color:var(--accent); }
+.ready-option:has(:checked) input { accent-color: white; }
+.ready-actions .btn { margin-inline-start:auto; }
 .ready-option input {
   margin: 0;
   accent-color: #316857;

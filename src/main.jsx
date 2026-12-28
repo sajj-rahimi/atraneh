@@ -31,6 +31,7 @@ import { HomeSections, Guide, Help, Account, Notes } from "./Pages";
 import "./pages.css";
 import "./spatial.css";
 import "./system.css";
+import "./journey.css";
 import DesignSystem from "./DesignSystem";
 
 const links = [

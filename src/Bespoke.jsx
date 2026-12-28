@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Check,
   ChevronLeft,
+  Fingerprint,
   RefreshCcw,
   ShoppingBag,
   Star,
@@ -380,11 +381,17 @@ function Samples() {
           طراحی دوباره <RefreshCcw size={15} />
         </a>
       </section>
-      <img
-        className="bp-photo"
-        src={kitImage}
-        alt="سه نمونه با برچسب‌های A و B و C"
-      />
+      <aside className="sample-rail">
+        <img className="bp-photo" src={kitImage} alt="سه نمونه با برچسب‌های A و B و C" />
+        <div className="sample-index">
+          <h2>مقایسه نت‌های غالب</h2>
+          {variants.map((variant,i)=><button type="button" key={variant} aria-pressed={i===active}
+            onClick={()=>{setActive(i);save({active:i});}}>
+            <b>{variant}</b>{family.notes[(note+i)%3]}
+            {journal[i]?.score>0 && <small><Star size={14} fill="currentColor"/>{number(journal[i].score)}</small>}
+          </button>)}
+        </div>
+      </aside>
     </div>
   );
 }
@@ -460,22 +467,23 @@ function Passport({ add }) {
   const profile = saved?.profile;
   if (!isVersion(saved))
     return (
-      <div className="bp-split">
+      <div className="bp-split bp-empty">
         <section className="bp-body">
           <div className="bp-kicker" lang="en">
-            SCENT PASSPORT
+            <Fingerprint size={23} strokeWidth={1.5}/> SCENT PASSPORT
           </div>
           <h1>شناسنامه عطر من</h1>
           <p>
-            هنوز نسخه‌ای ثبت نکرده‌ای. با انتخاب رایحه محبوبت، مشخصات آن برای
-            سفارش بعدی در همین مرورگر ذخیره می‌شود.
+            از میان سه نمونه، عطر دلخواهت را انتخاب کن. نام، نت‌ها و کد نسخه‌ات اینجا می‌ماند تا دوباره همان عطر را سفارش بدهی.
           </p>
+          <div className="passport-actions">
           <a className="btn" href={href("/quiz")}>
             طراحی عطر من <ArrowLeft size={18} />
           </a>
           <a className="bp-link" href={href("/samples")}>
             مقایسه نمونه‌ها <ChevronLeft size={16} />
           </a>
+          </div>
         </section>
         <img className="bp-photo" src={kitImage} alt="پک عطرانه" />
       </div>
@@ -500,7 +508,7 @@ function Passport({ add }) {
     <div className="bp-split">
       <section className="bp-body">
         <div className="bp-kicker">
-          شناسنامه عطر من <span dir="ltr">{code}</span>
+          <Fingerprint size={21} strokeWidth={1.5}/> شناسنامه عطر من
         </div>
         <h1>
           {family.name}، نسخه {variants[sample]}
@@ -537,7 +545,10 @@ function Passport({ add }) {
         )}
         <p className="bp-note">شناسنامه روی این مرورگر ذخیره شده است.</p>
       </section>
-      <img className="bp-photo" src={img(family)} alt={family.name} />
+      <figure className="passport-visual">
+        <img className="bp-photo" src={img(family)} alt={family.name} />
+        <figcaption>کد نسخه <bdi dir="ltr">{code}</bdi></figcaption>
+      </figure>
     </div>
   );
 }

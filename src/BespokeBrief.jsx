@@ -1,7 +1,7 @@
 import { useOffer } from "./availability";
 import { connected, href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronLeft } from "lucide-react";
 import { art } from "./art";
 import { kit } from "./Bespoke";
 import "./brief.css";
@@ -24,7 +24,7 @@ export function BriefField({ field, value, update }) {
   return (
     <fieldset className="brief-field">
       <legend>{title}</legend>
-      <div className="brief-options">
+      <div className="brief-options" data-count={options.length}>
         {options.map(option => (
           <label key={option}>
             <input type="radio" name={id} checked={value === option}
@@ -77,6 +77,18 @@ export default function BespokeBrief({ add }) {
 
   return (
     <section className="wrap brief-layout">
+      <aside className="brief-rail">
+        <div className="brief-visual">
+          <img src={art("kit")} alt="سه ویال نمونه عطر" />
+          <div><strong>سه نمونه، یک انتخاب</strong><span>هر نمونه ۲ میلی‌لیتر</span></div>
+        </div>
+        <ol aria-label="مراحل طراحی عطر">
+          {["سلیقه بویایی","عطرهای محبوب","پخش بو و کاربرد","جزئیات رایحه"].map((name,index)=>
+            <li key={name} aria-current={index===step?"step":undefined} className={index<step?"complete":""}>
+              <span>{index<step?<Check size={15}/>: (index+1).toLocaleString("fa-IR")}</span>{name}
+            </li>)}
+        </ol>
+      </aside>
       <div className="brief-panel">
         <p className="brief-kicker">عطر دست‌ساز · مرحله {(step + 1).toLocaleString("fa-IR")} از ۴</p>
         <svg className="brief-progress" aria-hidden="true" viewBox="0 0 404 6" preserveAspectRatio="none">
@@ -93,13 +105,12 @@ export default function BespokeBrief({ add }) {
             {connected?"پاسخ‌هایم در این تب بماند و با ثبت نهایی سفارش برای عطرساز و مدیر ذخیره شود.":"با ثبت سفارش، پاسخ‌هایم در پنل تمرینی همین مرورگر ذخیره شود."} اطلاعات شخصی ننویس.
           </label>}
           <div className="brief-actions">
+            {step === 0 && <a className="brief-link" href={href("/discover")}>پیشنهاد عطر آماده <ChevronLeft size={16}/></a>}
             {step > 0 && <button type="button" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowRight size={18}/> مرحله قبل</button>}
             <button type="submit" className="btn" disabled={!canContinue || (isLast && !offer.available)}>{isLast ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18}/></button>
           </div>
         </form>
-        {step === 0 && <a className="brief-link" href={href("/discover")}>دنبال عطر آماده‌ای؟ پیشنهاد عطر را ببین</a>}
       </div>
-      <img className="brief-photo" src={art("kit")} alt="سه ویال نمونه عطر" />
     </section>
   );
 }
