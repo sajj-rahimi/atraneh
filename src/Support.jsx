@@ -56,7 +56,7 @@ function Availability({ products, question }) {
   const product = products.find(item => item.id === selected);
   const available = useAvailability(product && size ? selected + "-" + size : null);
   return <>
-    <p>{connected ? "برای بررسی موجودی، عطر و حجم را انتخاب کن." : "موجودی لحظه‌ای در پیش‌نمایش قابل استعلام نیست."}</p>
+    <p>{connected ? "برای بررسی موجودی، عطر و حجم را انتخاب کن." : "موجودی آزمایشی همین مرورگر نمایش داده می‌شود."}</p>
     <ProductFields products={products} question={question} onProduct={event => choose(event.target.value)} onSize={event => setSize(event.target.value)} />
     {product && size && <p className="support-summary"><strong>{product.name}، {Number(size).toLocaleString("fa-IR")} میل</strong> · {available == null ? "موجودی تأیید نشده" : available ? "موجود" : "ناموجود"}</p>}
     <Next link={selected ? ["مشاهده صفحهٔ محصول", "#/product/" + selected] : ["مشاهده محصولات", "#/shop"]} />

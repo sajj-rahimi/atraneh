@@ -126,4 +126,37 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.equal(result.materials.find(row => row.sku === "label-2").available, 0);
     assert.equal((await db.query("SELECT cost_toman FROM demo_batches")).rows[0].cost_toman, "3600");
   });
+
+  await t.test("only staff can release a reservation and simultaneous cancellations only restore it once", async () => {
+    const code = repeated[0].json().code;
+    const headers = {authorization: "Bearer " + token};
+    const cancel = () => app.inject({method:"POST", url:"/fulfillment", headers, payload:{code, expected:0, stage:-1}});
+    assert.equal((await app.inject("/fulfillment")).statusCode, 401);
+    assert.equal((await post(a, "/fulfillment", {code, expected:0, stage:-1})).statusCode, 401);
+    const results = await Promise.all([cancel(), cancel()]);
+    assert.deepEqual(results.map(r => r.statusCode).sort(), [200,409]);
+    const stock = results.find(r => r.statusCode === 200).json().stock.find(row => row.sku === "kit");
+    assert.equal(stock.available, 25);
+    assert.equal(stock.history[0].order_code, code);
+    assert.equal((await buy(a, kit.id)).json().stage, -1);
+  });
+
+  await t.test("shipment requires tracking, cannot be cancelled, and guest receives tracking without another deduction", async () => {
+    const q = (await quote(a, "tea-2", 2)).json();
+    const {code} = (await buy(a, q.id)).json();
+    const headers = {authorization: "Bearer " + token};
+    const update = async (expected, stage, tracking) => (await app.inject({
+      url:"/fulfillment", method:"POST", headers, payload:{code, expected, stage, tracking},
+    })).statusCode;
+    assert.equal(await update(0, 3), 409);
+    assert.equal(await update(0, 1), 200);
+    assert.equal(await update(1, 2), 409);
+    assert.equal(await update(1, 2, "12345678"), 200);
+    assert.equal(await update(2, -1), 409);
+    assert.equal(await update(2, 3), 200);
+    const mine = (await app.inject({url:"/orders", headers:{cookie:a}})).json()[0];
+    assert.equal(mine.tracking, "12345678");
+    assert.deepEqual(mine.events.map(e => e.stage), [1,2,3]);
+    assert.equal((await db.query("SELECT available FROM demo_stock WHERE sku='tea-2'")).rows[0].available, 1);
+  });
 });

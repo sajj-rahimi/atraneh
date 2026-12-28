@@ -150,3 +150,15 @@
   .margin-row { font-size: 12px; gap: 4px; }
   .margin-row small { font-size: 11px; }
 }
+.dispatch { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.dispatch .stock-list { max-height: 68vh; overflow: auto; }
+.dispatch .stock-search, .dispatch-detail form { margin-top: 18px; }
+.dispatch-detail p { margin: 10px 0 16px; overflow-wrap: anywhere; }
+.dispatch-cancel { color: #972b28; padding: 8px; }
+.dispatch .stock-row { grid-template-columns: 1fr auto minmax(72px,25%); font-size: 14px; }
+.dispatch .stock-title small { font-size: 12px; }
+.fulfillment { flex-wrap: wrap; overflow-wrap: anywhere; }
+@media(max-width: 480px) {
+  .dispatch .stock-row { grid-template-columns: 1fr 34%; }
+  .dispatch .stock-row > :nth-child(2) { display: none; }
+}

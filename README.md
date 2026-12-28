@@ -30,7 +30,7 @@ The GitHub Pages preview, offline file and Nginx container run the static demo. 
 
 ## Inventory
 
-[Practice with sample data](https://sajj-rahimi.github.io/atraneh/glass/#/inventory) on GitHub Pages. This preview stores adjustments in the browser independently of the static checkout. It uses illustrative counts and never asks for a key.
+[Practice with sample data](https://sajj-rahimi.github.io/atraneh/glass/#/inventory) on GitHub Pages. This preview stores adjustments in the browser and shares stock with checkout in that browser. It uses illustrative counts and never asks for a key.
 
 For the connected app, set a separate server-only `INVENTORY_TOKEN` before starting Fastify. Generate it with `openssl rand -hex 32`. Keep it out of Git and frontend environment variables. The staff API is disabled if the token is absent or shorter than 32 characters. Use the key at `/inventory` on localhost or HTTPS. This first version uses a shared staff key in memory. Reload or sign out to clear it.
 
@@ -38,6 +38,12 @@ For the connected app, set a separate server-only `INVENTORY_TOKEN` before start
 - Choose ورود to add or خروج to deduct units, enter the reason and check the projected balance. Leave quantity empty to change only the low-stock threshold. Counts at or below the threshold trigger the warning. Zero means unavailable.
 - Refresh before editing if the list is stale. The server rejects conflicting edits. The last ten changes appear per item, including demo checkout deductions and order numbers. Existing quantities carry over when the tables are upgraded.
 - The connected product and support pages read availability from `/api/availability`. Exact counts and movement history require the staff key. The server still verifies stock at checkout.
+
+### Order fulfillment
+
+[Open سفارش‌ها](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment). In the static preview, use **ساخت سفارش نمونه** or complete a checkout. The connected version uses confirmed demo orders and requires the staff key. Confirmation reserves units by reducing available stock. Cancellation before dispatch or pickup readiness restores those units once. Older static receipts without reservations never add stock on cancellation.
+
+Start preparation, enter a postal tracking code for shipping or mark pickup ready, then confirm delivery. Customers can reopen their receipt or refresh **سفارش‌های من** to see the status and tracking code. Tracking is entered manually. The demo stores no address and sends no carrier requests.
 
 ### Workshop and procurement
 
@@ -59,7 +65,7 @@ For a specific order, download the separate shortage list from **بررسی تو
 
 ## Try a purchase
 
-Start with #/discover for the catalog or #/quiz for a sample kit. Choose sample data at checkout and simulate a failed or successful payment. Open #/orders to advance delivery, revisit a receipt or reorder. For kits, compare A/B/C at #/samples and order a full bottle from #/passport.
+Start with #/discover for the catalog or #/quiz for a sample kit. Choose sample data at checkout and simulate a failed or successful payment. Open #/orders to check delivery, revisit a receipt or reorder. For kits, compare A/B/C at #/samples and order a full bottle from #/passport.
 
 The demo stores cart items, a simplified scent profile, notes, posts and receipts in this browser. Questionnaire free text and delivery inputs stay in memory. Refreshing the payment screen returns to delivery. No card data is requested. Payments, dispatch and order status are simulated.
 

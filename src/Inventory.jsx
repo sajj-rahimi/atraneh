@@ -1,3 +1,4 @@
+import Dispatch from "./Dispatch";
 import React, { useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, History, KeyRound, LogOut, RefreshCw, Search, Warehouse, X } from "lucide-react";
 import { art } from "./art";
@@ -82,9 +83,10 @@ function Editor({ item, save, busy, error, close, suppliers }) {
   </aside>;
 }
 
-const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها" };
+const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها" };
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
+  invalid_transition: "مرحله یا کد رهگیری معتبر نیست. فهرست را تازه‌سازی کن.",
   insufficient: "مواد کافی نیست. فهرست را تازه‌سازی کن.",
   unauthorized: "کلید دسترسی صحیح نیست.",
   disabled: "دسترسی انبار روی سرور فعال نشده است.",
@@ -93,7 +95,7 @@ const messages = {
 
 export default function Inventory({ section }) {
   const [data, setData] = useState(() => connected ? null : practice());
-  const [tab, setTab] = useState(section === "reports" ? "reports" : "inventory");
+  const [tab, setTab] = useState(Object.hasOwn(tabs, section) ? section : "inventory");
   const supplies = tab === "materials";
   const [token, setToken] = useState("");
   const [selected, select] = useState(stockItems[0].sku);
@@ -111,7 +113,7 @@ export default function Inventory({ section }) {
     try {
       const result = await workshop(token, tab, change);
       setData(previous => ({ ...previous, ...result }));
-      if (change) setNotice(tab === "batches" ? "سری تولید ثبت شد و موجودی به‌روز شد." : "تغییر موجودی ثبت شد.");
+      if (change) setNotice(tab === "fulfillment" ? "سفارش به‌روز شد." : tab === "batches" ? "سری تولید ثبت شد و موجودی به‌روز شد." : "تغییر موجودی ثبت شد.");
     } catch (err) {
       if (err.message === "unauthorized") setData(null);
       setError(messages[err.message] || "دریافت اطلاعات انجام نشد. دوباره تلاش کن.");
@@ -159,7 +161,7 @@ export default function Inventory({ section }) {
   return <section className="wrap stock-page">
     <div className="stock-head">
       <div><h1><Warehouse/> مدیریت موجودی</h1>
-        <p>{connected ? "انبار عطرانه و ظرفیت کارگاه" : "نسخه تمرینی · تغییرات فقط در همین مرورگر ذخیره می‌شوند و از خرید جدا هستند."}</p>
+        <p>{connected ? "انبار عطرانه و ظرفیت کارگاه" : "نسخه تمرینی · تغییرات فقط در همین مرورگر ذخیره می‌شوند."}</p>
       </div>
       <button disabled={busy} onClick={() => load()} aria-label="تازه‌سازی"><RefreshCw size={18}/> تازه‌سازی</button>
       {connected && <button disabled={busy} onClick={() => { setData(null); setToken(""); setError(""); setNotice(""); }}><LogOut size={17}/> خروج</button>}
@@ -168,10 +170,11 @@ export default function Inventory({ section }) {
       {Object.entries(tabs).map(([key, label]) =>
         <button key={key} disabled={busy} aria-pressed={tab === key} onClick={() => switchTab(key)}>{label}</button>)}
     </div>
-    {["batches", "purchases", "reports"].includes(tab) ? <>
+    {["batches", "purchases", "reports", "fulfillment"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {tab === "purchases" ? <Purchases purchases={data.purchases}/> : null}
+      {tab === "fulfillment" && <Dispatch orders={data.orders} busy={busy} save={load}/>}
       {tab === "reports" && <Reports data={data} busy={busy}/>}
       {tab === "batches" && <Production data={data} busy={busy} save={load}/>}
     </> : <div className="stock-columns">

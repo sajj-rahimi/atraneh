@@ -1,3 +1,4 @@
+import { transition, quantities } from "../src/fulfillment.js";
 import { timingSafeEqual } from "node:crypto";
 import { materials, planBatch } from "../src/materials.js";
 import { stockItems } from "../src/stock.js";
@@ -94,6 +95,46 @@ export function inventoryRoutes(app, db, token) {
     const actual = Buffer.from(req.headers.authorization || "");
     if (actual.length !== expected.length || !timingSafeEqual(expected, actual)) fail(401, "unauthorized");
   }
+  async function queue(client) {
+    const { rows } = await client.query("SELECT code, created, receipt FROM demo_orders ORDER BY code DESC");
+    return rows.map(({code, created, receipt}) => ({...receipt, code, created: created.getTime()}));
+  }
+  app.get("/fulfillment", { onRequest: authorize }, () => queue(db));
+  app.post("/fulfillment", {
+    onRequest: authorize,
+    schema: { body: {
+      type: "object", additionalProperties: false, required: ["code", "expected", "stage"],
+      properties: {
+        code: { type: "integer", minimum: 1, maximum: 2147483647 },
+        expected: { type: "integer", minimum: 0, maximum: 2 },
+        stage: { type: "integer", enum: [-1, 1, 2, 3] },
+        tracking: { type: "string", maxLength: 40 },
+      },
+    } },
+  }, async req => {
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const { code } = req.body;
+      const { rows: [row] } = await client.query("SELECT receipt FROM demo_orders WHERE code=$1 FOR UPDATE", [code]);
+      const next = transition(row?.receipt, req.body);
+      if (!next) fail(409, "invalid_transition");
+      if (next.stage === -1) {
+        for (const [sku, qty] of quantities(next.items)) {
+          await moveStock(client, sku, qty, "لغو سفارش", code);
+        }
+      }
+      await client.query("UPDATE demo_orders SET receipt=$1 WHERE code=$2", [next, code]);
+      const result = { orders: await queue(client), stock: await snapshot(client) };
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
   app.get("/inventory", { onRequest: authorize }, () => snapshot(db));
   app.get("/materials", { onRequest: authorize }, () => snapshot(db, true));
   app.get("/purchases", { onRequest: authorize }, () => purchases(db));

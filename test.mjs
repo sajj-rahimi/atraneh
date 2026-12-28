@@ -104,10 +104,12 @@ try {
       await go("orders");
       const receipts = await p.evaluate(() => JSON.parse(localStorage.getItem("atraneh:orders")));
       assert.deepEqual(receipts.map(order => order.total), [1500000, 515000]);
-      await click(".fulfillment button");
-      await click(".fulfillment button");
-      assert.match(await p.locator(".fulfillment").first().innerText(), /آماده دریافت/);
-      await click(".fulfillment button");
+      await go("inventory/fulfillment");
+      await click(".dispatch-detail .btn");
+      await click(".dispatch-detail .btn");
+      assert.match(await p.locator(".dispatch-detail").innerText(), /آماده دریافت/);
+      await click(".dispatch-detail .btn");
+      await go("orders");
       await p.reload();
       await p.locator(".fulfillment").first().waitFor();
       assert.match(await p.locator(".fulfillment").first().innerText(), /تحویل شد/);

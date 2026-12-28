@@ -1,3 +1,4 @@
+import { transition, quantities } from "./fulfillment";
 import { materials, planBatch } from "./materials";
 import { stockItems } from "./stock";
 import { local } from "./store";
@@ -7,7 +8,17 @@ const key = "atraneh:workshop-preview";
 export const number = n => n.toLocaleString("fa-IR");
 export const digits = value => value.replace(/[۰-۹٠-٩]/g, d => String(d.charCodeAt(0) % 16));
 
-export function practice() {
+const ordersKey = "atraneh:orders";
+export function readOrders() {
+  try {
+    const receipts = JSON.parse(local.getItem(ordersKey));
+    return Array.isArray(receipts) ? receipts : [];
+  } catch {
+    return [];
+  }
+}
+
+function inventoryData() {
   const saved = local.getItem(key);
   if (saved) return JSON.parse(saved);
   const previous = local.getItem("atraneh:inventory-preview");
@@ -33,9 +44,50 @@ function apply(row, delta, reason, threshold = row.threshold, purchase) {
   return event;
 }
 
+export function practice() {
+  return { ...inventoryData(), orders: readOrders() };
+}
+
+function persist(data) {
+  const { orders, ...inventory } = data;
+  local.setItem(key, JSON.stringify(inventory));
+  local.setItem(ordersKey, JSON.stringify(orders));
+  return data;
+}
+
+export function reserve(receipt) {
+  const data = practice();
+  for (const [sku, qty] of quantities(receipt.items)) {
+    const row = data.stock.find(item => item.sku === sku);
+    if (!row || row.available < qty) throw new Error("موجودی کافی نیست. تعداد یا حجم کالا را در سبد تغییر بده.");
+    apply(row, -qty, "رزرو سفارش " + number(receipt.code));
+  }
+  data.orders.unshift({ ...receipt, reserved: true });
+  return persist(data);
+}
+
 function simulate(route, change) {
   const data = practice();
   if (!change) return data;
+  if (route === "fulfillment") {
+    if (change.sample) {
+      const item = stockItems.find(item => item.sku.includes("-") && data.stock.some(row => row.sku === item.sku && row.available > 0));
+      if (!item) throw new Error("insufficient");
+      return reserve({ code: (data.orders[0]?.code || 1000) + 1, created: Date.now(),
+        pickup: false, delivery: "ارسال با پست", reference: "DEMO-" + Date.now(), fee: 65000,
+        items: [{ ...item, id: item.sku, qty: 1 }], total: item.price + 65000, count: 1 });
+    }
+    const index = data.orders.findIndex(item => item.code === change.code);
+    const next = transition(data.orders[index], change);
+    if (!next) throw new Error("invalid_transition");
+    if (next.stage === -1 && next.reserved) {
+      for (const [sku, qty] of quantities(next.items)) {
+        apply(data.stock.find(row => row.sku === sku), qty, "لغو سفارش " + number(next.code));
+      }
+    }
+    data.orders[index] = next;
+    return persist(data);
+  }
   if (route === "batches") {
     const finished = data.stock.find(row => row.sku === change.sku);
     const plan = planBatch(change.sku, change.requested, finished.available, data.materials);
@@ -51,7 +103,8 @@ function simulate(route, change) {
     const event = apply(row, change.delta, change.reason, change.threshold, change.purchase);
     if (change.purchase) data.purchases.unshift(event);
   }
-  local.setItem(key, JSON.stringify(data));
+  const { orders, ...inventory } = data;
+  local.setItem(key, JSON.stringify(inventory));
   return data;
 }
 
@@ -71,6 +124,6 @@ export async function workshop(token, route, change) {
     const result = await request(route, change);
     return route === "inventory" ? { stock: result } : result;
   }
-  const [stock, supplies, purchases] = await Promise.all([request("inventory"), request("materials"), request("purchases")]);
-  return { stock, materials: supplies, purchases };
+  const [stock, supplies, purchases, orders] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment")]);
+  return { stock, materials: supplies, purchases, orders };
 }

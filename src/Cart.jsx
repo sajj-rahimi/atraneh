@@ -1,3 +1,5 @@
+import { readOrders, reserve } from "./workshop";
+import { stageLabel } from "./fulfillment";
 import { connected, href, navigate } from "./navigation";
 import { ordersApi } from "./orders";
 import { local } from "./store";
@@ -35,7 +37,7 @@ const methods = [
 ];
 const stages = ["سبد", "تحویل", "پرداخت", "رسید"];
 
-const ordersKey = "atraneh:orders";
+
 const fields = [
   {
     name: "recipient",
@@ -80,15 +82,6 @@ function latinDigits(value) {
     String(digit.charCodeAt(0) % 16),
   );
 }
-function readOrders() {
-  try {
-    const receipts = JSON.parse(local.getItem(ordersKey));
-    return Array.isArray(receipts) ? receipts : [];
-  } catch {
-    return [];
-  }
-}
-
 function imageKey({ imageId, image, id }) {
   const value = imageId || image || "";
   if (value.startsWith("data:")) {
@@ -107,30 +100,10 @@ function imageKey({ imageId, image, id }) {
 }
 
 function Fulfillment({ order }) {
-  const [step, setStep] = useState(order.stage ?? 0);
-  const stages = [
-    "پرداخت تأیید شد",
-    "در حال آماده‌سازی",
-    order.pickup ? "آماده دریافت از کارگاه" : "تحویل به پست",
-    "تحویل شد",
-  ];
-  function advance() {
-    const orders = readOrders().map(item =>
-      item.code === order.code ? { ...item, stage: step + 1 } : item
-    );
-    local.setItem(ordersKey, JSON.stringify(orders));
-    setStep(step + 1);
-  }
-  return (
-    <div className="fulfillment">
-      <span role="status">{stages[step]}</span>
-      {step < stages.length - 1 && (
-        <button className="cart-text" onClick={advance}>
-          شبیه‌سازی مرحله بعد
-        </button>
-      )}
-    </div>
-  );
+  return <div className="fulfillment">
+    <span role="status">{stageLabel(order)}</span>
+    {order.tracking && <span>کد رهگیری پستی <bdi dir="ltr">{order.tracking}</bdi></span>}
+  </div>;
 }
 
 function Receipts({ page, id, setCart }) {
@@ -188,7 +161,7 @@ function Orders({ setCart, orders }) {
               })}
             </time>
           </div>
-          {!connected && order.reference && <Fulfillment order={order} />}
+          {order.reference && <Fulfillment order={order} />}
           {order.items.map((item) => (
             <div className="cart-mini" key={item.id}>
               <img src={art(imageKey(item))} alt="" />
@@ -329,12 +302,14 @@ function Confirmation({ id, orders }) {
         </a>
       </section>
     );
+  const compare = receipt.kit && receipt.stage !== -1;
   return (
     <section className="wrap cart-page">
       <Steps step={3} />
       <div className="cart-end">
         <Check size={46} strokeWidth={1.2} />
-        <h1>سفارش آزمایشی ثبت شد</h1>
+        <h1>{receipt.stage === -1 ? "سفارش لغو شد" : "سفارش آزمایشی ثبت شد"}</h1>
+        <Fulfillment order={receipt}/>
         <p>{connected ? "رسید آزمایشی با شناسه مهمان روی سرور ذخیره شد." : "این رسید فقط در همین مرورگر ذخیره شد."} مبلغی از حساب شما کم نشده است.</p>
         <dl>
           <div>
@@ -355,18 +330,18 @@ function Confirmation({ id, orders }) {
             <dd>{money(receipt.total)}</dd>
           </div>
         </dl>
-        {receipt.kit && (
+        {compare && (
           <p>
             در این پیش‌نمایش می‌توانید همین حالا سه نمونه را مقایسه کنید و عطر
             مورد علاقه‌تان را انتخاب کنید.
           </p>
         )}
-        <a className="btn" href={href(receipt.kit ? "/samples" : "/shop")}
+        <a className="btn" href={href(compare ? "/samples" : "/shop")}
           onClick={() => {
             const kit = receipt.items.find(item => item.profile);
             if (kit) local.setItem("atraneh:profile", JSON.stringify(kit.profile));
           }}>
-          {receipt.kit ? "مقایسه سه نمونه" : "بازگشت به فروشگاه"}{" "}
+          {compare ? "مقایسه سه نمونه" : "بازگشت به فروشگاه"}{" "}
           <ArrowLeft size={17} />
         </a>
         <a className="cart-text" href={href("/orders")}>
@@ -464,7 +439,7 @@ export default function Cart({ page, id, cart, setCart }) {
         return { id, name, size, price, qty, profile, image: imageKey(item) };
       }),
     };
-    local.setItem(ordersKey, JSON.stringify([receipt, ...orders]));
+    reserve(receipt);
 
     return receipt;
   }
