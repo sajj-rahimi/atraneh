@@ -412,6 +412,7 @@ export default function Cart({ page, id, cart, setCart }) {
       </section>
     );
 
+  const blocked = cart.find(item => item.available === false);
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const delivery = methods[method];
@@ -469,7 +470,7 @@ export default function Cart({ page, id, cart, setCart }) {
   }
 
   async function reviewPayment() {
-    if (busy) return;
+    if (busy || blocked) return;
     setError("");
     if (connected) {
       setBusy(true);
@@ -599,7 +600,7 @@ export default function Cart({ page, id, cart, setCart }) {
               <dd>{money(total)}</dd>
             </div>
           </dl>
-          {checkout ? (
+          {blocked ? <p role="alert">امکان خرید {blocked.name} ({blocked.size}) وجود ندارد. این کالا را از سبد حذف کن.</p> : checkout ? (
             <button className="btn" disabled={busy} type="submit" form="cart-delivery">
               ادامه به پرداخت <ArrowLeft size={18} />
             </button>

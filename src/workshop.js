@@ -1,3 +1,4 @@
+import { skuOf, publicOffers, priceReason } from "./pricing";
 import { transition, quantities } from "./fulfillment";
 import { materials, planBatch } from "./materials";
 import { stockItems } from "./stock";
@@ -57,6 +58,12 @@ function persist(data) {
 
 export function reserve(receipt) {
   const data = practice();
+  const offers = publicOffers(data.stock);
+  for (const item of receipt.items) {
+    const offer = offers[skuOf(item.id)];
+    if (!offer?.available) throw new Error("فروش این کالا در حال حاضر امکان‌پذیر نیست.");
+    if (item.price !== offer.price) throw new Error("قیمت تغییر کرده است. سبد خرید را دوباره بررسی کن.");
+  }
   for (const [sku, qty] of quantities(receipt.items)) {
     const row = data.stock.find(item => item.sku === sku);
     if (!row || row.available < qty) throw new Error("موجودی کافی نیست. تعداد یا حجم کالا را در سبد تغییر بده.");
@@ -71,11 +78,12 @@ function simulate(route, change) {
   if (!change) return data;
   if (route === "fulfillment") {
     if (change.sample) {
-      const item = stockItems.find(item => item.sku.includes("-") && data.stock.some(row => row.sku === item.sku && row.available > 0));
+      const item = stockItems.find(item => item.sku.includes("-") && data.stock.some(row => row.sku === item.sku && !row.paused && row.available > 0));
       if (!item) throw new Error("insufficient");
+      const price = publicOffers(data.stock)[item.sku].price;
       return reserve({ code: (data.orders[0]?.code || 1000) + 1, created: Date.now(),
         pickup: false, delivery: "ارسال با پست", reference: "DEMO-" + Date.now(), fee: 65000,
-        items: [{ ...item, id: item.sku, qty: 1 }], total: item.price + 65000, count: 1 });
+        items: [{ ...item, price, id: item.sku, qty: 1 }], total: price + 65000, count: 1 });
     }
     const index = data.orders.findIndex(item => item.code === change.code);
     const next = transition(data.orders[index], change);
@@ -88,7 +96,14 @@ function simulate(route, change) {
     data.orders[index] = next;
     return persist(data);
   }
-  if (route === "batches") {
+  if (route === "pricing") {
+    const row = data.stock.find(item => item.sku === change.sku);
+    if (row.revision !== change.revision) throw new Error("stale");
+    const previous = publicOffers(data.stock)[row.sku].price;
+    row.price_irr = change.price * 10;
+    row.paused = change.paused;
+    apply(row, 0, priceReason(previous, change));
+  } else if (route === "batches") {
     const finished = data.stock.find(row => row.sku === change.sku);
     const plan = planBatch(change.sku, change.requested, finished.available, data.materials);
     if ([finished, ...plan.lines].some(row => row.revision !== change.revisions[row.sku])) throw new Error("stale");

@@ -69,7 +69,7 @@ async function calculate(db, items, pickup, lock = false) {
   );
   const prices = new Map();
   for (const row of rows) {
-    if (row.available < demand.get(row.sku)) reject(409, "out_of_stock");
+    if (row.paused || row.available < demand.get(row.sku)) reject(409, "out_of_stock");
     prices.set(row.sku, row.price_irr / 10);
   }
   if (prices.size !== demand.size) reject(409, "out_of_stock");

@@ -22,7 +22,9 @@ import Support from "./Support";
 import Forum from "./Forum";
 import Cart from "./Cart";
 import Inventory from "./Inventory";
-import { useAvailability } from "./availability";
+import { Offers, useOffer } from "./availability";
+import { publicOffers, skuOf } from "./pricing";
+import { practice } from "./workshop";
 import { HomeSections, Guide, Help, Account, Notes } from "./Pages";
 import "./pages.css";
 import "./spatial.css";
@@ -169,6 +171,7 @@ function Hero() {
   );
 }
 function Collection({ page, liked, like, related }) {
+  const offers = React.useContext(Offers);
   const Heading = page === "home" ? "h2" : "h1";
   const [sort, order] = useState("default"),
     [term, change] = useState(""),
@@ -181,7 +184,13 @@ function Collection({ page, liked, like, related }) {
       .replaceAll("ي", "ی")
       .replaceAll("ك", "ک")
       .replace(/[\s‌]/g, "");
-  let list = products.filter(
+  let list = products.map(p => {
+    const sample = offers[p.id + "-2"];
+    const bottle = offers[p.id + "-30"];
+    const showSample = sample.available && (!bottle.available || (home && sample.price < bottle.price));
+    return { ...p, price: showSample ? sample.price : bottle.price,
+      size: showSample ? "۲ میل" : "۳۰ میل", available: sample.available || bottle.available };
+  }).filter(
     (p) =>
       p.id !== related &&
       (!saved || liked.includes(p.id)) &&
@@ -199,7 +208,7 @@ function Collection({ page, liked, like, related }) {
   );
   if (home) list = list.slice(0, 4);
   if (sort !== "default")
-    list.sort((a, b) => (a.price - b.price) * (sort === "up" ? 1 : -1));
+    list.sort((a, b) => Number(b.available) - Number(a.available) || (a.price - b.price) * (sort === "up" ? 1 : -1));
   return (
     <section className="collection wrap">
       <div className="heading">
@@ -292,7 +301,7 @@ function Collection({ page, liked, like, related }) {
                 {p.family}، {p.mood}
               </div>
               <span>
-                {home ? "از " + money(150000) : money(p.price) + " · ۳۰ میل"}
+                {p.available ? money(p.price) + " · " + p.size : "ناموجود"}
               </span>
             </a>
             <button
@@ -311,9 +320,8 @@ function Collection({ page, liked, like, related }) {
 }
 function Detail({ p, add, liked, like }) {
   const [full, set] = useState(false);
-  const price = full ? p.price : 150000;
   const sku = p.id + (full ? "-30" : "-2");
-  const available = useAvailability(sku);
+  const {price, available} = useOffer(sku);
   return (
     <section className="wrap detail">
       <div className="product-photo">
@@ -408,11 +416,24 @@ function Story() {
     </section>
   );
 }
-export function App({ initialPath }) {
+export function App({ initialPath, initialOffers }) {
   const [path, go] = useState(initialPath || route),
-    [cart, setCart] = stored("atr-cart", []),
+    [storedCart, setCart] = stored("atr-cart", []),
     [liked, save] = stored("atr-hearts", []);
   const [page, id] = path.split("/");
+  const [remote, setRemote] = useState(initialOffers);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!connected || initialOffers) return;
+    const controller = new AbortController();
+    fetch("/api/offers", {signal:controller.signal}).then(response => {
+      if (!response.ok) throw new Error();
+      return response.json();
+    }).then(setRemote).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [initialOffers]);
+  const offers = connected ? remote : publicOffers(practice().stock);
+  const cart = storedCart.map(item => ({ ...item, ...offers?.[skuOf(item.id)] }));
   useEffect(() => {
     const change = () => {
       go(route());
@@ -423,7 +444,9 @@ export function App({ initialPath }) {
     return () => window.removeEventListener(event, change);
   }, []);
   const add = (source) => {
-    const { id, name, size, price, profile, image } = source;
+    const { id, name, size, profile, image } = source;
+    const { price, available } = offers[skuOf(id)];
+    if (!available) return;
     const item = {
       id,
       name,
@@ -466,6 +489,9 @@ export function App({ initialPath }) {
         "عطری برای خودت") + " | عطرانه";
     return () => { document.title = previous; };
   }, [path]);
+  if (!offers) return <section className="wrap cart-end">
+    {failed ? <button className="btn" onClick={() => location.reload()}>دریافت دوباره قیمت‌ها</button> : "در حال دریافت قیمت‌ها…"}
+  </section>;
   const shared = {
     page,
     liked,
@@ -474,7 +500,7 @@ export function App({ initialPath }) {
       save(liked.includes(id) ? liked.filter((x) => x !== id) : [...liked, id]),
   };
   return (
-    <>
+    <Offers.Provider value={offers}>
       <Header page={page} cart={cart} />
       <main key={page === "checkout" ? page : path}>
         {page === "home" && <Hero />}
@@ -535,7 +561,7 @@ export function App({ initialPath }) {
           </div>
         </div>
       </footer>
-    </>
+    </Offers.Provider>
   );
 }
 if (!import.meta.env.SSR) {
@@ -544,7 +570,7 @@ if (!import.meta.env.SSR) {
   if (connected && location.hash.startsWith("#/") && /^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(legacy)) {
     location.replace("/" + legacy);
   } else if (root.hasChildNodes()) {
-    hydrateRoot(root, <App initialPath={route()} />);
+    hydrateRoot(root, <App initialPath={route()} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} />);
   } else {
     createRoot(root).render(<App />);
   }

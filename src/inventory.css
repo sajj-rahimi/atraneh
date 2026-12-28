@@ -162,3 +162,13 @@
   .dispatch .stock-row { grid-template-columns: 1fr 34%; }
   .dispatch .stock-row > :nth-child(2) { display: none; }
 }
+.pricing .stock-row { grid-template-columns: minmax(0,1fr) minmax(84px,24%) 82px; }
+.pricing .stock-search { margin-block: 16px; }
+.pricing .stock-list { max-height: 76vh; overflow: auto; }
+.pricing .stock-event { margin-top: 16px; }
+@media(max-width: 480px) {
+  .pricing .stock-row { grid-template-columns: 1fr 85px; }
+  .pricing .stock-row > :nth-child(2) { text-align: end; }
+  .pricing .stock-row > :last-child { grid-column: 2; }
+  .pricing .stock-row > :first-child { grid-row: 1/3; }
+}

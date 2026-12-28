@@ -1,3 +1,4 @@
+import { useOffer } from "./availability";
 import { href, navigate } from "./navigation";
 import { local } from "./store";
 import { art } from "./art";
@@ -104,7 +105,6 @@ export function kit(profile) {
     name: "سه نمونه اختصاصی " + families[profile[0]].name,
     size: "۳ × ۲ میل",
     profile,
-    price: 450000,
     image: kitImage,
   };
 }
@@ -141,6 +141,7 @@ function Profile({ profile, sample }) {
 }
 
 function Quiz({ add }) {
+  const offer = useOffer("kit");
   const previous = read(profileKey);
   const [choices, setChoices] = useState(valid(previous) ? previous : []);
   const [step, setStep] = useState(0);
@@ -190,7 +191,7 @@ function Quiz({ add }) {
             <>
               <Profile profile={choices} />
               <div className="bp-price">
-                ۳ نمونه ۲ میلی‌لیتری <strong>۴۵۰٬۰۰۰ تومان</strong>
+                ۳ نمونه ۲ میلی‌لیتری <strong>{offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}</strong>
               </div>
             </>
           ) : (
@@ -234,7 +235,7 @@ function Quiz({ add }) {
           <button
             type="button"
             className="btn"
-            disabled={!ready && choices[step] == null}
+            disabled={ready ? !offer.available : choices[step] == null}
             onClick={ready ? order : () => setStep(step + 1)}
           >
             {ready ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18} />
@@ -385,6 +386,7 @@ function Samples() {
 }
 
 function Revise({ saved, add }) {
+  const offer = useOffer("kit");
   const [base, note, strength] = saved.profile;
   const dominant = (note + saved.sample) % 3;
   const [nextNote, setNote] = useState(dominant);
@@ -439,9 +441,9 @@ function Revise({ saved, add }) {
         </label>
         <button
           className="bp-secondary"
-          disabled={nextNote === dominant && nextStrength === strength}
+          disabled={!offer.available || (nextNote === dominant && nextStrength === strength)}
         >
-          افزودن پک جدید به سبد · ۴۵۰٬۰۰۰ تومان
+          افزودن پک جدید به سبد · {offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}
         </button>
       </form>
     </details>
@@ -449,6 +451,7 @@ function Revise({ saved, add }) {
 }
 
 function Passport({ add }) {
+  const offer = useOffer("custom");
   const [saved, setSaved] = useState(() => read(passportKey));
   const profile = saved?.profile;
   if (!isVersion(saved))
@@ -488,7 +491,6 @@ function Passport({ add }) {
       name: family.name + " · نسخه " + variants[sample],
       size: "۳۰ میل",
       image: img(family),
-      price: 1500000,
     });
   return (
     <div className="bp-split">
@@ -501,9 +503,9 @@ function Passport({ add }) {
         </h1>
         <Profile profile={profile} sample={sample} />
         <div className="bp-price">
-          شیشه ۳۰ میلی‌لیتری <strong>۱٬۵۰۰٬۰۰۰ تومان</strong>
+          شیشه ۳۰ میلی‌لیتری <strong>{offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}</strong>
         </div>
-        <button className="btn" onClick={order}>
+        <button className="btn" disabled={!offer.available} onClick={order}>
           سفارش این نسخه <ShoppingBag size={18} />
         </button>
         <a

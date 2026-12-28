@@ -39,6 +39,12 @@ For the connected app, set a separate server-only `INVENTORY_TOKEN` before start
 - Refresh before editing if the list is stale. The server rejects conflicting edits. The last ten changes appear per item, including demo checkout deductions and order numbers. Existing quantities carry over when the tables are upgraded.
 - The connected product and support pages read availability from `/api/availability`. Exact counts and movement history require the staff key. The server still verifies stock at checkout.
 
+### Pricing and sales availability
+
+[Open قیمت‌گذاری](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/pricing) to change the price of an existing size, sample kit or custom bottle. Enter whole toman and a reason. Pausing a SKU blocks new purchases while retaining its counts and product page. Recent changes appear in the stock history. Price changes apply to open carts on the next load. Completed receipts keep their original prices.
+
+The connected store renders prices and availability in the initial HTML and publishes both sizes as IRR offers in product structured data. Staff updates require the inventory key and the current stock revision. Confirmation rechecks prices and sales availability in the stock transaction.
+
 ### Order fulfillment
 
 [Open سفارش‌ها](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment). In the static preview, use **ساخت سفارش نمونه** or complete a checkout. The connected version uses confirmed demo orders and requires the staff key. Confirmation reserves units by reducing available stock. Cancellation before dispatch or pickup readiness restores those units once. Older static receipts without reservations never add stock on cancellation.

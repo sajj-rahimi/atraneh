@@ -1,3 +1,4 @@
+import { useOffer } from "./availability";
 import { href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -84,6 +85,7 @@ export function BriefField({ field, value, update }) {
 }
 
 export default function BespokeBrief({ add }) {
+  const offer = useOffer("kit");
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState({});
   const heading = useRef(null);
@@ -130,10 +132,10 @@ export default function BespokeBrief({ add }) {
           {section.fields.map(field => (
             <BriefField key={field.id} field={field} value={answers[field.id]} update={update} />
           ))}
-          {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · ۴۵۰٬۰۰۰ تومان. در پیش‌نمایش، نزدیک‌ترین پک با توجه به خانواده، شروع رایحه و پخش بو انتخاب می‌شود. متن پاسخ‌ها ذخیره یا ارسال نمی‌شود.</p>}
+          {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · {offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}. در پیش‌نمایش، نزدیک‌ترین پک با توجه به خانواده، شروع رایحه و پخش بو انتخاب می‌شود. متن پاسخ‌ها ذخیره یا ارسال نمی‌شود.</p>}
           <div className="brief-actions">
             {step > 0 && <button type="button" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowRight size={18}/> مرحله قبل</button>}
-            <button type="submit" className="btn" disabled={!canContinue}>{isLast ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18}/></button>
+            <button type="submit" className="btn" disabled={!canContinue || (isLast && !offer.available)}>{isLast ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18}/></button>
           </div>
         </form>
         {step === 0 && <a className="brief-link" href={href("/discover")}>دنبال عطر آماده‌ای؟ پیشنهاد عطر را ببین</a>}

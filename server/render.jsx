@@ -1,3 +1,4 @@
+import { publicOffers } from "../src/pricing.js";
 import React from "react";
 import { renderToString, renderToStaticMarkup } from "react-dom/server";
 import { App, products } from "../src/main.jsx";
@@ -25,9 +26,9 @@ for (const product of products) {
 }
 
 export const publicPaths = [...pages.keys()];
-const privatePaths = new Set(["/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
+const privatePaths = new Set(["/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
 
-export function render(path, origin) {
+export function render(path, origin, offers = publicOffers([])) {
   const entry = pages.get(path);
   if (!entry) {
     const known = privatePaths.has(path) || /^\/success\/\d+$/.test(path);
@@ -45,7 +46,16 @@ export function render(path, origin) {
     "@context": "https://schema.org", "@type": type, url, image, description,
     name: entry.title, ...(type === "Article" && { headline: entry.title }),
   };
+  if (type === "Product") {
+    schema.offers = [2, 30].map(size => {
+      const sku = path.split("/").pop() + "-" + size;
+      const offer = offers[sku];
+      return { "@type": "Offer", sku, url, priceCurrency: "IRR", price: offer.price * 10,
+        availability: "https://schema.org/" + (offer.available ? "InStock" : "OutOfStock") };
+    });
+  }
   const head = renderToStaticMarkup(<>
+    <script type="application/json" id="store-offers" dangerouslySetInnerHTML={{ __html: JSON.stringify(offers).replaceAll("<", "\\u003c") }} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={url} />
@@ -57,5 +67,5 @@ export function render(path, origin) {
     <meta property="og:image" content={image} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replaceAll("<", "\\u003c") }} />
   </>);
-  return { status: 200, head, body: renderToString(<App initialPath={path.slice(1) || "home"} />) };
+  return { status: 200, head, body: renderToString(<App initialOffers={offers} initialPath={path.slice(1) || "home"} />) };
 }

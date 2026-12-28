@@ -5,7 +5,7 @@ import pg from "pg";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { publicPaths, render } from "../build/ssr/render.js";
-import { inventoryRoutes } from "./inventory.mjs";
+import { currentOffers, inventoryRoutes } from "./inventory.mjs";
 import { initialize, orderRoutes } from "./orders.mjs";
 
 const { DATABASE_URL, COOKIE_SECRET, SITE_URL = "http://localhost:3000" } = process.env;
@@ -38,13 +38,13 @@ app.get("/sitemap.xml", (_, reply) => {
   const urls = publicPaths.map(path => "<url><loc>" + origin + path + "</loc></url>");
   return reply.type("application/xml").send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.join("") + "</urlset>");
 });
-app.get("/*", (req, reply) => {
+app.get("/*", async (req, reply) => {
   const path = req.url.split("?")[0];
   if (path === "/index.html" || path === "/glass/") return reply.redirect("/", 301);
   if (path.length > 1 && path.endsWith("/") && /^\/[a-z0-9/-]+\/$/.test(path) && !path.includes("//")) {
     return reply.redirect(path.slice(0, -1), 301);
   }
-  const { status, head, body } = render(path, origin);
+  const { status, head, body } = render(path, origin, publicPaths.includes(path) ? await currentOffers(db) : undefined);
   const html = shell.replace(/<title>.*?<\/title>/, () => head)
     .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>');
   return reply.code(status).type("text/html").send(html);
