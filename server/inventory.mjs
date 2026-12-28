@@ -1,8 +1,11 @@
+import { createStorage } from "./storage.mjs";
+import { mediaRoutes } from "./media.mjs";
 import { campaignRoutes, initializeCampaigns } from "./campaigns.mjs";
 import { catalogRoutes, initializeCatalog } from "./catalog.mjs";
 import { publicOffers, priceReason } from "../src/pricing.js";
 import { transition, quantities } from "../src/fulfillment.js";
-import { timingSafeEqual } from "node:crypto";
+import { staffAuth } from "./staff.mjs";
+import { perfumerRoutes } from "./studio.mjs";
 import { materials, planBatch } from "../src/materials.js";
 
 
@@ -91,7 +94,7 @@ export async function currentOffers(db) {
   return publicOffers(rows);
 }
 
-export function inventoryRoutes(app, db, token) {
+export function inventoryRoutes(app, db, token, accounts) {
   app.addHook("onRequest", async (req, reply) => {
     reply.header("Cache-Control", "private, no-store");
   });
@@ -101,14 +104,13 @@ export function inventoryRoutes(app, db, token) {
     return Object.fromEntries(rows.map(row => [row.sku, row.available]));
   });
 
-  async function authorize(req) {
-    if (!token || token.length < 32) fail(503, "disabled");
-    const expected = Buffer.from("Bearer " + token);
-    const actual = Buffer.from(req.headers.authorization || "");
-    if (actual.length !== expected.length || !timingSafeEqual(expected, actual)) fail(401, "unauthorized");
-  }
+  const authorize = staffAuth(token,accounts);
+  app.get("/staff",{onRequest:authorize},async req=>req.staff);
+  perfumerRoutes(app,db,authorize);
   campaignRoutes(app,db,authorize);
-  catalogRoutes(app,db,authorize,snapshot,moveStock);
+  const store = createStorage();
+  mediaRoutes(app,store,authorize);
+  catalogRoutes(app,db,authorize,snapshot,moveStock,store);
   async function queue(client) {
     const { rows } = await client.query("SELECT code, created, receipt, min(code) OVER (PARTITION BY guest) AS customer FROM demo_orders ORDER BY code DESC");
     return rows.map(({code, created, receipt, customer}) => ({...receipt, code, customer, created: created.getTime()}));
@@ -139,7 +141,8 @@ export function inventoryRoutes(app, db, token) {
         }
       }
       await client.query("UPDATE demo_orders SET receipt=$1 WHERE code=$2", [next, code]);
-      const result = { orders: await queue(client), stock: await snapshot(client) };
+      const result = { orders: await queue(client) };
+      if (req.staff.role === "owner") result.stock = await snapshot(client);
       await client.query("COMMIT");
       return result;
     } catch (error) {

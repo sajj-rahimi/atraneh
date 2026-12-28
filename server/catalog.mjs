@@ -1,3 +1,4 @@
+import { photoId } from "../src/media.js";
 import { initialCatalog, validProduct } from "../src/catalog.js";
 
 export async function initializeCatalog(db) {
@@ -14,13 +15,18 @@ export async function readCatalog(db) {
   return rows.map(row => row.details);
 }
 
-export function catalogRoutes(app, db, authorize, snapshot, moveStock) {
+export function catalogRoutes(app, db, authorize, snapshot, moveStock, store) {
   app.get("/catalog", () => readCatalog(db));
   app.post("/catalog", { onRequest: authorize }, async (req,reply) => {
     const { entry, opening } = req.body || {};
     if (!validProduct(entry,opening)) return reply.code(400).send({message:"invalid_product"});
     const { id, name, family, mood, description, notes, photo, revision } = entry;
-    const details = { id, name, family, mood, description, notes, photo, revision: revision+1 };
+    const gallery = entry.gallery ?? [photo];
+    for (const key of gallery) {
+      if (photoId.test(key) && !await store.get(key+"-small.webp"))
+        return reply.code(400).send({message:"invalid_product"});
+    }
+    const details = { gallery, id, name, family, mood, description, notes, photo, revision: revision+1 };
     const client = await db.connect();
     try {
       await client.query("BEGIN");

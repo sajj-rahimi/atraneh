@@ -1,3 +1,4 @@
+import { restorePhotos } from "./uploads";
 import { connected, href, navigate } from "./navigation";
 import { local } from "./store";
 import { art } from "./art";
@@ -330,13 +331,18 @@ function Collection({ page, liked, like, related, products }) {
   );
 }
 function Detail({ p, add, liked, like }) {
+  const [photo,show] = useState(p.photo);
   const [full, set] = useState(false);
   const sku = p.id + (full ? "-30" : "-2");
   const {price, available} = useOffer(sku);
   return (
     <section className="wrap detail">
       <div className="product-photo">
-        <img src={p.image} alt={p.name} />
+        <img src={art(photo,"large")} alt={p.name} />
+        {p.gallery?.length>1 && <div className="photo-choices">{p.gallery.map((id,i)=>
+          <button type="button" key={id} aria-pressed={id===photo} onClick={()=>show(id)}>
+            <img src={art(id,"small")} alt={p.name+" "+(i+1)}/>
+          </button>)}</div>}
         <button
           className="heart"
           aria-label="ذخیره عطر"
@@ -467,7 +473,7 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
       size,
       price,
       profile,
-      image:
+      image: source.photo ||
         Object.keys(window.atrImages || {}).find(
           (k) => window.atrImages[k] === image,
         ) || image,
@@ -587,6 +593,9 @@ if (!import.meta.env.SSR) {
   } else if (root.hasChildNodes()) {
     hydrateRoot(root, <App initialPath={route()} initialCatalog={JSON.parse(document.getElementById("store-catalog").textContent)} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} />);
   } else {
-    createRoot(root).render(<App />);
+    globalThis.atrImages ||= {};
+    const start = () => createRoot(root).render(<App />);
+    if (connected) start();
+    else restorePhotos().then(start,start);
   }
 }

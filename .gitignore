@@ -7,3 +7,5 @@ Atraneh.html
 build/
 .env
 .env.*
+
+/data/

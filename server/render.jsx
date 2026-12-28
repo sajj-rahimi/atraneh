@@ -1,3 +1,4 @@
+import { photoId, mediaUrl } from "../src/media.js";
 import { initialCatalog } from "../src/catalog.js";
 import { publicOffers } from "../src/pricing.js";
 import React from "react";
@@ -23,7 +24,7 @@ page("/forum/greenley", "نقد مارلی گرینلی | Parfums de Marly Green
 function catalogPages(catalog) {
   const entries = new Map(pages);
   for (const product of catalog) {
-    const image = "/images/" + product.photo + ".webp";
+    const image = photoId.test(product.photo) ? mediaUrl(product.photo,"large") : "/images/" + product.photo + ".webp";
     entries.set("/product/" + product.id, {title:"عطر " + product.name + " | " + product.family, description:product.description, image, type:"Product"});
     entries.set("/forum/" + product.id, {title:"گفت‌وگو درباره عطر " + product.name, image, type:"WebPage",
       description:"تجربه رایحه " + product.name + " روی پوست و برداشت از نت‌های " + product.notes.map(note => note[0]).join("، ")});
@@ -32,7 +33,7 @@ function catalogPages(catalog) {
 }
 export const pathsFor = catalog => [...catalogPages(catalog).keys()];
 export const publicPaths = pathsFor(initialCatalog);
-const privatePaths = new Set(["/inventory/customers", "/inventory/sales", "/inventory/materials", "/inventory/batches", "/inventory/purchases", "/inventory/campaigns", "/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
+const privatePaths = new Set(["/inventory/perfumer", "/inventory/customers", "/inventory/sales", "/inventory/materials", "/inventory/batches", "/inventory/purchases", "/inventory/campaigns", "/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
 
 export function render(path, origin, offers = publicOffers([]), catalog = initialCatalog) {
   const entry = catalogPages(catalog).get(path);

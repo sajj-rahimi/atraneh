@@ -1,3 +1,4 @@
+import Studio from "./Studio";
 import Insights from "./Insights";
 import Campaigns from "./Campaigns";
 import CatalogEditor from "./CatalogEditor";
@@ -87,7 +88,7 @@ function Editor({ item, save, busy, error, close, suppliers }) {
   </aside>;
 }
 
-const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری", catalog: "کاتالوگ عطر", campaigns: "کدهای تخفیف", customers:"مشتریان", sales:"تحلیل فروش" };
+const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها", fulfillment: "سفارش‌ها", pricing: "قیمت‌گذاری", catalog: "کاتالوگ عطر", campaigns: "کدهای تخفیف", customers:"مشتریان", sales:"تحلیل فروش", perfumer:"میز عطرساز" };
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
   invalid_transition: "مرحله یا کد رهگیری معتبر نیست. فهرست را تازه‌سازی کن.",
@@ -102,7 +103,8 @@ const messages = {
 
 export default function Inventory({ section }) {
   const [data, setData] = useState(() => connected ? null : practice());
-  const tab = Object.hasOwn(tabs, section) ? section : "inventory";
+  const restricted = data?.staff && data.staff.role!=="owner" ? data.staff.role : null;
+  const tab = restricted || (Object.hasOwn(tabs, section) ? section : "inventory");
   const stockItems = variants(data?.catalog);
   const materials = suppliesFor(data?.catalog);
   const supplies = tab === "materials";
@@ -131,6 +133,7 @@ export default function Inventory({ section }) {
       const result = await workshop(token, tab, change);
       setData(previous => ({ ...previous, ...result }));
       if (change) setNotice({
+        perfumer:"پرونده عطر به‌روز شد.",
         campaigns: "تغییرات تخفیف ثبت شد.",
         catalog: "عطر در فروشگاه ثبت شد.",
         pricing: "تغییرات فروش ثبت شد.",
@@ -180,23 +183,24 @@ export default function Inventory({ section }) {
   return <section className="wrap stock-page">
     <div className="stock-head">
       <div><h1><Warehouse/> مدیریت کارگاه</h1>
-        <p>{connected ? "انبار عطرانه و ظرفیت کارگاه" : "نسخه تمرینی · تغییرات فقط در همین مرورگر ذخیره می‌شوند."}</p>
+        <p>{connected ? data.staff.name+" · "+({owner:"مدیر",perfumer:"عطرساز",fulfillment:"ارسال سفارش"})[data.staff.role] : "نسخه تمرینی · تغییرات فقط در همین مرورگر ذخیره می‌شوند."}</p>
       </div>
       <button disabled={busy} onClick={() => load()} aria-label="تازه‌سازی"><RefreshCw size={18}/> تازه‌سازی</button>
       {connected && <button disabled={busy} onClick={() => { setData(null); setToken(""); setError(""); setNotice(""); }}><LogOut size={17}/> خروج</button>}
     </div>
     <div className="stock-filters workshop-tabs">
-      {Object.entries(tabs).map(([key, label]) =>
+      {Object.entries(tabs).filter(([key])=>!restricted || key===restricted).map(([key, label]) =>
         <button key={key} disabled={busy} aria-pressed={tab === key} onClick={() => switchTab(key)}>{label}</button>)}
     </div>
-    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales"].includes(tab) ? <>
+    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "perfumer"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {tab === "purchases" ? <Purchases materials={materials} purchases={data.purchases}/> : null}
       {["customers","sales"].includes(tab) && <Insights orders={data.orders} customers={tab==="customers"}
         openOrder={code=>{viewOrder(code);switchTab("fulfillment");}}/>}
+      {tab === "perfumer" && <Studio cases={data.cases} busy={busy} save={load}/>}
       {tab === "campaigns" && <Campaigns campaigns={data.campaigns} busy={busy} save={load}/>}
-      {tab === "catalog" && <CatalogEditor catalog={data.catalog} busy={busy} save={load}/>}
+      {tab === "catalog" && <CatalogEditor token={token} catalog={data.catalog} busy={busy} save={load}/>}
       {tab === "pricing" && <Pricing stockItems={stockItems} stock={data.stock} busy={busy} save={load}/>}
       {tab === "fulfillment" && <Dispatch initialCode={orderCode} orders={data.orders} busy={busy} save={load}/>}
       {tab === "reports" && <Reports data={data} busy={busy}/>}

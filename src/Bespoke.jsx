@@ -99,6 +99,10 @@ function activate(version) {
   write(profileKey, version.profile);
   write(passportKey, version);
 }
+export function activateSample(profile, sample) {
+  if (valid(profile) && variants.includes(sample)) activate({profile,sample:variants.indexOf(sample)});
+}
+
 export function kit(profile) {
   return {
     id: "kit-" + profile.join(""),

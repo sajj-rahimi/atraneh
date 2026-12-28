@@ -1,3 +1,4 @@
+import { sampleRoutes, saveCases } from "./studio.mjs";
 import { applyCoupon } from "./campaigns.mjs";
 import { readCatalog } from "./catalog.mjs";
 import { randomUUID } from "node:crypto";
@@ -29,6 +30,10 @@ export async function initialize(db) {
       created timestamptz NOT NULL DEFAULT now(),
       total_irr bigint NOT NULL,
       receipt jsonb NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS demo_studio (
+      code integer REFERENCES demo_orders(code), item text NOT NULL, details jsonb NOT NULL,
+      PRIMARY KEY(code,item)
     );
     CREATE INDEX IF NOT EXISTS demo_guest_orders ON demo_orders (guest, code DESC);
   `);
@@ -98,7 +103,7 @@ function receiptFor(row) {
   return { ...row.receipt, code: row.code, created: row.created.getTime() };
 }
 
-async function commit(db, guest, id) {
+async function commit(db, guest, id, briefs = {}) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -123,6 +128,7 @@ async function commit(db, guest, id) {
       "INSERT INTO demo_orders(guest, quote_id, total_irr, receipt) VALUES ($1,$2,$3,$4) RETURNING *",
       [guest, id, receipt.total * 10, receipt],
     );
+    await saveCases(client,receiptFor(result.rows[0]),briefs);
     for (const [sku, qty] of demand) {
       await moveStock(client, sku, -qty, "سفارش آزمایشی", result.rows[0].code);
     }
@@ -156,6 +162,7 @@ export function orderRoutes(app, db, secure) {
       });
     }
   });
+  sampleRoutes(app,db);
   app.get("/orders", async req => {
     const { rows } = await db.query("SELECT * FROM demo_orders WHERE guest=$1 ORDER BY code DESC", [req.guest]);
     return rows.map(receiptFor);
@@ -175,7 +182,7 @@ export function orderRoutes(app, db, secure) {
   app.post("/demo-orders", {
     schema: { body: {
       type: "object", required: ["quoteId"], additionalProperties: false,
-      properties: { quoteId: { type: "string", format: "uuid" } },
+      properties: { briefs:{type:"object"}, quoteId: { type: "string", format: "uuid" } },
     } },
-  }, req => commit(db, req.guest, req.body.quoteId));
+  }, req => commit(db, req.guest, req.body.quoteId, req.body.briefs));
 }

@@ -1,3 +1,4 @@
+import { newCase, updateCase, validBriefs } from "./briefs";
 import { discountFor, validCampaign } from "./discounts";
 import { initialCatalog, validProduct } from "./catalog";
 import { skuOf, publicOffers, priceReason } from "./pricing";
@@ -48,7 +49,7 @@ function apply(row, delta, reason, threshold = row.threshold, purchase) {
 }
 
 export function practice() {
-  return { campaigns:[], catalog:initialCatalog, ...inventoryData(), orders: readOrders() };
+  return { cases:[], campaigns:[], catalog:initialCatalog, ...inventoryData(), orders: readOrders() };
 }
 
 function persist(data) {
@@ -58,7 +59,7 @@ function persist(data) {
   return data;
 }
 
-export function reserve(receipt) {
+export function reserve(receipt, briefs={}) {
   const data = practice();
   const offers = publicOffers(data.stock);
   for (const item of receipt.items) {
@@ -79,6 +80,8 @@ export function reserve(receipt) {
       throw new Error("کد تخفیف دیگر معتبر نیست. به مرحله تحویل برگرد.");
     campaign.used++;
   }
+  if (!validBriefs(briefs,receipt.items)) throw new Error("پاسخ‌ها معتبر نیستند.");
+  for (const item of receipt.items.filter(i=>i.profile)) data.cases.unshift(newCase(receipt,item,briefs[item.id]));
   data.orders.unshift({ ...receipt, reserved: true });
   return persist(data);
 }
@@ -104,9 +107,15 @@ function simulate(route, change) {
       }
     }
     data.orders[index] = next;
+    if (next.stage===-1) data.cases = data.cases.filter(c=>c.code!==next.code);
     return persist(data);
   }
-  if (route === "campaigns") {
+  if (route==="perfumer" || route==="my-samples") {
+    const i = data.cases.findIndex(c=>c.code===change.code && c.id===change.id);
+    const next = updateCase(data.cases[i],change,route==="perfumer" ? {name:"عطرساز"} : null);
+    if (!next) throw new Error("stale");
+    data.cases[i] = next;
+  } else if (route === "campaigns") {
     const existing = data.campaigns.find(c=>c.code === change.code);
     if (typeof change.active === "boolean") {
       if (!existing || existing.active === change.active) throw new Error("stale");
@@ -176,6 +185,9 @@ export async function workshop(token, route, change) {
     const result = await request(route, change);
     return route === "inventory" ? { stock: result } : result;
   }
-  const [stock, supplies, purchases, orders, catalog, campaigns] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns")]);
-  return { stock, materials: supplies, purchases, orders, catalog, campaigns };
+  const staff = await request("staff");
+  if (staff.role==="perfumer") return {staff,stock:[],cases:await request("perfumer")};
+  if (staff.role==="fulfillment") return {staff,stock:[],orders:await request("fulfillment")};
+  const [stock, supplies, purchases, orders, catalog, campaigns, cases] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer")]);
+  return { staff,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
 }

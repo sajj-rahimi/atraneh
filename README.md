@@ -28,13 +28,37 @@ Open /shop, /product/tea, /forum/greenley and /sitemap.xml. The React client hyd
 
 The GitHub Pages preview, offline file and Nginx container run the static demo. The Fastify server runs the connected version. Both use simulated payments.
 
+## Image uploads and staff access
+
+[Storage guide and migration commands](STORAGE.md) · [Example settings](storage.env.example)
+
+The connected server defaults to local disk. Build with Dockerfile.store and mount a persistent volume at /data/uploads. S3 is optional.
+
+Create a separate random key for each staff member with `openssl rand -hex 32`. Supply a JSON array in the server-only `STAFF_ACCOUNTS` variable. Each entry has `name`, `role` and `token`. Replace the placeholders with independent secrets before startup.
+
+```json
+[
+  {"name":"Workshop","role":"perfumer","token":"<random-key-one>"},
+  {"name":"Shipping","role":"fulfillment","token":"<random-key-two>"}
+]
+```
+
+An owner can access every tab. Perfumer accounts can access only scent cases. Fulfillment accounts can access only the dispatch queue and order transitions. Remove or rotate a key in configuration and restart to revoke it. These are named access keys without password reset, invitations or SMS. Send keys only over HTTPS or localhost. Sign-out or refresh clears the current staff login. The static demo has no role isolation and must use fictional information.
+
+## Perfumer workflow
+
+1. Complete [the questionnaire](https://sajj-rahimi.github.io/atraneh/glass/#/quiz). On the final step choose whether to share the answers. Only opted-in answers are staged in the current tab and submitted with order confirmation. An order without consent still creates a kit task with no questionnaire text. Identical kit IDs share one task per order.
+2. Open [میز عطرساز](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/perfumer) to review new kit orders. Record private notes and mark samples ready. Use fulfillment for shipment updates.
+3. The original guest opens [سفارش‌های من](https://sajj-rahimi.github.io/atraneh/glass/#/orders), rates a sample and requests a change or selects a final version. Requested revisions return to the workbench. Mark the revised samples ready for another round. Final selection updates the local fragrance passport. The separate personal sample journal remains private.
+4. Cancelled orders leave the design queue. The server keeps existing records. Pre-feature orders do not have retroactive cases. Guest access relies on the same signed browser cookie.
+
 ## Inventory
 
 Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Each tab has a bookmarkable URL.
 
 [Practice with sample data](https://sajj-rahimi.github.io/atraneh/glass/#/inventory) on GitHub Pages. This preview stores adjustments in the browser and shares stock with checkout in that browser. It uses illustrative counts and never asks for a key.
 
-For the connected app, set a separate server-only `INVENTORY_TOKEN` before starting Fastify. Generate it with `openssl rand -hex 32`. Keep it out of Git and frontend environment variables. The staff API is disabled if the token is absent or shorter than 32 characters. Use the key at `/inventory` on localhost or HTTPS. This first version uses a shared staff key in memory. Reload or sign out to clear it.
+For the connected app, set a separate server-only `INVENTORY_TOKEN` before starting Fastify. Generate it with `openssl rand -hex 32`. Keep it out of Git and frontend environment variables. This key is an optional owner credential alongside named accounts. The staff API is disabled without configured credentials.
 
 - Search by SKU, Persian name or volume. Each perfume has 2 ml and 30 ml stock. Kit and custom bottle counts represent remaining workshop capacity.
 - Choose ورود to add or خروج to deduct units, enter the reason and check the projected balance. Leave quantity empty to change only the low-stock threshold. Counts at or below the threshold trigger the warning. Zero means unavailable.
@@ -43,7 +67,7 @@ For the connected app, set a separate server-only `INVENTORY_TOKEN` before start
 
 ### Perfume catalog
 
-[Open کاتالوگ عطر](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/catalog) to add a fragrance or edit its description, family, mood, three notes, strengths, colors and photo. Choose from the six bundled photos. Use a unique permanent lowercase code such as narenj. Publishing creates 2 ml and 30 ml variants with separate prices and opening counts, plus an empty supply of ready-to-fill liquid. Use inventory and pricing for later quantity and price changes. A zero count keeps a size visible and unavailable.
+[Open کاتالوگ عطر](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/catalog) to add a fragrance or edit its description, family, mood, three notes, strengths, colors and photo. Choose from bundled photos or upload your own and select a cover. Use a unique permanent lowercase code such as narenj. Publishing creates 2 ml and 30 ml variants with separate prices and opening counts, plus an empty supply of ready-to-fill liquid. Use inventory and pricing for later quantity and price changes. A zero count keeps a size visible and unavailable.
 
 New entries appear in the shop, search, forum, reports and workshop. The ready-made quiz matches supported family and mood terms. The connected server creates crawlable pages and includes the new URLs in its sitemap. The GitHub Pages sample saves entries in the current browser only.
 
@@ -95,7 +119,7 @@ For a specific order, download the separate shortage list from **بررسی تو
 
 Start with #/discover for the catalog or #/quiz for a sample kit. Choose sample data at checkout and simulate a failed or successful payment. Open #/orders to check delivery, revisit a receipt or reorder. For kits, compare A/B/C at #/samples and order a full bottle from #/passport.
 
-The demo stores cart items, a simplified scent profile, notes, posts and receipts in this browser. Questionnaire free text and delivery inputs stay in memory. Refreshing the payment screen returns to delivery. No card data is requested. Payments, dispatch and order status are simulated.
+The demo stores cart items, a simplified scent profile, notes, posts and receipts in this browser. Delivery inputs stay in memory. Sharing questionnaire text requires the explicit opt-in described above. Refreshing the payment screen returns to delivery. No card data is requested. Payments, dispatch and order status are simulated.
 
 Run `node tools/perfumer-brief.mjs --demo` to see a synthetic perfumer-only brief. The script runs outside the customer app. A production intake must pass submitted answers to a private backend with authenticated staff access. The perfumer checks the source perfume, base suitability and required exclusions before preparing samples.
 

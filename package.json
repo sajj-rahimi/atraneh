@@ -10,13 +10,15 @@
     "offline": "vite build --base=./ --mode offline && node offline.mjs",
     "samples": "npm run build && node samples.mjs",
     "build:store": "vite build --mode storefront --outDir build/store && vite build --mode storefront --ssr server/render.jsx --outDir build/ssr",
-    "start": "node server/index.mjs"
+    "start": "node server/index.mjs",
+    "media:copy": "node server/migrate-media.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@fastify/cookie": "^11.1.6",
     "@fastify/static": "^8.3.0",
     "@fontsource-variable/vazirmatn": "^6.0.0",
@@ -26,6 +28,7 @@
     "playwright": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
     "vite": "^8.4.6",
     "write-excel-file": "^4.1.23"
   }

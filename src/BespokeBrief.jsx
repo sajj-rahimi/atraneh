@@ -1,60 +1,13 @@
 import { useOffer } from "./availability";
-import { href } from "./navigation";
+import { connected, href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { art } from "./art";
 import { kit } from "./Bespoke";
 import "./brief.css";
 
-const choice = (id, label, options, optional = false) => ({ id, label, options, optional });
-const text = (id, label) => ({ id, label, optional: true });
-
-const sections = [
-  {
-    title: "از چه بویی شروع کنیم؟",
-    description: "برای هر سؤال یک گزینه انتخاب کن. اگر شک داری، «مطمئن نیستم» را بزن.",
-    fields: [
-      choice("temperature", "طبع عطر", ["خنک", "گرم", "متعادل", "مطمئن نیستم"]),
-      choice("taste", "حس رایحه", ["شیرین", "تلخ", "شور", "ترش", "مطمئن نیستم"]),
-      choice("family", "خانواده بویایی", ["میوه‌ای", "مرکباتی", "جنگلی و سبز", "دریایی", "آروماتیک", "ادویه‌ای", "صنعتی", "معدنی", "گلی", "چرمی", "مطمئن نیستم"]),
-      choice("occasion", "بیشتر کجا از عطر استفاده می‌کنی؟", ["رسمی", "باشگاه", "روزمره", "قرار ملاقات", "چند موقعیت"]),
-      choice("presentation", "سبک رایحه را چطور دوست داری؟", ["زنانه", "مردانه", "مشترک و اسپرت", "فرقی ندارد"]),
-    ],
-  },
-  {
-    title: "عطرهایی که قبلاً دوست داشتی",
-    description: "اگر نام دقیق یا نسخه را یادت هست، بنویس. می‌توانی این بخش را رد کنی.",
-    fields: [
-      text("favorite1", "عطر محبوب اول"),
-      text("favorite2", "عطر محبوب دوم"),
-      text("favorite3", "عطر محبوب سوم"),
-      text("liked", "کدام بو را دوست داری توی عطرت حس کنی؟"),
-      text("avoided", "کدام بو را نمی‌خواهی توی عطرت حس کنی؟"),
-    ],
-  },
-  {
-    title: "عطر چقدر حضور داشته باشد؟",
-    description: "به موقعیتی فکر کن که بیشترین استفاده را از عطرت داری.",
-    fields: [
-      choice("projection", "پخش بو", ["پوستی و نزدیک", "هاله ملایم", "محسوس در جمع", "مطمئن نیستم"]),
-      choice("wearTime", "معمولاً چه زمانی عطر می‌زنی؟", ["صبح", "عصر", "شب", "در طول روز"], true),
-      choice("setting", "بیشتر در چه فضایی هستی؟", ["فضای بسته", "فضای باز", "هر دو"], true),
-      choice("duration", "برای چه مدتی می‌خواهی رایحه را حس کنی؟", ["چند ساعت", "نیم‌روز", "بیشتر روز", "فرقی ندارد"], true),
-      choice("effect", "دوست داری عطرت چه حسی بدهد؟", ["آرام", "پرانرژی", "آراسته", "جسور", "فرقی ندارد"], true),
-    ],
-  },
-  {
-    title: "چند ترجیح آخر",
-    description: "فصل مناسب از ویژگی‌های رایحه و کاربرد آن پیشنهاد می‌شود.",
-    fields: [
-      choice("complexity", "رایحه ساده یا چندلایه؟", ["ساده و واضح", "چندلایه و متغیر", "فرقی ندارد"], true),
-      choice("novelty", "چقدر دوست داری با انتخاب‌های قبلی‌ات فرق داشته باشد؟", ["نزدیک به عطرهای آشنا", "کمی متفاوت", "کاملاً تازه"], true),
-      choice("opening", "بوی اول چطور باشد؟", ["تازه و روشن", "نرم و ملایم", "گرم و پررنگ", "فرقی ندارد"], true),
-      choice("dryDown", "دوست داری چه حسی از عطر باقی بماند؟", ["تمیز و سبک", "چوبی و خشک", "گرم و نرم", "فرقی ندارد"], true),
-      text("extra", "نکته دیگری درباره رایحه یا کاربردش هست؟"),
-    ],
-  },
-];
+import { sections } from "./briefs";
+import { session } from "./store";
 
 export function BriefField({ field, value, update }) {
   const { id, label, options, optional } = field;
@@ -87,6 +40,7 @@ export function BriefField({ field, value, update }) {
 export default function BespokeBrief({ add }) {
   const offer = useOffer("kit");
   const [step, setStep] = useState(0);
+  const [share, allow] = useState(false);
   const [answers, setAnswers] = useState({});
   const heading = useRef(null);
   const section = sections[step];
@@ -108,7 +62,7 @@ export default function BespokeBrief({ add }) {
       return;
     }
 
-    // Approximate the nearest demo kit. Free text stays in this form.
+
     const families = {
       "میوه‌ای": 0, "مرکباتی": 0, "چرمی": 1, "صنعتی": 2, "معدنی": 2,
       "دریایی": 2, "گلی": 3, "جنگلی و سبز": 4, "آروماتیک": 4, "ادویه‌ای": 5,
@@ -116,7 +70,9 @@ export default function BespokeBrief({ add }) {
     const base = families[answers.family] ?? (answers.temperature === "گرم" ? 5 : 0);
     const note = { "تازه و روشن": 0, "نرم و ملایم": 1, "گرم و پررنگ": 2 }[answers.opening] ?? 0;
     const strength = { "پوستی و نزدیک": 0, "محسوس در جمع": 2 }[answers.projection] ?? 1;
-    add(kit([base, note, strength]));
+    const item = kit([base, note, strength]);
+    session.setItem("brief:"+item.id, share ? JSON.stringify(answers) : "");
+    add(item);
   }
 
   return (
@@ -132,7 +88,10 @@ export default function BespokeBrief({ add }) {
           {section.fields.map(field => (
             <BriefField key={field.id} field={field} value={answers[field.id]} update={update} />
           ))}
-          {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · {offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}. در پیش‌نمایش، نزدیک‌ترین پک با توجه به خانواده، شروع رایحه و پخش بو انتخاب می‌شود. متن پاسخ‌ها ذخیره یا ارسال نمی‌شود.</p>}
+          {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · {offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}. در پیش‌نمایش، نزدیک‌ترین پک با توجه به خانواده، شروع رایحه و پخش بو انتخاب می‌شود. ارسال پاسخ‌ها اختیاری است.</p>}
+          {isLast && <label className="brief-consent"><input type="checkbox" checked={share} onChange={e=>allow(e.target.checked)}/>
+            {connected?"پاسخ‌هایم در این تب بماند و با ثبت نهایی سفارش برای عطرساز و مدیر ذخیره شود.":"با ثبت سفارش، پاسخ‌هایم در پنل تمرینی همین مرورگر ذخیره شود."} اطلاعات شخصی ننویس.
+          </label>}
           <div className="brief-actions">
             {step > 0 && <button type="button" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowRight size={18}/> مرحله قبل</button>}
             <button type="submit" className="btn" disabled={!canContinue || (isLast && !offer.available)}>{isLast ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18}/></button>

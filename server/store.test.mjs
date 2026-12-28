@@ -42,7 +42,11 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
   await initialize(db);
   await app.register(cookie, { secret: randomUUID() });
   const token = randomUUID();
-  await app.register(async api => inventoryRoutes(api, db, token));
+  const perfumer=randomUUID(), shipper=randomUUID();
+  await app.register(async api => inventoryRoutes(api, db, token,[
+    {name:"perfume",role:"perfumer",token:perfumer},
+    {name:"delivery",role:"fulfillment",token:shipper},
+  ]));
   await app.register(async api => orderRoutes(api, db, false));
   const guest = async () => (await app.inject("/orders")).headers["set-cookie"].split(";")[0];
   const a = await guest();
@@ -284,5 +288,45 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
       for (const row of own) assert.equal(updated.find(o=>o.code===row.code).customer,first);
     }
     assert.equal(new Set(groups).size,2);
+  });
+
+  await t.test("briefs, feedback and formula notes stay scoped to the correct guest and staff roles", async()=>{
+    const staff = (key,url,payload) => app.inject({url,method:payload?"POST":"GET",headers:{authorization:"Bearer "+key},payload});
+    const read = (cookie,url) => app.inject({url,headers:{cookie}});
+    assert.equal((await staff(perfumer,"/staff")).json().role,"perfumer");
+    assert.equal((await staff(shipper,"/staff")).json().role,"fulfillment");
+    assert.equal((await staff(shipper,"/perfumer")).statusCode,403);
+    assert.equal((await staff(perfumer,"/inventory")).statusCode,403);
+    assert.equal((await staff(perfumer,"/fulfillment")).statusCode,403);
+    assert.equal((await staff(shipper,"/media",{})).statusCode,403);
+    const id="kit-100";
+    const q=(await quote(a,id)).json();
+    const answers={temperature:"گرم",taste:"تلخ",family:"چرمی",occasion:"رسمی",presentation:"فرقی ندارد",projection:"هاله ملایم",extra:"private-brief"};
+    const submit = briefs=>post(a,"/demo-orders",{quoteId:q.id,briefs});
+    assert.equal((await submit({"kit-200":answers})).statusCode,400);
+    const receipt=(await submit({[id]:answers})).json();
+    assert.ok(receipt.code);
+    assert.doesNotMatch(JSON.stringify(receipt),/private-brief/);
+    const code=receipt.code;
+    const cases = async()=> (await staff(perfumer,"/perfumer")).json().filter(row=>row.code===code);
+    assert.equal((await cases())[0].answers.extra,"private-brief");
+    assert.equal((await submit({[id]:answers})).json().code,code);
+    assert.equal((await cases()).length,1);
+    const design = revision=>staff(perfumer,"/perfumer",{code,id,revision,stage:2,notes:"private-formula"});
+    assert.equal((await design(0)).statusCode,200);
+    const dispatch = await staff(shipper,"/fulfillment",{code,expected:0,stage:1});
+    assert.equal(dispatch.statusCode,200);
+    assert.doesNotMatch(dispatch.body,/private-formula|private-brief|unit_cost/);
+    const feedback = {code,id,revision:1,sample:"B",score:4,message:"more citrus",revise:true};
+    assert.equal((await post(b,"/my-samples",feedback)).statusCode,409);
+    assert.equal((await post(a,"/my-samples",feedback)).statusCode,200);
+    assert.equal((await post(a,"/my-samples",feedback)).statusCode,409);
+    assert.equal((await cases())[0].stage,3);
+    assert.equal((await design(2)).statusCode,200);
+    assert.equal((await post(a,"/my-samples",{...feedback,revision:3,revise:false})).json().stage,4);
+    assert.equal((await design(4)).statusCode,409);
+    assert.equal((await cases())[0].feedback.length,2);
+    assert.doesNotMatch((await read(a,"/my-samples")).body,/private-formula|private-brief/);
+    assert.doesNotMatch((await read(b,"/my-samples")).body,/more citrus/);
   });
 });

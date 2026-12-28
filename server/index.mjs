@@ -26,7 +26,7 @@ app.setErrorHandler((error, req, reply) => {
 });
 await app.register(cookie, { secret: COOKIE_SECRET });
 await app.register(async api => orderRoutes(api, db, protocol === "https:"), { prefix: "/api" });
-await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN), { prefix: "/api" });
+await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN, JSON.parse(process.env.STAFF_ACCOUNTS || "[]")), { prefix: "/api" });
 const root = resolve("build/store");
 const shell = readFileSync(resolve(root, "index.html"), "utf8");
 await app.register(serve, { root, serve: false });

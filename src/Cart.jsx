@@ -1,9 +1,10 @@
+import { SampleFeedback } from "./Studio";
 import { discountFor, validCode } from "./discounts";
 import { readOrders, reserve, practice, digits } from "./workshop";
 import { stageLabel } from "./fulfillment";
 import { connected, href, navigate } from "./navigation";
 import { ordersApi } from "./orders";
-import { local } from "./store";
+import { local, session } from "./store";
 import React, { useState } from "react";
 import {
   ArrowLeft,
@@ -108,9 +109,11 @@ function Fulfillment({ order }) {
 }
 
 function Receipts({ page, id, setCart }) {
+  const [cases,setCases] = useState(()=>connected ? [] : practice().cases);
   const [orders, setOrders] = useState(() => connected ? null : readOrders());
   const [error, setError] = useState("");
   React.useEffect(() => {
+    if (connected && page==="orders") ordersApi("my-samples").then(setCases).catch(err=>setError(err.message));
     if (connected) ordersApi("orders").then(setOrders).catch(err => setError(err.message));
   }, []);
   if (!orders) return (
@@ -120,10 +123,10 @@ function Receipts({ page, id, setCart }) {
     </section>
   );
   if (page === "success") return <Confirmation id={id} orders={orders} />;
-  return <Orders orders={orders} setCart={setCart} />;
+  return <><p role="alert" hidden={!error}>{error}</p><Orders orders={orders} cases={cases} setCart={setCart} /></>;
 }
 
-function Orders({ setCart, orders }) {
+function Orders({ setCart, orders, cases }) {
   function reorder(items) {
     setCart((prev) => {
       const merged = new Map(prev.map((item) => [item.id, item]));
@@ -189,6 +192,7 @@ function Orders({ setCart, orders }) {
               <span>{money(item.price * item.qty)}</span>
             </div>
           ))}
+          {cases.filter(c=>c.code===order.code).map(c=><SampleFeedback key={c.id} initial={c} item={order.items.find(i=>i.id===c.id)}/>)}
           <div className="cart-receipt-total">
             <div>
               <small>
@@ -447,13 +451,15 @@ export default function Cart({ page, id, cart, setCart }) {
     if (coupon && !amount) throw new Error(invalid);
     return {coupon,discount:amount,total:subtotal+delivery.fee-amount};
   }
-  const adjust = (id, qty) =>
+  const adjust = (id, qty) => {
+    if (!qty) session.setItem("brief:"+id,"");
     setCart((prev) =>
       prev
         .map((item) => (item.id === id ? { ...item, qty } : item))
         .filter((item) => item.qty > 0),
     );
-  function localReceipt() {
+  };
+  function localReceipt(briefs) {
     const orders = readOrders();
     const receipt = {
       code: (orders[0]?.code || 1000) + 1,
@@ -471,7 +477,7 @@ export default function Cart({ page, id, cart, setCart }) {
         return { id, name, size, price, qty, profile, image: imageKey(item) };
       }),
     };
-    reserve(receipt);
+    reserve(receipt,briefs);
 
     return receipt;
   }
@@ -482,9 +488,15 @@ export default function Cart({ page, id, cart, setCart }) {
     setBusy(true);
     setError("");
     try {
+      const briefs = {};
+      for (const item of cart.filter(i=>i.profile)) {
+        const raw = session.getItem("brief:"+item.id);
+        if (raw) briefs[item.id] = JSON.parse(raw);
+      }
       const receipt = connected
-        ? await ordersApi("demo-orders", { quoteId: quote.id })
-        : localReceipt();
+        ? await ordersApi("demo-orders", { quoteId: quote.id, briefs })
+        : localReceipt(briefs);
+      for (const id of Object.keys(briefs)) session.setItem("brief:"+id,"");
       const kit = receipt.items.find(item => item.profile);
       if (kit) local.setItem("atraneh:profile", JSON.stringify(kit.profile));
       setCart([]);
