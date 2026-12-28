@@ -9,7 +9,6 @@ import {
   Search,
   Menu,
   ArrowLeft,
-  Layers,
   X,
   ChevronLeft,
 } from "lucide-react";
@@ -116,10 +115,10 @@ const products = [
 }));
 const links = [
   ["shop", "فروشگاه"],
-  ["discover", "پیشنهاد عطر آماده"],
+  ["discover", "پیشنهاد عطر"],
   ["quiz", "عطر اختصاصی"],
   ["forum", "انجمن رایحه‌ها"],
-  ["story", "درباره ما"],
+  ["support", "راهنما"],
 ];
 const extra = [
   ["passport", "شناسنامه عطر من"],
@@ -148,24 +147,15 @@ function shine(e) {
   t.style.setProperty("--px", (100 * (e.clientX - r.left)) / r.width + "%");
   t.style.setProperty("--py", (100 * (e.clientY - r.top)) / r.height + "%");
 }
-function Nav({ items }) {
+function Nav({ items, page }) {
   return items.map(([id, name]) => (
-    <a key={id} href={"#/" + id}>
+    <a key={id} href={"#/" + id} aria-current={page === id ? "page" : undefined}>
       {name}
     </a>
   ));
 }
 function Header({ page, cart }) {
-  const [glass, toggle] = useState(
-      () => {
-        const style = new URLSearchParams(location.search).get("style");
-        return (style ?? document.documentElement.dataset.defaultStyle) === "glass";
-      },
-    ),
-    [open, expand] = useState(false);
-  useEffect(() => {
-    document.documentElement.classList.toggle("spatial", glass);
-  }, [glass]);
+  const [open, expand] = useState(false);
   useEffect(() => {
     const close = (e) => {
       if (e.key === "Escape") expand(false);
@@ -200,7 +190,7 @@ function Header({ page, cart }) {
           ATRANEH
         </a>
         <nav>
-          <Nav items={links} />
+          <Nav items={links} page={page} />
         </nav>
         <div className="actions">
           <a href="#/cart" aria-label="سبد خرید">
@@ -213,28 +203,6 @@ function Header({ page, cart }) {
           <a href="#/search" aria-label="جستجو">
             <Search />
           </a>
-          <button
-            className="switch"
-            onClick={() => {
-              const u = new URL(location.href);
-              const style = glass ? "classic" : "glass";
-              if (style === (document.documentElement.dataset.defaultStyle ?? "classic")) {
-                u.searchParams.delete("style");
-              } else {
-                u.searchParams.set("style", style);
-              }
-              try {
-                history.replaceState(null, "", u);
-              } catch {}
-              toggle(!glass);
-            }}
-            aria-label="حالت شیشه‌ای"
-            title={glass ? "بازگشت به حالت کلاسیک" : "نمایش حالت شیشه‌ای"}
-            aria-pressed={glass}
-          >
-            <Layers size={17} />
-            <span>{glass ? "شیشه‌ای" : "کلاسیک"}</span>
-          </button>
         </div>
       </div>
       {open && (
@@ -245,7 +213,7 @@ function Header({ page, cart }) {
               ...links,
               ...extra,
               ["help", "راهنمای خرید"],
-        ["support", "راهنمای عطرانه"],
+              ["story", "درباره ما"],
             ]}
           />
         </div>
@@ -264,17 +232,15 @@ function Hero() {
       />
       <div className="wrap">
         <div className="hero-copy">
-          <small>BESPOKE PERFUME</small>
           <h1>عطری برای خودت</h1>
           <p>سه نمونه را امتحان کن و رایحه‌ی خودت را انتخاب کن.</p>
           <div className="hero-choices">
             <a href="#/discover" className="btn light">
-              پیشنهاد عطر آماده <ArrowLeft size={18} />
+              پیشنهاد عطر <ArrowLeft size={18} />
             </a>
             <a href="#/quiz" className="btn hero-secondary">
-              عطر دست‌ساز
+              ساخت عطر اختصاصی
             </a>
-            <a href="#/support" className="btn hero-secondary">راهنمای عطرانه</a>
           </div>
         </div>
       </div>
@@ -559,7 +525,7 @@ function App() {
         ...links,
         ...extra,
         ["help", "راهنمای خرید"],
-        ["support", "راهنمای عطرانه"],
+        ["story", "درباره ما"],
         ["account", "عطرانه من"],
         ["cart", "سبد خرید"],
         ["search", "جستجو"],
@@ -579,10 +545,10 @@ function App() {
   return (
     <>
       <Header page={page} cart={cart} />
-      <main key={path}>
+      <main key={page === "checkout" ? page : path}>
         {page === "home" && <Hero />}
         {["cart", "checkout", "success", "orders"].includes(page) ? (
-          <Cart {...{ page, cart, setCart }} />
+          <Cart {...{ page, id, cart, setCart }} />
         ) : page === "forum" ? (
           <Forum products={products} fragranceId={id} />
         ) : page === "support" ? (
@@ -590,7 +556,7 @@ function App() {
         ) : page === "discover" ? (
           <Ready products={products} />
         ) : page === "quiz" ? (
-          <BespokeBrief />
+          <BespokeBrief add={add} />
         ) : ["sample-demo", "samples", "passport"].includes(page) ? (
           <Bespoke page={page === "sample-demo" ? "quiz" : page} add={add} />
         ) : View ? (
@@ -619,7 +585,8 @@ function App() {
           </a>
           <div className="footer-col">
             <strong>کشف عطرانه</strong>
-            <Nav items={links} />
+            <Nav items={links} page={page} />
+            <a href="#/story">درباره ما</a>
           </div>
           <div className="footer-col">
             <strong>

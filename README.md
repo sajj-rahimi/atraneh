@@ -1,33 +1,27 @@
 # Atraneh · عطرانه
 
-## Design samples
+[Open the Glass storefront](https://sajj-rahimi.github.io/atraneh/) · [Technical roadmap](ROADMAP.md)
 
-The root folders [classic](classic/) and [glass](glass/) each contain a static build of the same Persian storefront, with their own default theme and bundled fonts, photos, and code. Run a static server from the repository root, for example `python3 -m http.server 8000`, then open `/classic/` or `/glass/`. The layers control switches styles in either sample.
+Glass is the active Persian RTL storefront. The root GitHub Pages URL forwards deep links to glass/. Vite uses storefront.html as the application entry. The archived classic/ sample is outside the build.
 
-Run `npm ci` and `npm run samples` to regenerate these folders after editing the shared source.
+Use Node 22.12+ and run the following from the repository root.
 
-Persian RTL perfume atelier prototype. Use Node 22.12+ and npm ci, then npm run dev. For static hosting, npm run build produces dist/ with relative assets and hash routes. npm run offline builds a self-contained Atraneh.html. Open it in a modern browser with JavaScript enabled. npm test after npm run offline exercises the journeys in Chromium. Set CHROME to its executable path if needed.
+- `npm ci` installs dependencies. `npm run dev` starts the storefront.
+- `npm run offline` builds Atraneh.html. Then run `npm test` with Chromium available at /usr/bin/chromium or set CHROME to its executable.
+- `node --test tests/*.test.mjs` checks the support routing.
+- `npm run samples` refreshes glass/. Commit the updated Glass assets and entry with the source for GitHub Pages.
 
-Use the layers icon to compare classic and glass. Choose ساخت عطر, pick three preferences, and complete the simulated order. Compare A/B/C, save your fragrance and reorder from the passport. The cart, saved items, preferences and passport use browser storage. There is no backend, real payment, fulfillment, or personal data submission. All prices, brand details, packaging and scent profiles are illustrative. Replace these and clear the trading name before launch.
+## Try a purchase
 
-## Review paths
+Start with #/discover for the catalog or #/quiz for a sample kit. Choose sample data at checkout and simulate a failed or successful payment. Open #/orders to advance delivery, revisit a receipt or reorder. For kits, compare A/B/C at #/samples and order a full bottle from #/passport.
 
-- Classic is the default. Open ?style=glass before the hash to start the translucent theme. The layers control switches in place.
-- #/shop has six scents, filters and price sorting. #/guide explains opening, heart and drydown. #/help covers the purchase and privacy questions.
-- #/quiz offers a simulated brief, #/samples saves individual ratings and notes, and #/passport stores revisions and allows requesting a new sample kit.
-- #/account links to the saved pages. On #/checkout choose the sample data button. #/orders retains receipts with item data and method only. This prototype is not a fulfillment system.
-
-Launch checklist: confirm trading name, final photography, fragrance claims and prices, merchant contacts and local return policies. Integrate an authenticated backend with server-side validation, inventory, real order handling, payment verification and shipping before accepting customer data or money.
-
-## Fragrance discovery and bespoke requests
-
-The Glass preview is the featured version. The ready-made journey uses a five-question catalog ranking. The bespoke journey uses a 20-field questionnaire with optional text and preference questions. GitHub Pages shows a simulated sample request receipt. Customer answers are neither transmitted nor retained.
+The demo stores cart items, a simplified scent profile, notes, posts and receipts in this browser. Questionnaire free text and delivery inputs stay in memory. Refreshing the payment screen returns to delivery. No card data is requested. Payments, dispatch and order status are simulated.
 
 Run `node tools/perfumer-brief.mjs --demo` to see a synthetic perfumer-only brief. The script runs outside the customer app. A production intake must pass submitted answers to a private backend with authenticated staff access. The perfumer checks the source perfume, base suitability and required exclusions before preparing samples.
 
 ## Customer question tree
 
-Open `#/support` in either preview. The editable taxonomy lives in `src/question-bank.js`. Each category contains stable intent labels, each label lists known Persian questions, and each group points to a saved answer or an existing workflow. Exact normalized matches use the bank before keyword routing. The route logic and answer copy live in `src/support-tree.js`. Review the answers with the business owner before using them in a live storefront. Add new phrases and expected routes to `tests/support-tree.test.mjs`, then run `node --test tests/*.test.mjs`. Use redacted examples and keep customer conversations out of this public repository.
+Open `#/support` in Glass. The editable taxonomy lives in `src/question-bank.js`. Each category contains stable intent labels, each label lists known Persian questions, and each group points to a saved answer or an existing workflow. Exact normalized matches use the bank before keyword routing. The route logic and answer copy live in `src/support-tree.js`. Review the answers with the business owner before using them in a live storefront. Add new phrases and expected routes to `tests/support-tree.test.mjs`, then run `node --test tests/*.test.mjs`. Use redacted examples and keep customer conversations out of this public repository.
 
 The preview runs entirely in the browser. It routes stock questions to a product and size selector and bulk questions to a reviewable quote brief. There is no live inventory source or submission to the workshop.
 

@@ -48,10 +48,7 @@ try {
           });
       };
       await go("");
-      await capture("classic");
-      await click(".switch");
       await capture("glass");
-      if (width === 320 || width === 1440) await click(".switch");
       await click('.hero a[href="#/discover"]');
       for (let step = 0; step < 5; step++) {
         await p.locator("main input[type=radio]").first().check();
@@ -63,25 +60,29 @@ try {
         await field.locator("input").first().check();
       }
       await click(".brief-panel button[type=submit]");
-      await p.locator(".brief-input input").first().fill("نارنجستان");
+      await p.locator(".brief-input input").first().fill("نارنجستان خصوصی");
       for (let step = 0; step < 3; step++) {
         if (step === 1) await p.locator('input[name="projection"]').first().check();
         await click(".brief-panel button[type=submit]");
       }
-      await p.locator(".brief-complete h1").waitFor();
-      assert.doesNotMatch(await p.locator(".brief-complete").innerText(), /نارنجستان/);
-      await go("sample-demo");
-      await capture("quiz");
-      for (let i of [0, 1, 2]) {
-        await click(".bp-options button:nth-child(" + (i + 1) + ")");
-        await click("main .btn");
-      }
-      for (let n of ["review", "cart", "checkout", "success"]) {
+      await p.locator(".cart-line").waitFor();
+      assert.equal(await p.locator(".cart-line").count(), 1);
+      assert.ok(!JSON.stringify(await p.evaluate(() => ({ ...localStorage }))).includes("نارنجستان خصوصی"));
+      for (let n of ["cart", "checkout", "payment", "success"]) {
         await capture(n);
         if (n === "checkout") {
           await click("main .btn");
           assert.equal(await p.locator("[role=alert]").count(), 5);
           await click(".cart-prefill");
+        }
+        if (n === "payment") {
+          await click(".payment-options a");
+          assert.equal(await p.inputValue("#cart-recipient"), "مینا نمونه");
+          await click("main .btn");
+          await click(".payment-options button");
+          assert.equal(await p.locator("[role=alert]").count(), 1);
+          assert.equal(await p.evaluate(() => localStorage.getItem("atraneh:orders")), null);
+          await click(".payment .btn");
         }
         await click("main .btn");
       }
@@ -95,6 +96,23 @@ try {
       assert.match(await p.locator("main").innerText(), /نسخه B/);
       await click("main .btn");
       assert.equal(new URL(p.url()).hash, "#/cart");
+      await click(".cart-summary .btn");
+      await click(".cart-methods label:last-child");
+      await click(".cart-prefill");
+      await click(".cart-summary .btn");
+      await click(".payment .btn");
+      await go("orders");
+      const receipts = await p.evaluate(() => JSON.parse(localStorage.getItem("atraneh:orders")));
+      assert.deepEqual(receipts.map(order => order.total), [1500000, 515000]);
+      await click(".fulfillment button");
+      await click(".fulfillment button");
+      assert.match(await p.locator(".fulfillment").first().innerText(), /آماده دریافت/);
+      await click(".fulfillment button");
+      await p.reload();
+      await p.locator(".fulfillment").first().waitFor();
+      assert.match(await p.locator(".fulfillment").first().innerText(), /تحویل شد/);
+      await click(".cart-receipt:last-child h2 a");
+      assert.equal(new URL(p.url()).hash, "#/success/1001");
       await go("shop");
       await click(".heart");
       await go("saved");
@@ -123,8 +141,6 @@ try {
       for (let slug of ["guide", "help", "account", "shop"]) {
         await go(slug);
         await capture(slug);
-        await click(".switch");
-        await capture(slug + "-alt");
       }
       console.log("passed", width);
       await p.close();

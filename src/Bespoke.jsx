@@ -97,7 +97,7 @@ function activate(version) {
   write(profileKey, version.profile);
   write(passportKey, version);
 }
-function kit(profile) {
+export function kit(profile) {
   return {
     id: "kit-" + profile.join(""),
     name: "سه نمونه اختصاصی " + families[profile[0]].name,
