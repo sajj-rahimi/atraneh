@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, History, KeyRound, LogOut, RefreshCw, Search, Warehouse, X } from "lucide-react";
 import { art } from "./art";
 import { connected } from "./navigation";
+import Reports from "./Reports";
 import { materials } from "./materials";
 import { Purchases, Production } from "./Production";
 import { number, digits, practice, workshop } from "./workshop";
@@ -81,7 +82,7 @@ function Editor({ item, save, busy, error, close, suppliers }) {
   </aside>;
 }
 
-const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید" };
+const tabs = { inventory: "محصولات", materials: "مواد و بسته‌بندی", purchases: "دفتر خرید", batches: "بررسی تولید", reports: "گزارش‌ها" };
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
   insufficient: "مواد کافی نیست. فهرست را تازه‌سازی کن.",
@@ -90,9 +91,9 @@ const messages = {
   stale: "موجودی تغییر کرده است. فهرست را تازه‌سازی کن و دوباره بررسی کن.",
 };
 
-export default function Inventory() {
+export default function Inventory({ section }) {
   const [data, setData] = useState(() => connected ? null : practice());
-  const [tab, setTab] = useState("inventory");
+  const [tab, setTab] = useState(section === "reports" ? "reports" : "inventory");
   const supplies = tab === "materials";
   const [token, setToken] = useState("");
   const [selected, select] = useState(stockItems[0].sku);
@@ -167,10 +168,12 @@ export default function Inventory() {
       {Object.entries(tabs).map(([key, label]) =>
         <button key={key} disabled={busy} aria-pressed={tab === key} onClick={() => switchTab(key)}>{label}</button>)}
     </div>
-    {tab === "batches" || tab === "purchases" ? <>
+    {["batches", "purchases", "reports"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      {tab === "purchases" ? <Purchases purchases={data.purchases}/> : <Production data={data} busy={busy} save={load}/>}
+      {tab === "purchases" ? <Purchases purchases={data.purchases}/> : null}
+      {tab === "reports" && <Reports data={data} busy={busy}/>}
+      {tab === "batches" && <Production data={data} busy={busy} save={load}/>}
     </> : <div className="stock-columns">
       <div className="stock-pane stock-list">
         <label className="stock-search"><Search size={19}/><input aria-label="جستجوی موجودی" type="search" placeholder={supplies ? "نام ماده یا کد کالا" : "نام عطر، حجم یا کد کالا"} value={query} onChange={e => search(e.target.value)} /></label>

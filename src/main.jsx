@@ -491,7 +491,7 @@ export function App({ initialPath }) {
         ) : ["sample-demo", "samples", "passport"].includes(page) ? (
           <Bespoke page={page === "sample-demo" ? "quiz" : page} add={add} />
         ) : View ? (
-          <View />
+          <View section={id} />
         ) : page === "product" && current ? (
           <>
             <Detail {...shared} p={current} />

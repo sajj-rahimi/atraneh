@@ -7,7 +7,7 @@
     "test": "node test.mjs",
     "build": "vite build --base=./",
     "dev": "vite",
-    "offline": "npm run build && node offline.mjs",
+    "offline": "vite build --base=./ --mode offline && node offline.mjs",
     "samples": "npm run build && node samples.mjs",
     "build:store": "vite build --mode storefront --outDir build/store && vite build --mode storefront --ssr server/render.jsx --outDir build/ssr",
     "start": "node server/index.mjs"
@@ -26,6 +26,7 @@
     "playwright": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "write-excel-file": "^4.1.23"
   }
 }

@@ -57,7 +57,7 @@ function fail(statusCode, message) {
 
 async function snapshot(db, material = false) {
   const { rows } = await db.query(`
-    SELECT sku, available, threshold, revision, unit_cost, (
+    SELECT sku, available, threshold, revision, unit_cost, price_irr, (
       SELECT COALESCE(json_agg(m ORDER BY revision DESC), '[]') FROM (
         SELECT revision, delta, balance, threshold, reason, order_code, created, supplier, unit_cost
         FROM demo_movements WHERE sku = s.sku ORDER BY revision DESC LIMIT 10

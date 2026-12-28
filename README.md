@@ -47,6 +47,12 @@ In **بررسی تولید**, select a perfume and enter the total number reques
 
 Planning is read-only. Confirm only a completed batch. Each confirmation increments finished stock and deducts the inputs in one transaction. Refresh after conflicting edits. This records production without reserving or shipping a customer order.
 
+### Reports and Excel
+
+[Open گزارش‌ها](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/reports) to estimate the retail value of finished perfumes and the margin per size. Enter an optional overhead per unit in toman. Missing purchase costs leave estimates unknown. The five-sheet workbook captures the current stock, margins, supplies, replenishment list and purchase history. Replenishment brings each low item one unit above its warning threshold.
+
+For a specific order, download the separate shortage list from **بررسی تولید**. Both exports run in the browser and leave stock unchanged.
+
 ## Design system
 
 [Open the interactive Persian catalog](https://sajj-rahimi.github.io/atraneh/glass/#/design-system). It shares the storefront’s CSS variables and bespoke fields. Edit the palette, radii, spacing and form typography in `src/system.css`. Glass material styles are in `src/spatial.css`. The catalog is accessible by direct link to keep customer navigation focused.

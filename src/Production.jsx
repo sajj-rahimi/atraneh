@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Factory, ShoppingBasket } from "lucide-react";
+import ExcelDownload from "./ExcelDownload";
+import { purchaseList, totalCost } from "./reports";
 import { stockItems } from "./stock";
 import { materials, planBatch } from "./materials";
 import { number, digits } from "./workshop";
@@ -72,6 +74,11 @@ export function Production({ data, busy, save }) {
       </div>
       <p>بر اساس آخرین قیمت خرید و عطر آماده پرکنی، بدون دستمزد، پرت مواد و زمان تحویل.</p>
       <h3 className={short ? "short" : ""} aria-live="polite">{short ? "کسری برای " + number(short) + " شیشه" : produce ? "مواد کافی است" : "موجودی آماده کافی است"}</h3>
+      {short > 0 && <div className="batch-export">
+        <p>هزینه خرید کسری مواد</p>
+        <strong>{totalCost(lines, "shortage") == null ? "قیمت خرید ناقص است" : number(totalCost(lines, "shortage")) + " تومان"}</strong>
+        <ExcelDownload filename={sku + "-" + requested} sheets={[purchaseList(lines)]} disabled={busy}>اکسل کسری سفارش</ExcelDownload>
+      </div>}
       {produce > 0 && !short && (confirming ? <>
         <p>تولید {number(produce)} شیشه انجام شده؟ با ثبت، مواد مصرف می‌شوند و محصول به انبار اضافه می‌شود.</p>
         <div className="stock-filters">

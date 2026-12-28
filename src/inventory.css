@@ -121,3 +121,32 @@
   .production-line { font-size: 13px; }
   .workshop-tabs button { padding: 6px; min-width: 42%; }
 }
+.inventory-report { display: grid; gap: 24px; }
+.inventory-report .stock-pane { min-width: 0; }
+.inventory-report h2 { margin-bottom: 6px; }
+.inventory-report aside > p { margin-bottom: 18px; }
+.report-value { font-size: 22px; }
+.report-overhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block: 18px; font-size: 14px; }
+.report-overhead input { width: 140px; margin: 0; }
+.margin-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr .75fr;
+  gap: 6px;
+  padding-block: 12px;
+  align-items: center;
+  font-size: 14px;
+  border-top: 1px solid #22514125;
+}
+.margin-row > * { overflow-wrap: anywhere; }
+.margin-row > :not(:first-child) { text-align: end; }
+.margin-row b { color: var(--accent); }
+.margin-row .loss { color: #972b28; }
+.margin-row .missing-cost { grid-column: 3 / -1; }
+.batch-export { display: grid; gap: 8px; }
+@media(max-width: 600px) {
+  .inventory-report { gap: 14px; }
+  .inventory-report .stock-columns { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .inventory-report aside { grid-row: 1; }
+  .margin-row { font-size: 12px; gap: 4px; }
+  .margin-row small { font-size: 11px; }
+}

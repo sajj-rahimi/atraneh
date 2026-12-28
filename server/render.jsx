@@ -25,7 +25,7 @@ for (const product of products) {
 }
 
 export const publicPaths = [...pages.keys()];
-const privatePaths = new Set(["/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
+const privatePaths = new Set(["/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
 
 export function render(path, origin) {
   const entry = pages.get(path);
