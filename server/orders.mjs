@@ -1,3 +1,4 @@
+import { initializeMembers, memberRoutes } from "./members.mjs";
 import { sampleRoutes, saveCases } from "./studio.mjs";
 import { applyCoupon } from "./campaigns.mjs";
 import { readCatalog } from "./catalog.mjs";
@@ -43,6 +44,7 @@ export async function initialize(db) {
     CREATE INDEX IF NOT EXISTS demo_guest_orders ON demo_orders (guest, code DESC);
   `);
   await initializeInventory(db);
+  await initializeMembers(db);
   for (const [sku, item] of catalog) {
     await db.query("INSERT INTO demo_stock(sku,price_irr,available) VALUES ($1,$2,25) ON CONFLICT DO NOTHING", [sku, item.price * 10]);
   }
@@ -167,6 +169,7 @@ export function orderRoutes(app, db, secure) {
       });
     }
   });
+  memberRoutes(app,db,secure);
   sampleRoutes(app,db);
   app.get("/orders", async req => {
     const { rows } = await db.query("SELECT * FROM demo_orders WHERE guest=$1 ORDER BY code DESC", [req.guest]);

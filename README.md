@@ -22,7 +22,7 @@ Use Node 24 and a local PostgreSQL database. Run `npm ci` and `npm run build:sto
 | SITE_URL | Public origin for canonical links, the sitemap and cookie security. Defaults to http://localhost:3000 |
 | PORT | Local HTTP port, defaults to 3000 |
 
-The server creates demo tables on first start and seeds 25 units per stock category. Catalog prices initialize the database once. Prices are stored in rials and the checkout displays toman. Guest order access uses a signed HTTP-only cookie valid for 30 days. The server accepts only variant IDs, quantities and pickup choice for quotes. Demo confirmation locks stock and records an order once per quote. Quotes expire after 15 minutes. Stock is committed at confirmation. Customer contact fields stay in memory.
+The server creates demo tables on first start and seeds 25 units per stock category. Catalog prices initialize the database once. Prices are stored in rials and the checkout displays toman. Guest order access uses a signed HTTP-only cookie valid for 30 days. The server accepts only variant IDs, quantities and pickup choice for quotes. Demo confirmation locks stock and records an order once per quote. Quotes expire after 15 minutes. Stock is committed at confirmation. Checkout contact fields stay in memory. The separate address book saves only explicitly submitted entries.
 
 Open /shop, /product/tea, /forum/greenley and /sitemap.xml. The React client hydrates the Persian HTML. Private routes use a noindex shell. To test after building, set TEST_DATABASE_URL to a disposable PostgreSQL database with permission to create schemas and run `node --test server/store.test.mjs`.
 
@@ -79,7 +79,7 @@ The connected store renders prices and availability in the initial HTML and publ
 
 ### Customer profiles and sales
 
-[مشتریان](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/customers) groups orders using the guest cookie. Staff see a label based on the first order number. The guest identifier and delivery form fields stay out of the report. A different browser, a cleared cookie or cookie expiry can create another profile. Search by guest number, order number or perfume name. Expand an order to open it in fulfillment.
+[مشتریان](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/customers) groups orders by the guest or signed-in member identifier. Staff see a label based on the first order number. The guest identifier and delivery form fields stay out of the report. A different browser, a cleared cookie or cookie expiry can create another profile. Search by guest number, order number or perfume name. Expand an order to open it in fulfillment.
 
 [تحلیل فروش](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/sales) uses the date of confirmation in Tehran. Choose the last 7, 30 or 90 calendar days including today, or all dates. Net merchandise sales include confirmed, undelivered orders. They exclude cancellations, discounts and delivery fees. A repeat guest has at least two non-cancelled orders within the selected period. The Excel workbook exports the filtered orders, products and guests. Cancelled orders have zero sales amounts. Product totals are before order-level discounts.
 
@@ -95,7 +95,7 @@ The server checks eligibility at quote and confirmation. A confirmed order consu
 
 [Open سفارش‌ها](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment). In the static preview, use **ساخت سفارش نمونه** or complete a checkout. The connected version uses confirmed demo orders and requires the staff key. Confirmation reserves units by reducing available stock. Cancellation before dispatch or pickup readiness restores those units once. Older static receipts without reservations never add stock on cancellation.
 
-Start preparation, enter a postal tracking code for shipping or mark pickup ready, then confirm delivery. Customers can reopen their receipt or refresh **سفارش‌های من** to see the status and tracking code. Tracking is entered manually. The demo stores no address and sends no carrier requests.
+Start preparation, enter a postal tracking code for shipping or mark pickup ready, then confirm delivery. Customers can reopen their receipt or refresh **سفارش‌های من** to see the status and tracking code. Tracking is entered manually. Demo receipts contain no address and the app sends no carrier requests.
 
 ### Workshop and procurement
 
@@ -166,3 +166,14 @@ python3 -c "import shutil; shutil.make_archive('atraneh-static', 'zip', 'dist')"
 Both deployments are demo storefronts. Browser data is scoped to the hostname. For live orders, follow [the production roadmap](ROADMAP.md).
 
 See [Store operations](OPERATIONS.md) for health checks, private backups and recovery drills.
+
+### Customer accounts in Glass
+
+Open /account on the connected store. Register with a test username (4–32 Latin letters, digits or underscores) and a unique password (10–128 characters). Account creation is optional. No phone number, paid provider or email address is required. There is no password recovery yet. Only use fictional personal information.
+
+- Leave the transfer box unchecked to keep guest orders separate. Selecting it at registration or login moves all completed purchases from that guest cookie, including their sample cases, into that account. The old guest cookie loses access to those purchases. Only do this on your own browser.
+- Signed-in purchases appear on /orders across devices. A separate address book holds up to ten entries. Choose an entry at checkout to fill the form. Demo orders still exclude the form data.
+- After selecting a final sample, open /account to save the current fragrance passport. Restore it on a second device or delete the account copy. Local notes, favorites, cart and device passport remain on that browser after logout.
+- The [public preview](https://sajj-rahimi.github.io/atraneh/glass/#/account) has a local-only address book. It does not collect passwords.
+
+Passwords use salted scrypt. The server stores only a digest of each seven-day session token. Sessions use HTTP-only cookies, with Secure enabled for HTTPS SITE_URL. Logout revokes the current session. Login and registration share eight attempts per IP per minute. See [proxy configuration](OPERATIONS.md#staff-access-and-request-limits) before deployment. Backups include address data and password verifiers. Invalidate restored member sessions before routing production traffic to a recovered database.

@@ -555,3 +555,16 @@ export default function Bespoke({ page, add }) {
     </div>
   );
 }
+
+export function currentPassport() {
+  const saved = read(passportKey);
+  return isVersion(saved) ? {profile:saved.profile,sample:saved.sample} : null;
+}
+
+export function passportTitle(saved) {
+  return families[saved.profile[0]].name+" · "+codeOf(saved);
+}
+
+export function restorePassport(saved) {
+  if (isVersion(saved)) activate(saved);
+}

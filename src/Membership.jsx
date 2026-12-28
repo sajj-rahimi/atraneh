@@ -1,0 +1,99 @@
+import React, { useEffect, useState } from "react";
+import { Fingerprint, MapPin, Trash2, UserRound } from "lucide-react";
+import { connected, href } from "./navigation";
+import { ordersApi } from "./orders";
+import { accountInfo, saveAccount } from "./membership";
+import { fields, normalizeAddress } from "./address";
+import { currentPassport, passportTitle, restorePassport } from "./Bespoke";
+import "./membership.css";
+
+export default function Membership() {
+  const [user,setUser] = useState(null);
+  const [register,setRegister] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [notice,setNotice] = useState("");
+  const [editing,setEditing] = useState(false);
+  const [device,setDevice] = useState(null);
+
+  async function run(task,message="") {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      setUser(await task());
+      setEditing(false);
+      setNotice(message);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  useEffect(()=>{setDevice(currentPassport());run(accountInfo);},[]);
+  function login(e) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    run(()=>ordersApi("account/login",{
+      username:data.get("username").trim().toLowerCase(),password:data.get("password"),
+      register,importOrders:data.has("transfer"),
+    }));
+  }
+  function save(action,value,message) {
+    run(()=>saveAccount(user.username,action,value),message);
+  }
+  function addAddress(e) {
+    e.preventDefault();
+    const address = normalizeAddress(Object.fromEntries(new FormData(e.currentTarget)));
+    if (!address) return setError("نام، شماره همراه، شهر، کد پستی و نشانی را بررسی کن.");
+    save("address",address,"نشانی ذخیره شد.");
+  }
+  const passport = user?.passport;
+  return <section className="member-panel" aria-busy={busy}>
+    {!user ? error ? <button onClick={()=>run(accountInfo)}>تلاش دوباره</button> : <p>در حال بررسی حساب…</p>
+    : user.guest ? <form onSubmit={login}>
+      <div className="member-row">
+        <h2><UserRound size={20}/>{register ? "ساخت حساب" : "ورود به حساب"}</h2>
+        <button type="button" disabled={busy} onClick={()=>{setRegister(!register);setError("");}}>{register ? "قبلاً عضو شده‌ام" : "ساخت حساب"}</button>
+      </div>
+      <p>با حساب کاربری، از دستگاه‌های دیگر هم به سفارش‌ها و شناسنامه عطرت دسترسی داری. خرید مهمان هم ممکن است.</p>
+      <div className="member-fields">
+        <label>نام کاربری<input required dir="ltr" name="username" pattern="[A-Za-z0-9_]{4,32}" maxLength={32} placeholder="mina_24" autoComplete="username"/></label>
+        <label>رمز عبور<input required dir="ltr" type="password" minLength={10} maxLength={128} name="password" autoComplete={register?"new-password":"current-password"}/></label>
+      </div>
+      {register && <p>نام کاربری ۴ تا ۳۲ حرف انگلیسی، عدد یا زیرخط و رمز حداقل ۱۰ نویسه باشد. بازیابی رمز هنوز فعال نیست.</p>}
+      <label className="member-check"><input name="transfer" type="checkbox"/> سفارش‌های مهمان این مرورگر و پرونده‌های عطرشان را به حسابم منتقل کن.</label>
+      <button className="btn" disabled={busy}>{register ? "ثبت‌نام" : "ورود"}</button>
+    </form> : <>
+      {connected && <div className="member-row">
+        <h2><UserRound size={20}/><bdi>{user.username}</bdi></h2>
+        <button disabled={busy} onClick={()=>{setRegister(false);run(()=>ordersApi("account/logout",{}));}}>خروج از حساب</button>
+      </div>}
+      <div className="member-row">
+        <h2><MapPin size={20}/>نشانی‌های من</h2>
+        <button disabled={busy} onClick={()=>{setEditing(!editing);setError("");setNotice("");}}>{editing?"انصراف":"افزودن نشانی"}</button>
+      </div>
+      <p>{connected?"نشانی‌های ذخیره‌شده در حساب برای پر کردن فرم تحویل در دسترس‌اند.":"نسخه نمایشی · نشانی‌ها فقط در همین مرورگر می‌مانند."} از اطلاعات ساختگی استفاده کن.</p>
+      {user.addresses.map(a=><div className="member-row member-address" key={a.id}>
+        <span>{a.recipient} · {a.city}، {a.address}<small><bdi>{a.phone}</bdi> · کد پستی {a.postcode}</small></span>
+        <button disabled={busy} aria-label={"حذف نشانی "+a.city} onClick={()=>save("remove",a.id,"نشانی حذف شد.")}><Trash2 size={18}/></button>
+      </div>)}
+      {editing && <form onSubmit={addAddress}>
+        <div className="member-fields">{fields.map(f=><label key={f.name}>{f.label}
+          <input required name={f.name} maxLength={f.name==="address"?220:70} inputMode={f.numeric?"numeric":"text"} placeholder={f.example}/>
+        </label>)}</div>
+        <button disabled={busy} className="btn">ذخیره نشانی</button>
+      </form>}
+      {connected && <div className="member-pass">
+        <h2><Fingerprint size={20}/>شناسنامه عطر در حساب</h2>
+        <p>{passport ? passportTitle(passport) : "هنوز نسخه‌ای در حساب ذخیره نکرده‌ای."}</p>
+        <div className="member-actions">
+          {device && <button disabled={busy} onClick={()=>save("passport",device,"شناسنامه در حساب ذخیره شد.")}>{passport?"جایگزینی با":"ذخیره"} نسخه این دستگاه · {passportTitle(device)}</button>}
+          {passport && <><button onClick={()=>{restorePassport(passport);location.href=href("/passport");}}>بازیابی روی این دستگاه</button>
+            <button disabled={busy} onClick={()=>save("passport",null,"نسخه حساب حذف شد.")}>حذف از حساب</button></>}
+          {!device && !passport && <a href={href("/samples")}>انتخاب نمونه دلخواه</a>}
+        </div>
+        <small>نسخه دستگاه و یادداشت‌های شخصی پس از خروج در همین مرورگر می‌مانند.</small>
+      </div>}
+    </>}
+    {error && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+  </section>;
+}

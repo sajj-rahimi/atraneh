@@ -1,3 +1,5 @@
+import { accountInfo } from "./membership";
+import { fields, latinDigits } from "./address";
 import { SampleFeedback } from "./Studio";
 import { discountFor, validCode } from "./discounts";
 import { readOrders, reserve, practice, digits } from "./workshop";
@@ -40,50 +42,7 @@ const methods = [
 const stages = ["سبد", "تحویل", "پرداخت", "رسید"];
 
 
-const fields = [
-  {
-    name: "recipient",
-    label: "نام و نام خانوادگی",
-    example: "مینا نمونه",
-    valid: (v) => /^\p{L}[\p{L}‌ ً-ٟ.-]+$/u.test(v) && v.length >= 3,
-    error: "نام گیرنده را با حروف بنویسید.",
-  },
-  {
-    name: "phone",
-    label: "تلفن همراه",
-    example: "۰۹۱۲۰۰۰۰۰۰۰",
-    numeric: true,
-    valid: (v) => /^09\d{9}$/.test(v),
-    error: "شماره همراه باید ۱۱ رقم باشد و با ۰۹ شروع شود.",
-  },
-  {
-    name: "city",
-    label: "شهر",
-    example: "شیراز",
-    valid: (v) => /\p{L}.*\p{L}/u.test(v),
-    error: "نام شهر را وارد کنید.",
-  },
-  {
-    name: "postcode",
-    label: "کد پستی",
-    example: "۷۱۳۴۵۶۷۸۹۰",
-    numeric: true,
-    valid: (v) => /^\d{10}$/.test(v),
-    error: "کد پستی ۱۰ رقمی را وارد کنید.",
-  },
-  {
-    name: "address",
-    label: "نشانی کامل",
-    example: "خیابان نمونه، کوچه نارنج، پلاک ۱۲",
-    valid: (v) => v.length >= 8 && /\p{L}/u.test(v),
-    error: "نشانی را با نام خیابان و پلاک وارد کنید.",
-  },
-];
-function latinDigits(value) {
-  return value.replace(/[۰-۹٠-٩]/g, (digit) =>
-    String(digit.charCodeAt(0) % 16),
-  );
-}
+
 function imageKey({ imageId, image, id }) {
   const value = imageId || image || "";
   if (value.startsWith("data:")) {
@@ -154,7 +113,7 @@ function Orders({ setCart, orders, cases }) {
   return (
     <section className="wrap cart-page cart-orders">
       <h1>سفارش‌های من</h1>
-      <p>فقط سفارش‌های آزمایشی همین مرورگر نمایش داده می‌شوند.</p>
+      <p>{connected ? "سفارش‌های حساب یا خریدهای مهمان این مرورگر" : "فقط سفارش‌های آزمایشی همین مرورگر نمایش داده می‌شوند."}</p>
       {orders.map((order) => (
         <article key={order.code} className="cart-receipt panel">
           <div className="cart-title">
@@ -216,6 +175,10 @@ function Orders({ setCart, orders, cases }) {
 
 function DeliveryFields({ pickup, onConfirm, values, setValues }) {
   const [errors, setErrors] = useState({});
+  const [addresses,setAddresses] = useState([]);
+  React.useEffect(()=>{
+    accountInfo().then(user=>setAddresses(user.addresses || [])).catch(()=>setAddresses([]));
+  },[]);
   const active = pickup ? fields.slice(0, 2) : fields;
   function prefill() {
     setValues(Object.fromEntries(fields.map((f) => [f.name, f.example])));
@@ -251,6 +214,13 @@ function DeliveryFields({ pickup, onConfirm, values, setValues }) {
       <small>
         از اطلاعات ساختگی استفاده کنید. این مشخصات ذخیره یا ارسال نمی‌شوند.
       </small>
+      {addresses.length>0 && <select className="saved-address" aria-label="انتخاب نشانی ذخیره‌شده" value="" onChange={event=>{
+        const address = addresses.find(a=>a.id===event.target.value);
+        if (address) { setValues(address); setErrors({}); }
+      }}>
+        <option value="">پر کردن از نشانی‌های من</option>
+        {addresses.map(a=><option key={a.id} value={a.id}>{a.recipient} · {a.city}، {a.address}</option>)}
+      </select>}
       <div className="cart-fields">
         {active.map(({ name, label, numeric, example }) => (
           <label key={name}>
@@ -316,7 +286,7 @@ function Confirmation({ id, orders }) {
         <Check size={46} strokeWidth={1.2} />
         <h1>{receipt.stage === -1 ? "سفارش لغو شد" : "سفارش آزمایشی ثبت شد"}</h1>
         <Fulfillment order={receipt}/>
-        <p>{connected ? "رسید آزمایشی با شناسه مهمان روی سرور ذخیره شد." : "این رسید فقط در همین مرورگر ذخیره شد."} مبلغی از حساب شما کم نشده است.</p>
+        <p>{connected ? "رسید آزمایشی روی سرور ذخیره شد." : "این رسید فقط در همین مرورگر ذخیره شد."} مبلغی از حساب شما کم نشده است.</p>
         <dl>
           <div>
             <dt>شماره سفارش</dt>

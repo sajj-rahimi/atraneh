@@ -47,3 +47,7 @@ Keep the curated question bank first. Log anonymized unmatched intents, review t
 ## Release checks
 
 Run the browser journeys on mobile and desktop, including Persian digits, slow connections, keyboard navigation and empty states. Alert on pending payments, verification failures, stock conflicts and stuck shipments. Pilot with a few invited customers. If verification fails, pause new checkouts while keeping callbacks, reconciliation and support available.
+
+### Customer identity before launch
+
+The connected demo supports optional password accounts, explicit guest order transfer, saved addresses and a single saved fragrance passport. Keep the demo database separate from live customer records. Before production add account recovery, account deletion, retention controls and cross-device session management. For SMS, add a verified-phone mapping to the existing member UUID and a provider adapter with short-lived single-use codes, resend limits and verification attempt limits. Only issue a session after verification through the shared issueSession helper in server/members.mjs. Never use an address-book phone number as proof of ownership.
