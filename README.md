@@ -32,3 +32,35 @@ The preview runs entirely in the browser. It routes stock questions to a product
 ## Fragrance discussions
 
 The current Glass preview has a fragrance forum at `glass/#/forum`. It features a Greenley editorial and a separate thread for each store fragrance. Posts in this static demo are stored in the current browser. Cross-device or shared posts require a backend and moderation.
+
+## Deploy Glass on Liara
+
+The standalone frontend lives at the domain root. For example, the forum is at /#/forum. The repository's root index.html redirects GitHub Pages visitors. Vite builds the actual storefront into dist/.
+
+### Docker and GitHub
+
+From the repository root with Docker BuildKit enabled, run
+
+```sh
+docker build -t atraneh:glass .
+docker run --rm -p 127.0.0.1:8080:80 atraneh:glass
+```
+
+Open http://localhost:8080/ and check /#/quiz and /#/forum. Node builds the static files. Nginx serves them over HTTP on container port 80. Liara handles public HTTPS.
+
+1. Create a Docker app in [Liara](https://console.liara.ir/). Set its HTTP port to **80**. Use the repository root and Dockerfile.
+2. Connect the GitHub repository and select main. Trigger the first manual deployment. Enable automatic deployment on push if desired. [Liara Docker instructions](https://docs.liara.ir/paas/docker/how-tos/deploy-app/)
+3. Test the default Liara URL, refresh the forum and check image and font loading. An HTTP GET to / should return 200.
+4. Add the purchased domain and www in the app's domain settings. At the authoritative DNS provider enter the exact records shown by Liara, including the routing target, ownership TXT and certificate challenge CNAME. If the provider lacks apex ALIAS support, use Liara DNS and change nameservers at the registrar after copying existing records, including mail. Verify ownership, enable SSL for both names and redirect to the preferred hostname. [Domains](https://docs.liara.ir/paas/domains/add-domain/) · [HTTPS](https://docs.liara.ir/paas/domains/enable-ssl/)
+
+### Static ZIP alternative
+
+Create a Static app and upload a ZIP of the contents of dist/ with index.html at the archive root. Regenerate the archive after source changes. [Liara Static instructions](https://docs.liara.ir/paas/static/how-tos/deploy-app/)
+
+```sh
+npm ci
+npm run build
+python3 -c "import shutil; shutil.make_archive('atraneh-static', 'zip', 'dist')"
+```
+
+Both deployments are demo storefronts. Browser data is scoped to the hostname. For live orders, follow [the production roadmap](ROADMAP.md).
