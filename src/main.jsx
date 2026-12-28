@@ -23,6 +23,8 @@ import Cart from "./Cart";
 import { HomeSections, Guide, Help, Account, Notes } from "./Pages";
 import "./pages.css";
 import "./spatial.css";
+import "./system.css";
+import DesignSystem from "./DesignSystem";
 
 const products = [
   [
@@ -517,7 +519,7 @@ function App() {
     location.hash = "/cart";
   };
   const current = products.find((p) => p.id === id);
-  const pages = { guide: Guide, help: Help, account: Account, story: Story };
+  const pages = { "design-system": DesignSystem, guide: Guide, help: Help, account: Account, story: Story };
   const View = Object.hasOwn(pages, page) ? pages[page] : null;
   useEffect(() => {
     document.title =
@@ -527,6 +529,7 @@ function App() {
         ["help", "راهنمای خرید"],
         ["story", "درباره ما"],
         ["account", "عطرانه من"],
+        ["design-system", "راهنمای طراحی"],
         ["cart", "سبد خرید"],
         ["search", "جستجو"],
         ["success", "تأیید سفارش"],

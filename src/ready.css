@@ -2,7 +2,6 @@
   --ready-line: #a7b5a974;
   --ready-muted: #445a50;
   --ready-surface: #f7f7ef;
-  padding-block: clamp(32px, 6vw, 92px);
   overflow-wrap: anywhere;
 }
 .spatial .ready {
@@ -15,14 +14,13 @@
   background: var(--ready-surface);
 }
 .spatial :is(.ready-panel, .ready-card) {
-  border-radius: var(--round);
+  border-radius: var(--radius-panel);
   box-shadow: var(--cut), var(--depth);
   backdrop-filter: var(--blur);
 }
 .ready-panel {
   max-width: 780px;
   margin-inline: auto;
-  padding: clamp(20px, 5vw, 56px);
 }
 .ready-label {
   display: flex;
@@ -31,17 +29,8 @@
   color: var(--ready-muted);
   font-size: 0.86rem;
 }
-.ready h1 {
-  font-size: clamp(1.6rem, 4vw, 2.5rem);
-  line-height: 1.48;
-  margin-block: 6px 8px;
-}
 .ready [data-ready-focus] {
   scroll-margin-block-start: 100px;
-}
-.ready-intro {
-  color: var(--ready-muted);
-  margin-block: 0 1.7rem;
 }
 .ready-progress-label {
   display: flex;
@@ -59,7 +48,7 @@
   height: 5px;
   margin-block: 9px 24px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: #d4e2d9;
 }
@@ -70,11 +59,6 @@
   margin: 0;
   padding: 0;
   min-inline-size: 0;
-}
-.ready-fieldset legend {
-  padding: 0;
-  font-weight: 650;
-  font-size: clamp(1.05rem, 3vw, 1.35rem);
 }
 .ready-hint {
   font-size: 0.9rem;
@@ -98,7 +82,7 @@
   background: #fff9;
   cursor: pointer;
 }
-.spatial .ready-option { border-radius: 12px; }
+.spatial .ready-option { border-radius: var(--radius-control); }
 .ready-option input {
   margin: 0;
   accent-color: #316857;
@@ -110,9 +94,9 @@
   visibility: hidden;
 }
 .ready-option:has(:checked) {
-  background: #d5eee5;
-  color: #143e31;
-  border-color: #4b806e;
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
 }
 .ready-option:has(:checked) svg { visibility: visible; }
 .ready-option:focus-within { outline: 2px solid #457e6c; outline-offset: 2px; }
@@ -135,11 +119,11 @@
   min-height: 44px;
   border: 1px solid var(--ready-line);
 }
-.spatial .ready-secondary { border-radius: 12px; }
+.spatial .ready-secondary { border-radius: var(--radius-control); }
 .ready-note {
   background: #ffffff70;
   border: 1px solid var(--ready-line);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   padding: 10px 14px;
   margin-block: 10px;
 }

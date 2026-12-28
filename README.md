@@ -11,6 +11,10 @@ Use Node 22.12+ and run the following from the repository root.
 - `node --test tests/*.test.mjs` checks the support routing.
 - `npm run samples` refreshes glass/. Commit the updated Glass assets and entry with the source for GitHub Pages.
 
+## Design system
+
+[Open the interactive Persian catalog](https://sajj-rahimi.github.io/atraneh/glass/#/design-system). It shares the storefront’s CSS variables and bespoke fields. Edit the palette, radii, spacing and form typography in `src/system.css`. Glass material styles are in `src/spatial.css`. The catalog is accessible by direct link to keep customer navigation focused.
+
 ## Try a purchase
 
 Start with #/discover for the catalog or #/quiz for a sample kit. Choose sample data at checkout and simulate a failed or successful payment. Open #/orders to advance delivery, revisit a receipt or reorder. For kits, compare A/B/C at #/samples and order a full bottle from #/passport.

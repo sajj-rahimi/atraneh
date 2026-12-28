@@ -10,7 +10,7 @@ const text = (id, label) => ({ id, label, optional: true });
 const sections = [
   {
     title: "از چه بویی شروع کنیم؟",
-    description: "اگر هنوز جواب یکی از سؤال‌ها را نمی‌دانی، همین را انتخاب کن.",
+    description: "برای هر سؤال یک گزینه انتخاب کن. اگر شک داری، «مطمئن نیستم» را بزن.",
     fields: [
       choice("temperature", "طبع عطر", ["خنک", "گرم", "متعادل", "مطمئن نیستم"]),
       choice("taste", "حس رایحه", ["شیرین", "تلخ", "شور", "ترش", "مطمئن نیستم"]),
@@ -54,6 +54,34 @@ const sections = [
   },
 ];
 
+export function BriefField({ field, value, update }) {
+  const { id, label, options, optional } = field;
+  const title = <>{label}{optional && <small>اختیاری</small>}</>;
+  if (!options) {
+    return (
+      <label className="brief-field brief-input">
+        {title}
+        <input maxLength={id === "extra" ? 360 : 120} value={value || ""}
+          onChange={event => update(id, event.target.value)} />
+      </label>
+    );
+  }
+  return (
+    <fieldset className="brief-field">
+      <legend>{title}</legend>
+      <div className="brief-options">
+        {options.map(option => (
+          <label key={option}>
+            <input type="radio" name={id} checked={value === option}
+              value={option} onChange={() => update(id, option)} required={!optional} />
+            <span>{option}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export default function BespokeBrief({ add }) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -91,30 +119,15 @@ export default function BespokeBrief({ add }) {
   return (
     <section className="wrap brief-layout">
       <div className="brief-panel">
-        <a className="brief-link" href="#/discover">برای انتخاب عطر آماده از اینجا شروع کن</a>
         <p className="brief-kicker">عطر دست‌ساز · مرحله {(step + 1).toLocaleString("fa-IR")} از ۴</p>
         <svg className="brief-progress" aria-hidden="true" viewBox="0 0 404 6" preserveAspectRatio="none">
           {[0, 1, 2, 3].map(index => <rect key={index} x={(3-index)*102} width="98" height="6" rx="3" fill="currentColor" opacity={index <= step ? 1 : .18}/>)}
         </svg>
         <h1 ref={heading} tabIndex={-1}>{section.title}</h1>
-        <p>{section.description}</p>
+        <p className="form-description">{section.description}</p>
         <form onSubmit={submit}>
-          {section.fields.map(({ id, label, options, optional }) => options ? (
-            <fieldset key={id} className="brief-field">
-              <legend>{label}{optional && <small>اختیاری</small>}</legend>
-              <div className="brief-options">
-                {options.map(value => (
-                  <label key={value}>
-                    <input type="radio" name={id} checked={answers[id] === value} value={value} onChange={() => update(id, value)} required={!optional}/>
-                    <span>{value}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : (
-            <label className="brief-field brief-input" key={id}>{label} <small>اختیاری</small>
-              <input maxLength={id === "extra" ? 360 : 120} value={answers[id] || ""} onChange={event => update(id, event.target.value)}/>
-            </label>
+          {section.fields.map(field => (
+            <BriefField key={field.id} field={field} value={answers[field.id]} update={update} />
           ))}
           {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · ۴۵۰٬۰۰۰ تومان. در پیش‌نمایش، نزدیک‌ترین پک با توجه به خانواده، شروع رایحه و پخش بو انتخاب می‌شود. متن پاسخ‌ها ذخیره یا ارسال نمی‌شود.</p>}
           <div className="brief-actions">
@@ -122,6 +135,7 @@ export default function BespokeBrief({ add }) {
             <button type="submit" className="btn" disabled={!canContinue}>{isLast ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18}/></button>
           </div>
         </form>
+        {step === 0 && <a className="brief-link" href="#/discover">دنبال عطر آماده‌ای؟ پیشنهاد عطر را ببین</a>}
       </div>
       <img className="brief-photo" src={art("kit")} alt="سه ویال نمونه عطر" />
     </section>

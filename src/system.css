@@ -1,0 +1,69 @@
+:root {
+  --ink: #102f2a;
+  --muted: #445a50;
+  --accent: #205548;
+  --gold: #e6c993;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-panel: 14px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --type-title: clamp(1.5rem, 2vw + .5rem, 2rem);
+  --type-label: 1.0625rem;
+  --type-body: 1rem;
+  --type-option: .9375rem;
+  --type-meta: .8125rem;
+}
+:is(.brief-panel, .ready, .cart-page) h1,
+.catalog-title {
+  font-size: var(--type-title);
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 0;
+  text-wrap: balance;
+}
+.form-description, .ready-intro {
+  font-size: var(--type-body);
+  line-height: 1.95;
+  color: var(--muted);
+  margin-block: var(--space-xs) var(--space-lg);
+}
+.ready-label { margin-bottom: var(--space-sm); }
+.brief-field legend, .brief-input, .ready-fieldset legend, .catalog-label {
+  font-size: var(--type-label);
+  font-weight: 650;
+  line-height: 1.65;
+  padding: 0;
+}
+.ready-option, .brief-options span, .spatial .btn, .catalog-option {
+  font-size: var(--type-option);
+  font-weight: 500;
+  line-height: 1.6;
+}
+.spatial .btn { gap: var(--space-sm); }
+.brief-options input:checked + span {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.ready-option input { accent-color: var(--ink); }
+.spatial :is(.cart-fields, .support-fields, .forum-form, .bp-revise) label {
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: 1.75;
+}
+.spatial :is(.cart-fields, .support-fields, .forum-form, .bp-revise, .brief-input) :is(input, select, textarea) {
+  font: 400 var(--type-body)/1.75 "Vazirmatn Variable", sans-serif;
+  margin-top: var(--space-xs);
+  padding: 9px 12px;
+  border-radius: var(--radius-control);
+}
+.cart-fields, .support-fields { gap: var(--space-md); margin-top: var(--space-lg); }
+.forum-form label { margin-bottom: var(--space-md); }
+.spatial .brief-panel, .ready-panel {
+  padding: clamp(18px, 3vw, 40px);
+}
+.brief-layout, .ready { padding-block: clamp(16px, 3vw, 48px); }

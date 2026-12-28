@@ -1,6 +1,5 @@
 /* Atraneh · layered crystal. Shared storefront surfaces and controls. */
 html.spatial {
-  --ink: #102f2a;
   --frost: rgb(255 255 255 / 32%);
   --glaze: linear-gradient(
     122deg,
@@ -16,7 +15,6 @@ html.spatial {
   --depth: 0 16px 36px -22px #174b4940;
   --blur: blur(26px) saturate(130%);
   --emerald: linear-gradient(135deg, #356858, #103e39 58%, #124d44);
-  --round: clamp(22px, 2.2vw, 36px);
   --inset: clamp(16px, 2.2vw, 36px);
 }
 .spatial body {
@@ -86,7 +84,7 @@ html.spatial {
   background: var(--glaze), var(--frost);
   border: var(--edge);
   box-shadow: var(--cut), var(--depth);
-  border-radius: var(--round);
+  border-radius: var(--radius-panel);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
 }
@@ -109,7 +107,7 @@ html.spatial {
     var(--cut),
     0 5px 14px -7px #1d504b57;
   border: 1px solid #fff9;
-  border-radius: 100px;
+  border-radius: var(--radius-control);
 }
 .spatial
   :is(
@@ -143,7 +141,7 @@ html.spatial {
   width: min(1360px, 95%);
   top: 12px;
   margin: 12px auto 20px;
-  border-radius: 100px;
+  border-radius: var(--radius-panel);
   background: var(--glaze), #fcfffa66;
 }
 .spatial .bar {
@@ -158,7 +156,7 @@ html.spatial {
 }
 .spatial .bar nav a {
   padding: 6px 10px;
-  border-radius: 24px;
+  border-radius: var(--radius-control);
 }
 .spatial .bar nav {
   gap: clamp(2px, 1vw, 16px);
@@ -188,7 +186,7 @@ html.spatial {
   isolation: isolate;
   width: min(1360px, 95%);
   margin-inline: auto;
-  border-radius: var(--round);
+  border-radius: var(--radius-panel);
   background:
     radial-gradient(ellipse at 99% 5%, #a2936177, transparent 35%),
     radial-gradient(ellipse at 63% 104%, #428775, transparent 42%),
@@ -248,7 +246,7 @@ html.spatial {
   z-index: -1;
   pointer-events: none;
   inset: clamp(-40px, -2.5vw, -20px);
-  border-radius: calc(var(--round) - 6px);
+  border-radius: var(--radius-card);
   background:
     radial-gradient(
       ellipse at var(--px, 16%) var(--py, 0%),
@@ -270,7 +268,7 @@ html.spatial {
   color: #fcdfaa;
 }
 .spatial .hero .btn.light {
-  background: linear-gradient(125deg, #f7efdc, #e6c993 72%, #fff1d0);
+  background: linear-gradient(125deg, #f7efdc, var(--gold) 72%, #fff1d0);
   color: #102d24;
   border: 1px solid #fdf5d6;
   box-shadow:
@@ -285,7 +283,7 @@ html.spatial {
 }
 .spatial .product-card {
   padding: 10px;
-  border-radius: 26px;
+  border-radius: var(--radius-panel);
   background:
     radial-gradient(
       ellipse at var(--px, 0%) var(--py, 88%),
@@ -307,7 +305,7 @@ html.spatial {
   font-weight: 600;
 }
 .spatial .product-photo {
-  border-radius: 18px;
+  border-radius: var(--radius-card);
 }
 .spatial .product-photo::after {
   background: radial-gradient(
@@ -346,7 +344,7 @@ html.spatial {
   min-width: 0;
 }
 .spatial :is(.detail > img, .detail > .product-photo, .bp-photo) {
-  border-radius: var(--round);
+  border-radius: var(--radius-panel);
   border: 6px solid #ffffff91;
   box-shadow:
     0 0 0 1px #fffe,
@@ -355,17 +353,17 @@ html.spatial {
 .spatial .glass-dock {
   padding: 8px 16px 8px 8px;
   background-color: #ffffffb0;
-  border-radius: 40px;
+  border-radius: var(--radius-card);
 }
 .spatial :is(.accord, .bp-bar) > div {
-  border-radius: 50px;
+  border-radius: 3px;
   background: #a1b6af33;
   box-shadow:
     inset 0 1px 3px #25483f1f,
     0 1px 0 #fffd;
 }
 .spatial :is(.accord, .bp-bar) i {
-  border-radius: 50px;
+  border-radius: 3px;
   box-shadow:
     inset 0 2px 3px #ffffff80,
     inset 0 -2px 4px #31150042,
@@ -385,17 +383,17 @@ html.spatial {
 .spatial .bp-progress {
   height: 5px;
   background: #839b8e33;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
 }
 .spatial .bp-progress i {
   background: linear-gradient(90deg, #d7ab63, #295547);
   border-radius: inherit;
 }
 .spatial :is(.bp-options button, .cart-methods label, .bp-details) {
-  border-radius: 16px;
+  border-radius: var(--radius-card);
 }
 .spatial :is(.bp-options img, .cart-line img, .cart-mini img) {
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 .spatial .bp-options i {
   box-shadow:
@@ -414,7 +412,7 @@ html.spatial {
   border-color: #275f50;
 }
 .spatial .bp-tabs {
-  border-radius: 99px;
+  border-radius: var(--radius-card);
   background: #6c92802e;
   padding: 6px;
 }
@@ -437,7 +435,7 @@ html.spatial {
 .spatial .cart-steps {
   width: fit-content;
   padding: 12px 21px;
-  border-radius: 80px;
+  border-radius: var(--radius-panel);
 }
 .spatial .cart-steps li:not(:last-child)::after {
   background: #81968c85;
@@ -563,7 +561,7 @@ html.spatial {
   }
   .spatial .hero-copy::before {
     inset: -16px -10px;
-    border-radius: 17px;
+    border-radius: var(--radius-card);
   }
   .spatial .hero p {
     max-width: 32ch;
@@ -574,7 +572,7 @@ html.spatial {
   }
   .spatial .product-card {
     padding: 5px;
-    border-radius: 18px;
+    border-radius: var(--radius-card);
   }
   .spatial .product-card :is(h3, .sub, span) {
     margin-inline: 6px;
@@ -583,7 +581,7 @@ html.spatial {
     font-size: 12px;
   }
   .spatial .product-photo {
-    border-radius: 14px;
+    border-radius: var(--radius-control);
   }
   .spatial .heart {
     top: 10px;
@@ -678,7 +676,7 @@ html.spatial {
   border: var(--edge);
   box-shadow: var(--cut), var(--depth);
   background: var(--glaze), var(--frost);
-  border-radius: var(--round);
+  border-radius: var(--radius-panel);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
   min-width: 0;
@@ -688,23 +686,23 @@ html.spatial {
   padding: 8px;
 }
 .spatial .atelier-banner img {
-  border-radius: calc(var(--round) - 8px);
+  border-radius: var(--radius-control);
 }
 .spatial .atelier-banner > div {
   color: var(--ink);
 }
 .spatial :is(.step-row, .scent-timeline) > * {
   padding: clamp(14px, 1.7vw, 26px);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
 }
 .spatial .scent-timeline img {
-  border-radius: 14px;
+  border-radius: var(--radius-control);
 }
 .spatial .help-list {
   border: 0;
 }
 .spatial .help-list details {
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   padding-inline: clamp(16px, 2vw, 28px);
   margin-bottom: 12px;
 }
@@ -736,11 +734,11 @@ html.spatial {
   margin-inline: auto;
 }
 .spatial .account-grid a img {
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 .spatial .scent-timeline > div {
   padding: 12px 6px;
-  border-radius: 14px;
+  border-radius: var(--radius-control);
   overflow-wrap: anywhere;
   text-align: center;
   box-shadow:
@@ -770,7 +768,7 @@ html.spatial {
   background: var(--glaze), #ffffff42;
   box-shadow: var(--cut), var(--depth);
   border: var(--edge);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   padding: 16px;
   margin-block: 20px;
 }
@@ -786,7 +784,7 @@ html.spatial {
     inset 1px 2px 5px #143c3219,
     0 1px 0 #fff;
   border: 1px solid #24504938;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   padding: 10px;
 }
 .spatial
@@ -796,11 +794,8 @@ html.spatial {
 .spatial .cart-fields input[aria-invalid="true"] {
   border-color: #963c20;
 }
-.spatial .cart-methods label {
-  border-radius: 20px;
-}
 .spatial .results select {
-  border-radius: 30px;
+  border-radius: var(--radius-control);
 }
 @media (max-width: 370px) {
   .spatial .bar .brand {
@@ -809,13 +804,6 @@ html.spatial {
   }
 }
 
-.spatial :is(.brief-options span, .ready-option span, .ready-secondary) {
-  border-radius: 28px;
-}
-.spatial :is(.brief-options, .ready-option) input:checked + span {
-  background: var(--emerald);
-  color: white;
-}
 .spatial :focus-visible {
   outline: 3px solid #338470;
   outline-offset: 4px;
@@ -835,7 +823,7 @@ html.spatial {
 }
 .spatial .cart-mini img,
 .spatial .cart-line img {
-  border-radius: 14px;
+  border-radius: var(--radius-control);
 }
 @media (max-width: 520px) {
   .spatial .cart-steps li {
@@ -845,7 +833,7 @@ html.spatial {
   .spatial .cart-steps {
     width: 100%;
     justify-content: space-around;
-    border-radius: 22px;
+    border-radius: var(--radius-panel);
   }
   .spatial .cart-steps li::after {
     display: none;
