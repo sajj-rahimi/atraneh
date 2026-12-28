@@ -39,3 +39,15 @@ npm run restore -- "$archive"
 The example uses native clients. With Docker create the database inside the database container instead. The restore checks hashes first, rejects existing user relations or an existing directory, copies images locally and restores SQL in a single transaction. If a failure leaves a directory, inspect it and retry with a fresh path. Check order totals, stock and product photos in staging with DATABASE_URL pointing to the restored database, STORAGE_DRIVER=local and STORAGE_PATH pointing to the recovered files. Ensure the server user owns the restored files. For S3 follow the migration guide before switching traffic. Keep the original database and volume until recovery is confirmed.
 
 Run `bash tests/recovery.sh <disposable-postgres-container>` for a small round-trip test using temporary databases and sample images.
+
+## Staff access and request limits
+
+Use one connected server process for the first deployment. Staff sessions and rate counters live in memory and reset on restart. Before scaling across workers, move both to shared storage or enforce equivalent limits at the gateway.
+
+The browser exchanges a named key at POST /api/session and clears the key after success. It sends a session credential for subsequent staff calls, including uploads. The session expires after 30 minutes even during editing. Save work before that deadline. Explicit logout revokes the session. Refreshing or closing a tab forgets the credential locally and the server entry expires automatically. Existing API clients may still authenticate directly with bearer keys. Require HTTPS and exclude authorization headers from logs.
+
+The owner can open Reports → فعالیت همکاران and refresh to see the last 50 successful staff POST events, including sign-in and explicit sign-out. Use distinct staff names. The database stores time, name, role and action category without request bodies, secrets or customer data. This history is best effort. A failed log write emits a server error message without retrying an already committed action. It is not a transactional audit trail. The 50-row display limit does not delete older records.
+
+Default fixed windows per client IP and per minute cover 300 API reads, 60 writes, and a separate allowance of eight combined login attempts and invalid staff credentials. Over-limit requests return 429 with Retry-After in seconds. Health endpoints are excluded. API image downloads count as reads. Check these limits against real traffic before launch.
+
+By default the server uses the socket address. Behind a reverse proxy set TRUSTED_PROXY_CIDRS to the comma-separated addresses or CIDR ranges of only the actual trusted proxies. Ensure they sanitize forwarded headers and block direct public access to the origin. Verify two different clients have independent limits. Otherwise customers can share one proxy address and be throttled together.

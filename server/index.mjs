@@ -1,3 +1,4 @@
+import { apiLimits } from "./limits.mjs";
 import { operations } from "./operations.mjs";
 import { readCatalog } from "./catalog.mjs";
 import Fastify from "fastify";
@@ -18,7 +19,8 @@ const { origin, protocol } = new URL(SITE_URL);
 const db = new pg.Pool({ connectionString: DATABASE_URL, connectionTimeoutMillis: 2500 });
 db.on("error", () => console.error("PostgreSQL connection lost"));
 await initialize(db);
-const app = Fastify({ bodyLimit: 16384, ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
+const app = Fastify({ trustProxy: process.env.TRUSTED_PROXY_CIDRS?.split(",") || false, bodyLimit: 16384, ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
+apiLimits(app);
 const statusSnapshot = operations(app, db);
 app.setErrorHandler((error, req, reply) => {
   if (error.statusCode >= 400 && error.statusCode < 500) {

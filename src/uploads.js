@@ -30,7 +30,7 @@ export async function restorePhotos() {
 export async function upload(file,token) {
   if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size>10485760) throw new Error();
   if (connected) {
-    const result = await fetch("/api/media",{method:"POST",body:file,headers:{Authorization:"Bearer "+token}});
+    const result = await fetch("/api/media",{method:"POST",body:file,headers:{Authorization:"Session "+token}});
     if (!result.ok) throw new Error();
     return (await result.json()).id;
   }

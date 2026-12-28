@@ -1,8 +1,15 @@
 import React, { useState } from "react";
-import { Activity, ChartNoAxesCombined, PackageOpen } from "lucide-react";
+import { Activity, History, ChartNoAxesCombined, PackageOpen } from "lucide-react";
 import { inventoryReport, reportSheets } from "./reports";
 import { number, digits } from "./workshop";
 import ExcelDownload from "./ExcelDownload";
+
+const actions = {
+  session:"ورود", logout:"خروج", inventory:"تغییر موجودی", materials:"تغییر مواد اولیه",
+  batches:"ثبت تولید", pricing:"تغییر قیمت و فروش", catalog:"ثبت تغییرات کاتالوگ",
+  campaigns:"تغییر تخفیف", fulfillment:"تغییر وضعیت سفارش", perfumer:"ویرایش پرونده عطر", media:"بارگذاری تصویر",
+};
+const roles = {owner:"مدیر",perfumer:"عطرساز",fulfillment:"ارسال سفارش"};
 
 function money(value) {
   return value == null ? "قیمت ناقص" : number(value) + " تومان";
@@ -56,6 +63,18 @@ export default function Reports({ data, busy }) {
         {reorder.length > 0 && <div className="stock-event">هزینه برآوردی خرید <b>{money(budget)}</b></div>}
       </aside>
     </div>
+    {"activity" in data && <section className="stock-pane">
+      <h2><History/> فعالیت همکاران</h2>
+      <p>۵۰ فعالیت اخیر · برای مشاهده تغییرات جدید، گزارش را تازه‌سازی کن.</p>
+      {!data.activity ? <p>دریافت تاریخچه ممکن نشد.</p> : !data.activity.length ?
+        <p>هنوز فعالیتی ثبت نشده است.</p> :
+        <div style={{maxHeight:"22rem",overflowY:"auto"}} tabIndex={0} aria-label="تاریخچه فعالیت">
+          {data.activity.map(event => <div key={event.id} className="stock-event">
+            <div>{actions[event.action] || "تغییرات کارگاه"}<small>{event.actor} · {roles[event.role]}</small></div>
+            <time dateTime={event.created}>{new Date(event.created).toLocaleString("fa-IR",{dateStyle:"short",timeStyle:"short"})}</time>
+          </div>)}
+        </div>}
+    </section>}
     {"operations" in data && <section className="stock-pane">
       <h2><Activity/> وضعیت فروشگاه</h2>
       {!ops ? <p>دریافت وضعیت سرور ممکن نشد.</p> : <>

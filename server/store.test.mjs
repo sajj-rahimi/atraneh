@@ -92,6 +92,10 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.equal((await change({...adjustment, delta: -1})).statusCode, 400);
     const concurrent = await Promise.all([change(adjustment), change(adjustment)]);
     assert.deepEqual(concurrent.map(r => r.statusCode).sort(), [200, 409]);
+    const history = (await app.inject({url:"/activity",headers})).json();
+    assert.deepEqual(history.map(event=>event.action),["inventory"]);
+    assert.equal(history[0].role,"owner");
+    assert.ok(!JSON.stringify(history).includes(adjustment.reason));
     const updated = (await read()).find(item => item.sku === row.sku);
     assert.equal(updated.available, 3);
     assert.equal(updated.threshold, 4);

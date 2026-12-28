@@ -12,6 +12,11 @@ const catalog = new Map(stockItems.map(item => [item.sku, item]));
 
 export async function initialize(db) {
   await db.query(`
+    CREATE TABLE IF NOT EXISTS staff_activity (
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      created timestamptz NOT NULL DEFAULT now(),
+      actor text NOT NULL, role text NOT NULL, action text NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS demo_stock (
       sku text PRIMARY KEY,
       price_irr integer NOT NULL CHECK (price_irr > 0),

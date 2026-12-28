@@ -104,7 +104,7 @@ export function inventoryRoutes(app, db, token, accounts, statusSnapshot) {
     return Object.fromEntries(rows.map(row => [row.sku, row.available]));
   });
 
-  const authorize = staffAuth(token,accounts);
+  const authorize = staffAuth(app,db,token,accounts);
   if (statusSnapshot) app.get("/operations", {onRequest:authorize}, statusSnapshot);
   app.get("/staff",{onRequest:authorize},async req=>req.staff);
   perfumerRoutes(app,db,authorize);

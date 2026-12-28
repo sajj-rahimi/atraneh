@@ -12,7 +12,7 @@ import { connected, navigate } from "./navigation";
 import Reports from "./Reports";
 import { suppliesFor } from "./materials";
 import { Purchases, Production } from "./Production";
-import { number, digits, practice, workshop } from "./workshop";
+import { number, digits, practice, staffSession, workshop } from "./workshop";
 import { variants, stockStatus, statusLabels } from "./stock";
 import "./inventory.css";
 
@@ -96,6 +96,8 @@ const messages = {
   duplicate_product: "این کد قبلاً ثبت شده است. کد دیگری انتخاب کن.",
   invalid_product: "مشخصات و مقدارهای وارد شده را بررسی کن.",
   insufficient: "مواد کافی نیست. فهرست را تازه‌سازی کن.",
+  rate_limited: "تعداد درخواست‌ها زیاد است. یک دقیقه دیگر دوباره تلاش کن.",
+  expired: "زمان ورود تمام شد. دوباره وارد شو.",
   unauthorized: "کلید دسترسی صحیح نیست.",
   disabled: "دسترسی انبار روی سرور فعال نشده است.",
   stale: "موجودی تغییر کرده است. فهرست را تازه‌سازی کن و دوباره بررسی کن.",
@@ -109,7 +111,24 @@ export default function Inventory({ section }) {
   const materials = suppliesFor(data?.catalog);
   const supplies = tab === "materials";
   const [orderCode, viewOrder] = useState(null);
-  const [token, setToken] = useState("");
+  const [key, setKey] = useState("");
+  const [session, setSession] = useState(null);
+  const token = session?.token;
+  const generation = useRef(0);
+  function lock(message = "") {
+    generation.current++;
+    setData(null);
+    setSession(null);
+    setKey("");
+    viewOrder(null);
+    setNotice("");
+    setError(message);
+  }
+  React.useEffect(() => {
+    if (!session) return;
+    const timeout = setTimeout(() => lock(messages.expired), session.expires - Date.now());
+    return () => clearTimeout(timeout);
+  }, [session]);
   const [selected, select] = useState(stockItems[0].sku);
   const [filter, setFilter] = useState("all");
   const [query, search] = useState("");
@@ -122,15 +141,33 @@ export default function Inventory({ section }) {
     search("");
     select(tab === "materials" ? materials[0].sku : stockItems[0].sku);
     setNotice("");
-    setError("");
+    if (data) setError("");
   }, [tab]);
 
+  async function logout() {
+    lock();
+    setBusy(true);
+    try { await staffSession(token,true); }
+    catch { setError("خروج از این صفحه انجام شد. پایان نشست روی سرور تأیید نشد."); }
+    finally { setBusy(false); }
+  }
+
   async function load(change) {
+    const attempt = generation.current;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const result = await workshop(token, tab, change);
+      let current = session;
+      if (connected && !current) {
+        const start = Date.now();
+        current = await staffSession(key);
+        current.expires = start + current.lifetime;
+        setKey("");
+      }
+      const result = await workshop(current?.token, tab, change);
+      if (attempt !== generation.current) return false;
+      if (connected && !session) setSession(current);
       setData(previous => ({ ...previous, ...result }));
       if (change) setNotice({
         perfumer:"پرونده عطر به‌روز شد.",
@@ -142,7 +179,7 @@ export default function Inventory({ section }) {
       }[tab] || "تغییر موجودی ثبت شد.");
       return true;
     } catch (err) {
-      if (err.message === "unauthorized") setData(null);
+      if (err.message === "unauthorized" && session) return lock(messages.expired);
       setError(messages[err.message] || "دریافت اطلاعات انجام نشد. دوباره تلاش کن.");
     } finally {
       setBusy(false);
@@ -152,7 +189,8 @@ export default function Inventory({ section }) {
   if (!data) return <section className="wrap stock-page">
     <form className="stock-pane stock-login" onSubmit={e => { e.preventDefault(); load(); }}>
       <KeyRound/><h1>ورود به مدیریت کارگاه</h1>
-      <label>کلید دسترسی کارگاه<input type="password" dir="ltr" required value={token} onChange={e => setToken(e.target.value.trim())}/></label>
+      <label>کلید دسترسی کارگاه<input type="password" dir="ltr" required autoComplete="off" value={key} onChange={e => setKey(e.target.value.trim())}/></label>
+      <small>برای امنیت کارگاه، پس از ۳۰ دقیقه باید دوباره وارد شوی.</small>
       {error && <p role="alert">{error}</p>}
       <button className="btn" disabled={busy}>ورود</button>
     </form>
@@ -188,7 +226,7 @@ export default function Inventory({ section }) {
         <p>{connected ? data.staff.name+" · "+({owner:"مدیر",perfumer:"عطرساز",fulfillment:"ارسال سفارش"})[data.staff.role] : "نسخه تمرینی · تغییرات فقط در همین مرورگر ذخیره می‌شوند."}</p>
       </div>
       <button disabled={busy} onClick={() => load()} aria-label="تازه‌سازی"><RefreshCw size={18}/> تازه‌سازی</button>
-      {connected && <button disabled={busy} onClick={() => { setData(null); setToken(""); setError(""); setNotice(""); }}><LogOut size={17}/> خروج</button>}
+      {connected && <button disabled={busy} onClick={logout}><LogOut size={17}/> خروج</button>}
     </div>
     {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "perfumer"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
