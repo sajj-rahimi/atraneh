@@ -1,4 +1,5 @@
-import { href } from "./navigation";
+import { useAvailability } from "./availability";
+import { connected, href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ChevronLeft, ClipboardList, Compass, FlaskConical,
@@ -53,10 +54,11 @@ function Availability({ products, question }) {
   const [selected, choose] = useState(findProduct(question, products));
   const [size, setSize] = useState(findSize(question));
   const product = products.find(item => item.id === selected);
+  const available = useAvailability(product && size ? selected + "-" + size : null);
   return <>
-    <p>موجودی لحظه‌ای در پیش‌نمایش قابل استعلام نیست. محصول و حجم را انتخاب کن تا مشخصات درخواست روشن باشد.</p>
+    <p>{connected ? "برای بررسی موجودی، عطر و حجم را انتخاب کن." : "موجودی لحظه‌ای در پیش‌نمایش قابل استعلام نیست."}</p>
     <ProductFields products={products} question={question} onProduct={event => choose(event.target.value)} onSize={event => setSize(event.target.value)} />
-    {product && size && <p className="support-summary"><strong>{product.name}، {Number(size).toLocaleString("fa-IR")} میل</strong> · موجودی تأیید نشده</p>}
+    {product && size && <p className="support-summary"><strong>{product.name}، {Number(size).toLocaleString("fa-IR")} میل</strong> · {available == null ? "موجودی تأیید نشده" : available ? "موجود" : "ناموجود"}</p>}
     <Next link={selected ? ["مشاهده صفحهٔ محصول", "#/product/" + selected] : ["مشاهده محصولات", "#/shop"]} />
   </>;
 }

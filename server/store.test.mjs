@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import pg from "pg";
+import { inventoryRoutes } from "./inventory.mjs";
 import { initialize, orderRoutes } from "./orders.mjs";
 import { render, publicPaths } from "../build/ssr/render.js";
 
@@ -38,7 +39,9 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
   });
   await initialize(db);
   await app.register(cookie, { secret: randomUUID() });
-  orderRoutes(app, db, false);
+  const token = randomUUID();
+  await app.register(async api => inventoryRoutes(api, db, token));
+  await app.register(async api => orderRoutes(api, db, false));
   const guest = async () => (await app.inject("/orders")).headers["set-cookie"].split(";")[0];
   const a = await guest();
   const b = await guest();
@@ -65,4 +68,30 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
   const race = await Promise.all([buy(a, first.id), buy(b, second.id)]);
   assert.deepEqual(race.map(r => r.statusCode).sort(), [200, 409]);
   assert.equal((await db.query("SELECT available FROM demo_stock WHERE sku='tea-2'")).rows[0].available, 0);
+
+  await t.test("staff stock movements are protected, atomic and visible to checkout", async () => {
+    const headers = { authorization: "Bearer " + token };
+    const read = async () => (await app.inject({ url: "/inventory", headers })).json();
+    const change = payload => app.inject({ method: "POST", url: "/inventory", headers, payload });
+    assert.equal((await app.inject("/inventory")).statusCode, 401);
+    assert.equal((await app.inject({ method: "POST", url: "/inventory", payload: {} })).statusCode, 401);
+    assert.equal((await app.inject("/availability")).json()["tea-2"], false);
+    const stock = await read();
+    assert.equal(stock.length, 14);
+    const kitRow = stock.find(row => row.sku === "kit");
+    assert.equal(kitRow.history.length, 1);
+    assert.equal(kitRow.history[0].order_code, repeated[0].json().code);
+    const row = stock.find(row => row.sku === "tea-2");
+    const adjustment = { sku: row.sku, delta: 3, revision: row.revision, threshold: 4, reason: "restock" };
+    assert.equal((await change({...adjustment, delta: -1})).statusCode, 400);
+    const concurrent = await Promise.all([change(adjustment), change(adjustment)]);
+    assert.deepEqual(concurrent.map(r => r.statusCode).sort(), [200, 409]);
+    const updated = (await read()).find(item => item.sku === row.sku);
+    assert.equal(updated.available, 3);
+    assert.equal(updated.threshold, 4);
+    assert.equal(updated.history[0].balance, 3);
+    assert.equal((await app.inject("/availability")).json()["tea-2"], true);
+    assert.equal((await quote(a, "tea-2", 4)).statusCode, 409);
+    assert.equal((await quote(a, "tea-2", 3)).statusCode, 200);
+  });
 });

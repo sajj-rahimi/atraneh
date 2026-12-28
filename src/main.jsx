@@ -21,6 +21,8 @@ import Ready from "./Ready";
 import Support from "./Support";
 import Forum from "./Forum";
 import Cart from "./Cart";
+import Inventory from "./Inventory";
+import { useAvailability } from "./availability";
 import { HomeSections, Guide, Help, Account, Notes } from "./Pages";
 import "./pages.css";
 import "./spatial.css";
@@ -310,6 +312,8 @@ function Collection({ page, liked, like, related }) {
 function Detail({ p, add, liked, like }) {
   const [full, set] = useState(false);
   const price = full ? p.price : 150000;
+  const sku = p.id + (full ? "-30" : "-2");
+  const available = useAvailability(sku);
   return (
     <section className="wrap detail">
       <div className="product-photo">
@@ -355,16 +359,17 @@ function Detail({ p, add, liked, like }) {
           <strong>{money(price)}</strong>
           <button
             className="btn"
+            disabled={available === false}
             onClick={() =>
               add({
                 ...p,
-                id: p.id + (full ? "-30" : "-2"),
+                id: sku,
                 size: full ? "۳۰ میل" : "۲ میل",
                 price,
               })
             }
           >
-            افزودن به سبد خرید
+            {available === false ? "ناموجود" : "افزودن به سبد خرید"}
           </button>
         </div>
         <p>{p.description}</p>
@@ -438,7 +443,7 @@ export function App({ initialPath }) {
     navigate("/cart");
   };
   const current = products.find((p) => p.id === id);
-  const pages = { "design-system": DesignSystem, guide: Guide, help: Help, account: Account, story: Story };
+  const pages = { inventory: Inventory, "design-system": DesignSystem, guide: Guide, help: Help, account: Account, story: Story };
   const View = Object.hasOwn(pages, page) ? pages[page] : null;
   useEffect(() => {
     if (connected && initialPath === path) return;
@@ -450,6 +455,7 @@ export function App({ initialPath }) {
         ["help", "راهنمای خرید"],
         ["story", "درباره ما"],
         ["account", "عطرانه من"],
+        ["inventory", "مدیریت موجودی"],
         ["design-system", "راهنمای طراحی"],
         ["cart", "سبد خرید"],
         ["search", "جستجو"],

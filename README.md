@@ -28,6 +28,17 @@ Open /shop, /product/tea, /forum/greenley and /sitemap.xml. The React client hyd
 
 The GitHub Pages preview, offline file and Nginx container run the static demo. The Fastify server runs the connected version. Both use simulated payments.
 
+## Inventory
+
+[Practice with sample data](https://sajj-rahimi.github.io/atraneh/glass/#/inventory) on GitHub Pages. This preview stores adjustments in the browser independently of the static checkout. It uses illustrative counts and never asks for a key.
+
+For the connected app, set a separate server-only `INVENTORY_TOKEN` before starting Fastify. Generate it with `openssl rand -hex 32`. Keep it out of Git and frontend environment variables. The staff API is disabled if the token is absent or shorter than 32 characters. Use the key at `/inventory` on localhost or HTTPS. This first version uses a shared staff key in memory. Reload or sign out to clear it.
+
+- Search by SKU, Persian name or volume. Each perfume has 2 ml and 30 ml stock. Kit and custom bottle counts represent remaining workshop capacity.
+- Choose ورود to add or خروج to deduct units, enter the reason and check the projected balance. Leave quantity empty to change only the low-stock threshold. Counts at or below the threshold trigger the warning. Zero means unavailable.
+- Refresh before editing if the list is stale. The server rejects conflicting edits. The last ten changes appear per item, including demo checkout deductions and order numbers. Existing quantities carry over when the tables are upgraded.
+- The connected product and support pages read availability from `/api/availability`. Exact counts and movement history require the staff key. The server still verifies stock at checkout.
+
 ## Design system
 
 [Open the interactive Persian catalog](https://sajj-rahimi.github.io/atraneh/glass/#/design-system). It shares the storefront’s CSS variables and bespoke fields. Edit the palette, radii, spacing and form typography in `src/system.css`. Glass material styles are in `src/spatial.css`. The catalog is accessible by direct link to keep customer navigation focused.

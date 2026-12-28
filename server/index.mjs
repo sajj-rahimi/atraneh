@@ -5,6 +5,7 @@ import pg from "pg";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { publicPaths, render } from "../build/ssr/render.js";
+import { inventoryRoutes } from "./inventory.mjs";
 import { initialize, orderRoutes } from "./orders.mjs";
 
 const { DATABASE_URL, COOKIE_SECRET, SITE_URL = "http://localhost:3000" } = process.env;
@@ -24,6 +25,7 @@ app.setErrorHandler((error, req, reply) => {
 });
 await app.register(cookie, { secret: COOKIE_SECRET });
 await app.register(async api => orderRoutes(api, db, protocol === "https:"), { prefix: "/api" });
+await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN), { prefix: "/api" });
 const root = resolve("build/store");
 const shell = readFileSync(resolve(root, "index.html"), "utf8");
 await app.register(serve, { root, serve: false });

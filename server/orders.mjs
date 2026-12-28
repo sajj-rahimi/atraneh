@@ -1,20 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { products } from "../src/products.js";
 
-const families = products.map(p => p.name);
-const catalog = new Map();
-for (const p of products) {
-  for (const size of [2, 30]) {
-    catalog.set(p.id + "-" + size, {
-      name: p.name, size: size === 2 ? "۲ میل" : "۳۰ میل", image: p.id,
-      price: size === 2 ? 150000 : p.price,
-    });
-  }
-}
+import { stockItems } from "../src/stock.js";
+import { initializeInventory, moveStock } from "./inventory.mjs";
 
-// These two stocks represent workshop capacity shared by all profile codes.
-catalog.set("kit", { price: 450000 });
-catalog.set("custom", { price: 1500000 });
+const families = products.map(p => p.name);
+const catalog = new Map(stockItems.map(item => [item.sku, item]));
 
 export async function initialize(db) {
   await db.query(`
@@ -39,8 +30,9 @@ export async function initialize(db) {
     );
     CREATE INDEX IF NOT EXISTS demo_guest_orders ON demo_orders (guest, code DESC);
   `);
+  await initializeInventory(db);
   for (const [sku, item] of catalog) {
-    await db.query("INSERT INTO demo_stock VALUES ($1,$2,25) ON CONFLICT DO NOTHING", [sku, item.price * 10]);
+    await db.query("INSERT INTO demo_stock(sku,price_irr,available) VALUES ($1,$2,25) ON CONFLICT DO NOTHING", [sku, item.price * 10]);
   }
 }
 
@@ -50,7 +42,7 @@ function reject(statusCode, message) {
 
 function variant(id) {
   const item = catalog.get(id);
-  if (item?.name) return { sku: id, ...item };
+  if (item && id !== "kit" && id !== "custom") return item;
   const kit = /^kit-([0-5][0-2][0-2])(?:-(AT-[1-6][1-3][1-3]-[ABC]))?$/.exec(id);
   if (kit) {
     const profile = [...kit[1]].map(Number);
@@ -122,14 +114,14 @@ async function commit(db, guest, id) {
     const { receipt, demand } = await calculate(client, items, pickup, true);
     if (receipt.items.some((item, index) => item.price !== items[index].price) ||
         receipt.total !== quote.details.total) reject(409, "price_changed");
-    for (const [sku, qty] of demand) {
-      await client.query("UPDATE demo_stock SET available=available-$1 WHERE sku=$2", [qty, sku]);
-    }
     receipt.reference = "DEMO-" + id.slice(0, 8).toUpperCase();
     const result = await client.query(
       "INSERT INTO demo_orders(guest, quote_id, total_irr, receipt) VALUES ($1,$2,$3,$4) RETURNING *",
       [guest, id, receipt.total * 10, receipt],
     );
+    for (const [sku, qty] of demand) {
+      await moveStock(client, sku, -qty, "سفارش آزمایشی", result.rows[0].code);
+    }
     await client.query("COMMIT");
     return receiptFor(result.rows[0]);
   } catch (error) {
