@@ -316,7 +316,24 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.equal((await cases())[0].answers.extra,"private-brief");
     assert.equal((await submit({[id]:answers})).json().code,code);
     assert.equal((await cases()).length,1);
-    const design = revision=>staff(perfumer,"/perfumer",{code,id,revision,stage:2,notes:"private-formula"});
+    assert.equal((await staff(shipper,"/formulas")).statusCode,403);
+    const add=payload=>staff(perfumer,"/formulas",payload);
+    const lot={kind:"ingredient",name:"private-lot",lot:"A",price:3000};
+    const first=(await add(lot)).json().library.ingredients[0];
+    assert.equal((await add(lot)).statusCode,409);
+    const second=(await add({...lot,lot:"B"})).json().library.ingredients[0];
+    const formula={kind:"formula",name:"private-formula",ml:30,version:1};
+    const lines=points=>[{ingredient:first.id,points},{ingredient:second.id,points:10000-points}];
+    assert.equal((await add({...formula,lines:lines(5000).slice(1)})).statusCode,400);
+    const formulas=[];
+    for(const version of [1,2,3]){
+      const result=(await add({...formula,version,lines:lines(version*2000)})).json().library;
+      formulas.push(result.formulas[0].id);
+      assert.equal(result.formulas.at(-1).lines[0].points,2000);
+    }
+    const design = (revision,ids=formulas)=>staff(perfumer,"/perfumer",{code,id,revision,stage:2,notes:"private-formula",formulas:ids});
+    assert.equal((await design(0,formulas.slice(1))).statusCode,409);
+    assert.equal((await design(0,Array(3).fill(formulas[0]))).statusCode,409);
     assert.equal((await design(0)).statusCode,200);
     const dispatch = await staff(shipper,"/fulfillment",{code,expected:0,stage:1});
     assert.equal(dispatch.statusCode,200);
@@ -327,7 +344,18 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.equal((await post(a,"/my-samples",feedback)).statusCode,409);
     assert.equal((await cases())[0].stage,3);
     assert.equal((await design(2)).statusCode,200);
-    assert.equal((await post(a,"/my-samples",{...feedback,revision:3,revise:false})).json().stage,4);
+    const final=(await post(a,"/my-samples",{...feedback,revision:3,revise:false})).json();
+    assert.equal(final.stage,4);
+    assert.match(final.finalCode,/^AT-211-B-[A-F0-9]{12}$/);
+    assert.notEqual(final.feedback[0].code,final.finalCode);
+    assert.doesNotMatch(JSON.stringify(final),/private-|formulas|runs/);
+    const bottle="custom-"+final.finalCode;
+    assert.equal((await quote(b,bottle)).statusCode,409);
+    assert.equal((await quote(a,"custom-"+final.feedback[0].code)).statusCode,409);
+    const reorder=(await quote(a,bottle)).json();
+    const order=(await post(a,"/demo-orders",{quoteId:reorder.id})).json();
+    assert.ok(order.code);
+    assert.equal((await cases())[0].reorders[0].code,order.code);
     assert.equal((await design(4)).statusCode,409);
     assert.equal((await cases())[0].feedback.length,2);
     assert.doesNotMatch((await read(a,"/my-samples")).body,/private-formula|private-brief/);

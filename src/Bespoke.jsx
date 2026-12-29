@@ -1,5 +1,6 @@
 import { useOffer } from "./availability";
-import { href, navigate } from "./navigation";
+import {sampleCode,batchPattern} from "./formulas";
+import { href, navigate,manualCheckout } from "./navigation";
 import { local } from "./store";
 import { art } from "./art";
 import React, { useState } from "react";
@@ -81,10 +82,9 @@ const valid = (p) =>
       Number.isInteger(x) && x >= 0 && x < (i === 0 ? families.length : 3),
   );
 const historyKey = "atraneh:history";
-const codeOf = ({ profile, sample }) =>
-  "AT-" + profile.map((i) => i + 1).join("") + "-" + variants[sample];
+const codeOf = ({profile,sample,batch}) => sampleCode(profile,variants[sample],batch);
 const isVersion = (v) =>
-  valid(v?.profile) && Number.isInteger(v.sample) && !!variants[v.sample];
+  valid(v?.profile) && Number.isInteger(v.sample) && !!variants[v.sample] && (v.batch===undefined || batchPattern.test(v.batch));
 function historyList() {
   const list = read(historyKey);
   return Array.isArray(list) ? list.filter(isVersion) : [];
@@ -100,8 +100,8 @@ function activate(version) {
   write(profileKey, version.profile);
   write(passportKey, version);
 }
-export function activateSample(profile, sample) {
-  if (valid(profile) && variants.includes(sample)) activate({profile,sample:variants.indexOf(sample)});
+export function activateSample(profile, sample,batch) {
+  if (valid(profile) && variants.includes(sample)) activate({profile,sample:variants.indexOf(sample),batch});
 }
 
 export function kit(profile) {
@@ -517,9 +517,10 @@ function Passport({ add }) {
         <div className="bp-price">
           شیشه ۳۰ میلی‌لیتری <strong>{offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}</strong>
         </div>
+        {manualCheckout && !saved.batch ? <a className="btn" href={href("/orders")}>انتخاب نمونه از سفارش‌ها</a> :
         <button className="btn" disabled={!offer.available} onClick={order}>
           سفارش این نسخه <ShoppingBag size={18} />
-        </button>
+        </button>}
         <a
           className="bp-link"
           href={href("/samples")}
@@ -569,7 +570,7 @@ export default function Bespoke({ page, add }) {
 
 export function currentPassport() {
   const saved = read(passportKey);
-  return isVersion(saved) ? {profile:saved.profile,sample:saved.sample} : null;
+  return isVersion(saved) ? {profile:saved.profile,sample:saved.sample,batch:saved.batch} : null;
 }
 
 export function passportTitle(saved) {

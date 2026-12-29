@@ -325,3 +325,18 @@ body:has(.workshop-drawer[open]) { overflow:hidden; }
   .workshop-content .stock-title img { width:36px; height:40px; }
   .workshop-content .inventory-report .stock-columns { grid-template-columns:1fr; }
 }
+
+.lab-toggle button[aria-pressed=true] { background:var(--emerald); color:white; }
+.lab { margin-block:18px; }
+.lab .stock-pane,.lab-line,.assignment,.studio-case { min-width:0; overflow-wrap:anywhere; }
+.lab label,.assignment label { display:grid; gap:4px; margin-block:14px; font-size:14px; }
+.lab summary,.studio-case summary { cursor:pointer; padding-block:12px; font-weight:600; }
+.lab details { border-bottom:1px solid #22514125; margin-bottom:18px; padding-bottom:12px; }
+.lab-line { display:grid; grid-template-columns:minmax(0,1fr) 5em 40px; align-items:center; gap:6px; margin-top:14px; }
+.lab-line :is(input,select) { min-width:0; margin:0; }
+.lab-line button { min-height:44px; }
+.lab-line small { grid-column:1/-1; }
+.lab .stock-row { overflow-wrap:anywhere; }
+#formula-editor { scroll-margin-top:110px; }
+.sample-label { border:1px dashed #888; padding:2mm; width:85mm; display:flex; align-items:center; break-inside:avoid; font:12px monospace; }
+.sample-label strong { font-size:16px; }

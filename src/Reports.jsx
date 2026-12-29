@@ -7,7 +7,7 @@ import ExcelDownload from "./ExcelDownload";
 const actions = {
   payments:"بررسی پرداخت", session:"ورود", logout:"خروج", inventory:"تغییر موجودی", materials:"تغییر مواد اولیه",
   batches:"ثبت تولید", pricing:"تغییر قیمت و فروش", catalog:"ثبت تغییرات کاتالوگ",
-  campaigns:"تغییر تخفیف", fulfillment:"تغییر وضعیت سفارش", perfumer:"ویرایش پرونده عطر", media:"بارگذاری تصویر",
+  campaigns:"تغییر تخفیف", fulfillment:"تغییر وضعیت سفارش", formulas:"ثبت در کتابخانه", perfumer:"ویرایش پرونده عطر", media:"بارگذاری تصویر",
 };
 const roles = {owner:"مدیر",perfumer:"عطرساز",fulfillment:"ارسال سفارش"};
 

@@ -38,7 +38,7 @@ export function staffAuth(app, db, token, accounts = [], now = Date.now) {
       if ((!user || route==="session") && !attempts(req.ip,reply)) return reply;
     }
     if (!user) return reply.code(401).send({message:"unauthorized"});
-    if (user.role!=="owner" && !["staff","session","logout",user.role].includes(route))
+    if (user.role!=="owner" && !(user.role==="perfumer" && route==="formulas") && !["staff","session","logout",user.role].includes(route))
       return reply.code(403).send({message:"forbidden"});
     req.staff = {name:user.name,role:user.role};
   }

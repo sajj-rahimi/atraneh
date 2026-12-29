@@ -92,6 +92,8 @@ function Editor({ item, save, busy, error, close, suppliers }) {
 
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
+  invalid_formula:"مقادیر یا شماره نسخه معتبر نیست. اطلاعات را تازه‌سازی کن.",
+  duplicate_formula:"این سری ماده یا نسخه قبلاً ثبت شده است.",
   stale_payment:"وضعیت پرداخت تغییر کرده است. فهرست را تازه‌سازی کن.",
   invalid_reference:"کد پیگیری با گزارش واریز تطابق ندارد.",
   duplicate_reference:"این کد قبلاً برای تراکنش دیگری ثبت شده است.",
@@ -174,7 +176,7 @@ export default function Inventory({ section }) {
       if (connected && !session) setSession(current);
       setData(previous => ({ ...previous, ...result }));
       if (change) setNotice({
-        perfumer:"پرونده عطر به‌روز شد.",
+        perfumer:change.libraryEntry?"در کتابخانه ثبت شد.":"پرونده عطر به‌روز شد.",
         campaigns: "تغییرات تخفیف ثبت شد.",
         catalog: "عطر در فروشگاه ثبت شد.",
         pricing: "تغییرات فروش ثبت شد.",
@@ -238,7 +240,7 @@ export default function Inventory({ section }) {
       {tab === "purchases" ? <Purchases materials={materials} purchases={data.purchases}/> : null}
       {["customers","sales"].includes(tab) && <Insights orders={data.orders} customers={tab==="customers"}
         openOrder={code=>{viewOrder(code);switchTab("fulfillment");}}/>}
-      {tab === "perfumer" && <Studio cases={data.cases} busy={busy} save={load}/>}
+      {tab === "perfumer" && <Studio library={data.library} cases={data.cases} busy={busy} save={load}/>}
       {tab === "campaigns" && <Campaigns campaigns={data.campaigns} busy={busy} save={load}/>}
       {tab === "catalog" && <CatalogEditor token={token} catalog={data.catalog} busy={busy} save={load}/>}
       {tab === "pricing" && <Pricing stockItems={stockItems} stock={data.stock} busy={busy} save={load}/>}

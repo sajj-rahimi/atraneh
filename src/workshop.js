@@ -1,3 +1,4 @@
+import { libraryEntry } from "./formulas";
 import { newCase, updateCase, validBriefs } from "./briefs";
 import { discountFor, validCampaign } from "./discounts";
 import { initialCatalog, validProduct } from "./catalog";
@@ -49,7 +50,12 @@ function apply(row, delta, reason, threshold = row.threshold, purchase) {
 }
 
 export function practice() {
-  return { cases:[], campaigns:[], catalog:initialCatalog, ...inventoryData(), orders: readOrders() };
+  const library={
+    ingredients:["ترنج","چوب"].map((name,i)=>({id:String(i),name,lot:"DEMO",price:8000+i*2000})),
+    formulas:[7000,6000,5000].map((points,i)=>({id:"demo"+i,name:"باغ تمرینی",version:i+1,ml:30,
+      lines:[{ingredient:"0",points},{ingredient:"1",points:10000-points}]}))
+  };
+  return { library,cases:[], campaigns:[], catalog:initialCatalog, ...inventoryData(), orders: readOrders() };
 }
 
 function persist(data) {
@@ -82,13 +88,35 @@ export function reserve(receipt, briefs={}) {
   }
   if (!validBriefs(briefs,receipt.items)) throw new Error("پاسخ‌ها معتبر نیستند.");
   for (const item of receipt.items.filter(i=>i.profile)) data.cases.unshift(newCase(receipt,item,briefs[item.id]));
+  for(const item of receipt.items) {
+    const row=data.cases.find(c=>c.finalCode && "custom-"+c.finalCode===item.id);
+    if(row) row.reorders=[...(row.reorders||[]),{code:receipt.code,qty:item.qty}];
+  }
   data.orders.unshift({ ...receipt, reserved: true });
   return persist(data);
+}
+
+function previewId(bytes) {
+  return Array.from(crypto.getRandomValues(new Uint8Array(bytes)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
 }
 
 function simulate(route, change) {
   const data = practice();
   if (!change) return data;
+  if(route==="perfumer" && change.libraryEntry) {
+    const input=change.libraryEntry;
+    const entry=libraryEntry(data.library,input,"عطرساز");
+    if(!entry) throw new Error("invalid_formula");
+    if(entry.lot && data.library.ingredients.some(i=>i.name===entry.name && i.lot===entry.lot)) throw new Error("duplicate_formula");
+    data.library[input.kind+"s"].unshift({...entry,id:previewId(16),created:Date.now()});
+    return persist(data);
+  }
+  if(route==="perfumer" && change.demoCase) {
+    const price=publicOffers(data.stock).kit.price;
+    return reserve({code:(data.orders[0]?.code||1000)+1,created:Date.now(),pickup:true,delivery:"تحویل حضوری",
+      reference:"DEMO-"+Date.now(),fee:0,count:1,total:price,
+      items:[{id:"kit-012",profile:[0,1,2],image:"kit",name:"پک تمرینی",size:"۳ × ۲ میل",price,qty:1}]});
+  }
   if (route === "fulfillment") {
     if (change.sample) {
       const item = variants(data.catalog).find(item => item.sku.includes("-") && data.stock.some(row => row.sku === item.sku && !row.paused && row.available > 0));
@@ -106,13 +134,14 @@ function simulate(route, change) {
         apply(data.stock.find(row => row.sku === sku), qty, "لغو سفارش " + number(next.code));
       }
     }
+    if(next.stage===-1) for(const c of data.cases) if(c.reorders) c.reorders=c.reorders.filter(o=>o.code!==next.code);
     data.orders[index] = next;
     if (next.stage===-1) data.cases = data.cases.filter(c=>c.code!==next.code);
     return persist(data);
   }
   if (route==="perfumer" || route==="my-samples") {
     const i = data.cases.findIndex(c=>c.code===change.code && c.id===change.id);
-    const next = updateCase(data.cases[i],change,route==="perfumer" ? {name:"عطرساز"} : null);
+    const next = updateCase(data.cases[i],change,route==="perfumer" ? {name:"عطرساز"} : null,data.library.formulas,previewId(6));
     if (!next) throw new Error("stale");
     data.cases[i] = next;
   } else if (route === "campaigns") {
@@ -190,14 +219,15 @@ export async function workshop(token, route, change) {
     if (!response.ok) throw new Error(result.message);
     return result;
   }
+  if(change?.libraryEntry) return request("formulas",change.libraryEntry);
   if (change?.payment && route==="fulfillment") await request("payments",change.payment);
   else if (change) {
     const result = await request(route, change);
     return route === "inventory" ? { stock: result } : result;
   }
   const staff = await request("staff");
-  if (staff.role==="perfumer") return {staff,stock:[],cases:await request("perfumer")};
+  if (staff.role==="perfumer") return {staff,stock:[],library:await request("formulas"),cases:await request("perfumer")};
   if (staff.role==="fulfillment") return {staff,stock:[],orders:await request("fulfillment")};
-  const [stock, supplies, purchases, orders, catalog, campaigns, cases, operations, activity, payments] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null),request("activity").catch(()=>null),manualCheckout?request("payments"):null]);
-  return { staff,operations,activity,payments,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
+  const [library, stock, supplies, purchases, orders, catalog, campaigns, cases, operations, activity, payments] = await Promise.all([request("formulas"),request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null),request("activity").catch(()=>null),manualCheckout?request("payments"):null]);
+  return { staff,library,operations,activity,payments,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
 }

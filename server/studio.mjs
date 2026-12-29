@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { library,libraryRoutes } from "./formulas.mjs";
 import { guestView, newCase, updateCase, validBriefs } from "../src/briefs.js";
 
 export async function saveCases(client,order,briefs) {
@@ -12,7 +14,12 @@ async function list(db,guest) {
   const {rows} = await db.query(`SELECT s.details FROM demo_studio s JOIN demo_orders o USING(code)
     WHERE COALESCE(o.receipt->>'payment','paid')='paid' AND COALESCE(o.receipt->>'stage','0') <> '-1' AND ($1::uuid IS NULL OR o.guest=$1)
     ORDER BY s.code DESC,s.item`,[guest||null]);
-  return rows.map(r=>guest ? guestView(r.details) : r.details);
+  if(guest) return rows.map(r=>guestView(r.details));
+  const {rows:reorders}=await db.query(`SELECT code, item->>'id' AS id, item->>'qty' AS qty FROM demo_orders,
+    jsonb_array_elements(receipt->'items') item WHERE item->>'id' LIKE 'custom-AT-%'
+    AND COALESCE(receipt->>'payment','paid')='paid' AND COALESCE(receipt->>'stage','0')<>'-1'
+    ORDER BY code DESC`);
+  return rows.map(({details})=>details.finalCode ? {...details,reorders:reorders.filter(order=>order.id==="custom-"+details.finalCode)} : details);
 }
 
 async function change(req,reply,db,staff) {
@@ -22,10 +29,11 @@ async function change(req,reply,db,staff) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-    const {rows:[row]} = await client.query(`SELECT s.details FROM demo_studio s JOIN demo_orders o USING(code)
+    const {rows:[row]} = await client.query(`SELECT s.details, o.receipt ? 'payment' AS manual FROM demo_studio s JOIN demo_orders o USING(code)
       WHERE s.code=$1 AND s.item=$2 AND COALESCE(o.receipt->>'payment','paid')='paid' AND COALESCE(o.receipt->>'stage','0') <> '-1'
       AND ($3::uuid IS NULL OR o.guest=$3) FOR UPDATE`,[input.code,input.id,staff?null:req.guest]);
-    const updated = updateCase(row?.details,input,staff);
+    const formulas=staff && input.formulas ? (await library(client)).formulas : [];
+    const updated = updateCase(row?.details,input,staff,formulas,randomBytes(6).toString("hex").toUpperCase(),row?.manual);
     if (!updated) {
       await client.query("ROLLBACK");
       return reply.code(409).send({message:"stale"});
@@ -40,6 +48,7 @@ async function change(req,reply,db,staff) {
 }
 
 export function perfumerRoutes(app,db,authorize) {
+  libraryRoutes(app,db,authorize);
   app.get("/perfumer",{onRequest:authorize},()=>list(db));
   app.post("/perfumer",{onRequest:authorize},(req,reply)=>change(req,reply,db,req.staff));
 }

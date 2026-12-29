@@ -61,6 +61,8 @@ test("manual payments reserve once, isolate customers and gate shipping, product
   assert.equal(await stock(),24);
   assert.equal((await staff("fulfillment")).json()[0].destination.phone,"09120000000");
   assert.equal((await staff("perfumer")).json().length,1);
+  assert.equal((await staff("perfumer",{code,id:"kit-012",revision:0,stage:2,notes:""})).statusCode,409);
+  assert.equal((await customer("quotes",{items:[{id:"custom-AT-123-B",qty:1}],pickup:true})).json().message,"unknown_sample");
   assert.equal((await customer("orders")).json()[0].destination,undefined);
   assert.equal((await staff("fulfillment",{code,expected:0,stage:-1})).statusCode,409);
   const refund={...approve,action:"refund",reference:"RETURN123"};

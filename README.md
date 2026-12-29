@@ -52,6 +52,14 @@ An owner can access every tab. Perfumer accounts can access only scent cases. Fu
 3. The original guest opens [سفارش‌های من](https://sajj-rahimi.github.io/atraneh/glass/#/orders), rates a sample and requests a change or selects a final version. Requested revisions return to the workbench. Mark the revised samples ready for another round. Final selection updates the local fragrance passport. The separate personal sample journal remains private.
 4. Cancelled orders leave the design queue. The server keeps existing records. Pre-feature orders do not have retroactive cases. Guest access relies on the same signed browser cookie.
 
+### Formula library and sample labels
+
+On GitHub Pages, open **کتابخانه فرمول‌ها** to try fictional lots and three saved versions. Use **ساخت پرونده تمرینی** in an empty queue to reserve a practice kit. Browser storage is public to anyone using that browser. Never enter real formulas there.
+
+On the connected store, only the owner and perfumer can access the library. Record the price per ml in toman for each lot. The editor accepts up to 32 distinct lots, percentages to two decimal places totaling 100%, and whole ml volumes. Loading a formula makes an editable copy. Saving creates another immutable version. Material estimates exclude labor, waste and packaging. They do not deduct inventory or check formulation safety.
+
+Save assignments as a draft, then mark the set ready to freeze A/B/C. Manual checkout requires three distinct versions. Print labels after preparation. Each QR contains the sample code alone. The workbench shows quantities for 2 ml and 30 ml and links paid repeat orders to the chosen version. Each revision creates a new set. Manual checkout verifies the final selection against the buyer’s paid kit at quote and order time. Older unlinked passports cannot identify a formula for manual bottle orders.
+
 ## Inventory
 
 Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Use the right sidebar to switch sections. On phones and smaller tablets, open **منوی مدیریت کارگاه** for the same links. Each section has a bookmarkable URL.

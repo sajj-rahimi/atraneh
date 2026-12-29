@@ -1,3 +1,4 @@
+import {sampleCode,validSet,batchPattern} from "./formulas.js";
 const choice = (id, label, options, optional = false) => ({ id, label, options, optional });
 const text = (id, label) => ({ id, label, optional: true });
 
@@ -68,19 +69,34 @@ export function newCase(order,item,answers={}) {
   return {code:order.code,id:item.id,name:item.name,created:order.created,answers,revision:0,stage:0,notes:"",feedback:[]};
 }
 
-export function guestView({code,id,revision,stage,feedback}) {
-  return {code,id,revision,stage,feedback};
+export function guestView({code,id,revision,stage,feedback,runs,finalCode,batch=runs?.at(-1)?.batch}) {
+  return {code,id,revision,stage,feedback,...(batch && {batch}),...(finalCode && {finalCode})};
 }
 
-export function updateCase(row,input,staff) {
+export function updateCase(row,input,staff,formulas=[],batch,requireSet=false) {
   if (!row || row.revision!==input.revision || row.cancelled) return null;
   const next = {...row,revision:row.revision+1};
   if (staff) {
     if (![1,2].includes(input.stage) || !validText(input.notes,1500) || row.stage===4) return null;
+    if (row.stage===2 && input.stage!==2) return null;
+    if(input.stage===1 && input.formulas) {
+      if(!Array.isArray(input.formulas) || input.formulas.length!==3 ||
+         !input.formulas.every(id=>id==="" || formulas.some(f=>f.id===id))) return null;
+      next.draft=input.formulas;
+    } else if (input.stage===2 && row.stage!==2) {
+      delete next.draft;
+      if(input.formulas || requireSet || row.runs?.length) {
+        if(!validSet(input.formulas,formulas) || !batchPattern.test(batch)) return null;
+        next.runs=[...(row.runs||[]),{batch,formulas:[...input.formulas],at:Date.now(),by:staff.name}];
+      }
+    } else if(input.formulas) return null;
     return {...next,notes:input.notes,stage:input.stage,by:staff.name};
   }
   const {sample,score,message,revise} = input;
   if (row.stage!==2 || !["A","B","C"].includes(sample) || !Number.isInteger(score) || score<1 || score>5 ||
       !validText(message,600) || typeof revise!=="boolean" || (revise && !message.trim())) return null;
-  return {...next,stage:revise?3:4,feedback:[...row.feedback,{sample,score,message,revise,at:Date.now()}]};
+  const run=row.runs?.at(-1);
+  const code=run && sampleCode([...row.id.slice(4,7)].map(Number),sample,run.batch);
+  if(code && !revise) next.finalCode=code;
+  return {...next,stage:revise?3:4,feedback:[...row.feedback,{sample,score,message,revise,at:Date.now(),...(code && {code})}]};
 }

@@ -1,3 +1,5 @@
+import {ownsSelection} from "./formulas.mjs";
+import {sampleCode,batchPattern,samples} from "../src/formulas.js";
 import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { minuteLimit } from "./limits.mjs";
@@ -127,10 +129,12 @@ export function memberRoutes(app,db,secure) {
       if (typeof value!=="string" || value.length!==36) return invalid();
       await db.query("DELETE FROM member_addresses WHERE member=$1 AND id::text=$2",[req.member,value]);
     } else if (action==="passport") {
-      const {profile,sample} = value || {};
+      const {profile,sample,batch} = value || {};
       if (value!==null && (!Array.isArray(profile) || profile.length!==3 ||
           ![...profile,sample].every((v,i)=>Number.isInteger(v) && v>=0 && v<(i===0?6:3)))) return invalid();
-      await db.query("UPDATE members SET passport=$1 WHERE id=$2",[value===null?null:{profile,sample},req.member]);
+      if(batch!==undefined && (typeof batch!=="string" || !batchPattern.test(batch) ||
+        !await ownsSelection(db,req.member,sampleCode(profile,samples[sample],batch)))) return invalid();
+      await db.query("UPDATE members SET passport=$1 WHERE id=$2",[value===null?null:{profile,sample,batch},req.member]);
     } else return invalid();
     return view(db,req.member);
   });

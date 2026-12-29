@@ -1,3 +1,4 @@
+import {initializeLibrary,ownsSelection} from "./formulas.mjs";
 import { initializePayments, recipient, customerPayments, logPayment } from "./payments.mjs";
 import { shippingFee } from "../src/shipping.js";
 import { minuteLimit } from "./limits.mjs";
@@ -58,6 +59,7 @@ export async function initialize(db,mode="demo") {
   await initializeInventory(db);
   await initializeMembers(db);
   await initializePayments(db);
+  await initializeLibrary(db);
   for (const [sku, item] of catalog) {
     await db.query("INSERT INTO demo_stock(sku,price_irr,available) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", [sku, item.price * 10,mode==="manual"?0:25]);
   }
@@ -70,20 +72,26 @@ function reject(statusCode, message) {
 function variant(id, catalog) {
   const item = catalog.get(id);
   if (item && id !== "kit" && id !== "custom") return item;
-  const kit = /^kit-([0-5][0-2][0-2])(?:-(AT-[1-6][1-3][1-3]-[ABC]))?$/.exec(id);
+  const kit = /^kit-([0-5][0-2][0-2])(?:-(AT-[1-6][1-3][1-3]-[ABC](?:-[A-F0-9]{12})?))?$/.exec(id);
   if (kit) {
     const profile = [...kit[1]].map(Number);
     const family = families[profile[0]];
     const name = kit[2] ? "پک بازطراحی " + family + " · " + kit[2] : "سه نمونه اختصاصی " + family;
     return { sku: "kit", profile, name, image: "kit", size: "۳ × ۲ میل" };
   }
-  const bottle = /^custom-AT-([1-6])[1-3][1-3]-([ABC])$/.exec(id);
+  const bottle = /^custom-AT-([1-6])[1-3][1-3]-([ABC])(?:-([A-F0-9]{12}))?$/.exec(id);
   if (!bottle) reject(400, "invalid_product");
   const family = products[Number(bottle[1]) - 1];
-  return { sku: "custom", name: family.name + " · نسخه " + bottle[2], image: family.id, size: "۳۰ میل" };
+  return { sku: "custom", name: family.name + " · نسخه " + bottle[2] + (bottle[3]?" · "+bottle[3]:""), image: family.id, size: "۳۰ میل" };
 }
 
-async function calculate(db, items, pickup, lock = false, postage=65000) {
+async function calculate(db, items, pickup, lock = false, postage=65000,guest,manual=false) {
+  for (const {id} of items) {
+    if(id.startsWith("kit-") && id.length>16 && !await ownsSelection(db,guest,id.slice(8)))
+      reject(409,"unknown_sample");
+    if(id.startsWith("custom-") && (manual || id.length>15) && !await ownsSelection(db,guest,id.slice(7)))
+      reject(409,"unknown_sample");
+  }
   const current = new Map(variants(await readCatalog(db)).map(item => [item.sku, item]));
   const demand = new Map();
   const lines = items.map(({ id, qty }) => {
@@ -147,7 +155,7 @@ async function commit(db, guest, id, briefs = {}, config, contact) {
     if (Boolean(config)!==Boolean(quote.details.manual)) reject(409,"expired");
     const destination = config ? recipient(contact,pickup) : null;
     const fee = config ? shippingFee(config.rates,destination.city) : undefined;
-    const { receipt, demand } = await calculate(client, items, pickup, true,fee);
+    const { receipt, demand } = await calculate(client, items, pickup, true,fee,guest,!!config);
     await applyCoupon(client,receipt,quote.details.coupon,true);
     if (receipt.items.some((item, index) => item.price !== items[index].price) ||
         receipt.total !== quote.details.total) reject(409, "price_changed");
@@ -211,7 +219,7 @@ export function orderRoutes(app, db, secure, config=null) {
     } },
   }, async req => {
     const fee = config ? shippingFee(config.rates,req.body.city) : undefined;
-    const { receipt } = await calculate(db, req.body.items, req.body.pickup,false,fee);
+    const { receipt } = await calculate(db, req.body.items, req.body.pickup,false,fee,req.guest,!!config);
     if(config) receipt.manual=true;
     await applyCoupon(db,receipt,req.body.coupon);
     const id = randomUUID();
