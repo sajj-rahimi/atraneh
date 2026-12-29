@@ -104,7 +104,7 @@ function Header({ page, cart }) {
         const link = e.target.closest("a");
         if (!link) return;
         expand(false);
-        if (connected && page === "inventory" && link.pathname === "/inventory/fulfillment" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (connected && page === "inventory" && link.pathname === "/inventory/dashboard" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
           e.preventDefault();
           navigate(link.pathname);
         }
@@ -126,7 +126,7 @@ function Header({ page, cart }) {
           <Nav items={links} page={page} />
         </nav>
         <div className="actions">
-          <a className="workshop-link" href={href("/inventory/fulfillment")} title="مدیریت کارگاه و سفارش‌ها" aria-label="مدیریت کارگاه">
+          <a className="workshop-link" href={href("/inventory/dashboard")} title="مدیریت کارگاه و سفارش‌ها" aria-label="مدیریت کارگاه">
             <Warehouse size={17}/><span>مدیریت کارگاه</span>
           </a>
           <a href={href("/cart")} aria-label="سبد خرید">
@@ -146,7 +146,7 @@ function Header({ page, cart }) {
           <Nav page={page}
             items={[
               ["account", "عطرانه من"],
-              ["inventory/fulfillment", "مدیریت کارگاه و سفارش‌ها"],
+              ["inventory/dashboard", "مدیریت کارگاه و سفارش‌ها"],
               ...links,
               ...extra,
               ["help", "راهنمای خرید"],
@@ -569,7 +569,7 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
             <strong>کشف عطرانه</strong>
             <Nav items={links} page={page} />
             <a href={href("/story")}>درباره ما</a>
-            <a href={href("/inventory/fulfillment")}>مدیریت کارگاه و سفارش‌ها</a>
+            <a href={href("/inventory/dashboard")}>مدیریت کارگاه و سفارش‌ها</a>
           </div>
           <div className="footer-col">
             <strong>

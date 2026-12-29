@@ -54,9 +54,9 @@ function FeedbackList({row}) {
   </div>);
 }
 
-export default function Studio({data,cases,busy,save,library}) {
-  const [lab,toggle]=useState(false);
-  const [key,select] = useState("");
+export default function Studio({data,cases,busy,save,library,initial}) {
+  const [lab,toggle]=useState(initial?.lab||false);
+  const [key,select] = useState(initial?.caseKey||"");
   const [filter,choose] = useState("");
   const list = cases.filter(row=>!filter || String(row.stage)===filter);
   const keyOf = row=>row.code+":"+row.id;

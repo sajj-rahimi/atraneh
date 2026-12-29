@@ -33,7 +33,7 @@ function catalogPages(catalog) {
 }
 export const pathsFor = catalog => [...catalogPages(catalog).keys()];
 export const publicPaths = pathsFor(initialCatalog);
-const privatePaths = new Set(["/inventory/finance", "/inventory/perfumer", "/inventory/customers", "/inventory/sales", "/inventory/materials", "/inventory/batches", "/inventory/purchases", "/inventory/campaigns", "/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
+const privatePaths = new Set(["/inventory/dashboard", "/inventory/finance", "/inventory/perfumer", "/inventory/customers", "/inventory/sales", "/inventory/materials", "/inventory/batches", "/inventory/purchases", "/inventory/campaigns", "/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
 
 export function render(path, origin, offers = publicOffers([]), catalog = initialCatalog) {
   const entry = catalogPages(catalog).get(path);

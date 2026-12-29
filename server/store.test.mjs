@@ -21,7 +21,8 @@ test("public pages have distinct Persian HTML, canonical paths and crawlable lin
     titles.add(head.match(/<title>(.*?)<\/title>/)[1]);
   }
   assert.equal(titles.size, publicPaths.length);
-  assert.match(render("/", origin).body, /href="\/inventory\/fulfillment"/);
+  assert.match(render("/", origin).body, /href="\/inventory\/dashboard"/);
+  assert.match(render("/inventory/dashboard", origin).head, /noindex/);
   assert.match(render("/inventory/campaigns", origin).head, /noindex/);
   assert.match(render("/product/tea", origin).head, /"@type":"Product"/);
   assert.match(render("/forum/greenley", origin).head, /"@type":"Article"/);

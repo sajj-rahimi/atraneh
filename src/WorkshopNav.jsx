@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Boxes, ChartColumn, ChevronLeft, ClipboardList, Factory, FlaskConical,
   PackageCheck, PackageOpen, PanelRight, ReceiptText, Sprout, Tags,
-  Wallet, TicketPercent, Users, Warehouse, X,
+  LayoutDashboard, Wallet, TicketPercent, Users, Warehouse, X,
 } from "lucide-react";
 import { href } from "./navigation";
 import { number } from "./workshop";
 
 const groups = [
   ["فروش و مشتریان", [
+    ["dashboard", "نمای کلی", LayoutDashboard],
     ["fulfillment", "سفارش‌ها", PackageCheck],
     ["customers", "مشتریان", Users],
     ["perfumer", "میز عطرساز", FlaskConical],

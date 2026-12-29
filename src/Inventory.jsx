@@ -1,3 +1,4 @@
+import Dashboard from "./Dashboard";
 import Finance from "./Finance";
 import {Ledger} from "./Payments";
 import WorkshopNav, { tabs } from "./WorkshopNav";
@@ -119,6 +120,7 @@ export default function Inventory({ section }) {
   const stockItems = variants(data?.catalog);
   const materials = suppliesFor(data?.catalog);
   const supplies = tab === "materials";
+  const target=useRef(null);
   const [orderCode, viewOrder] = useState(null);
   const [key, setKey] = useState("");
   const [session, setSession] = useState(null);
@@ -148,10 +150,16 @@ export default function Inventory({ section }) {
   React.useEffect(() => {
     setFilter("all");
     search("");
-    select(tab === "materials" ? materials[0].sku : stockItems[0].sku);
+    select(target.current?.sku || (tab === "materials" ? materials[0].sku : stockItems[0].sku));
+    const focus=target.current;
+    target.current=null;
+    if(focus && matchMedia("(max-width: 860px)").matches) {
+      const selector=focus.sku?".stock-side":focus.code?".dispatch-detail":focus.caseKey?".studio-case":null;
+      if(selector) requestAnimationFrame(()=>document.querySelector(".workshop-content "+selector)?.scrollIntoView({block:"start"}));
+    }
     setNotice("");
     if (data) setError("");
-    if (connected && session && tab==="finance") load();
+    if (connected && session && ["dashboard","finance"].includes(tab)) load();
   }, [tab]);
 
   async function logout() {
@@ -239,14 +247,19 @@ export default function Inventory({ section }) {
       <button disabled={busy} onClick={() => load()} aria-label="تازه‌سازی"><RefreshCw size={18}/> تازه‌سازی</button>
       {connected && <button disabled={busy} onClick={logout}><LogOut size={17}/> خروج</button>}
     </div>
-    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "finance", "perfumer"].includes(tab) ? <>
+    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "dashboard", "finance", "perfumer"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
+      {tab === "dashboard" && (!connected || data.finance) && <Dashboard data={data} busy={busy} open={(key,options)=>{
+        target.current=options;
+        viewOrder(options?.code??null);
+        switchTab(key);
+      }}/>}
       {tab === "finance" && (!connected || data.finance) && <Finance data={data} busy={busy} save={load}/>}
       {tab === "purchases" ? <Purchases materials={materials} purchases={data.purchases}/> : null}
       {["customers","sales"].includes(tab) && <Insights orders={data.orders} customers={tab==="customers"}
         openOrder={code=>{viewOrder(code);switchTab("fulfillment");}}/>}
-      {tab === "perfumer" && <Studio data={data} library={data.library} cases={data.cases} busy={busy} save={load}/>}
+      {tab === "perfumer" && <Studio initial={target.current} data={data} library={data.library} cases={data.cases} busy={busy} save={load}/>}
       {tab === "campaigns" && <Campaigns campaigns={data.campaigns} busy={busy} save={load}/>}
       {tab === "catalog" && <CatalogEditor token={token} catalog={data.catalog} busy={busy} save={load}/>}
       {tab === "pricing" && <Pricing stockItems={stockItems} stock={data.stock} busy={busy} save={load}/>}

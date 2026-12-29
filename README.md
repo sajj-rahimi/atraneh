@@ -89,7 +89,9 @@ This is an operational estimate. It does not implement inventory valuation layer
 
 ## Inventory
 
-Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Use the right sidebar to switch sections. On phones and smaller tablets, open **منوی مدیریت کارگاه** for the same links. Each section has a bookmarkable URL.
+Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop overview](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/dashboard) opens for the owner. A restricted login opens the assigned workspace directly. The existing [order queue](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) remains available. Use the right sidebar to switch sections. On phones and smaller tablets, open **منوی مدیریت کارگاه** for the same links. Each section has a bookmarkable URL.
+
+The overview uses the current Persian month in Tehran. Net receipts include delivery fees and deduct refunds. The seven daily bars show incoming order payments before refunds. Select a bar to see its amount. A missing cost links to Finance. Open orders prioritize preparation before dispatched items, and redesigns come first on the perfumer list. Select a row to open the corresponding order, case or stock editor. Formula shortages open purchasing. The Pages-only example is read-only and does not create transactions.
 
 [Practice with sample data](https://sajj-rahimi.github.io/atraneh/glass/#/inventory) on GitHub Pages. This preview stores adjustments in the browser and shares stock with checkout in that browser. It uses illustrative counts and never asks for a key.
 

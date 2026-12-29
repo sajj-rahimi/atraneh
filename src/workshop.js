@@ -246,6 +246,6 @@ export async function workshop(token, route, change) {
   if (staff.role==="perfumer") return {staff,stock:[],...await request("formulas?view=production"),cases:await request("perfumer")};
   if (staff.role==="fulfillment") return {staff,stock:[],orders:await request("fulfillment")};
   const [atelier, stock, supplies, purchases, orders, catalog, campaigns, cases, operations, activity, payments] = await Promise.all([request("formulas?view=production"),request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null),request("activity").catch(()=>null),manualCheckout?request("payments"):null]);
-  const finance=route==="finance"?await request("finance"):{};
+  const finance=["finance","dashboard"].includes(route)?await request("finance"):{};
   return { staff,...finance,...atelier,operations,activity,payments,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
 }
