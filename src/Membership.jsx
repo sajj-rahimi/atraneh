@@ -2,7 +2,7 @@ import {Privacy,Recovery} from "./Privacy";
 import {Confirm} from "./UI";
 import React, { useEffect, useState } from "react";
 import { Fingerprint, MapPin, UserRound } from "lucide-react";
-import { connected, href } from "./navigation";
+import { connected, href, manualCheckout } from "./navigation";
 import { ordersApi } from "./orders";
 import { accountInfo, saveAccount } from "./membership";
 import { fields, normalizeAddress } from "./address";
@@ -50,7 +50,7 @@ export default function Membership() {
     e.preventDefault();
     const address = normalizeAddress(Object.fromEntries(new FormData(e.currentTarget)));
     if (!address) return setError("نام، شماره همراه، شهر، کد پستی و نشانی را بررسی کن.");
-    save("address",address,"نشانی ذخیره شد.");
+    save(editing.id?"edit":"address",editing.id?{...address,id:editing.id}:address,"نشانی ذخیره شد.");
   }
   function passwordChange(e) {
     e.preventDefault();
@@ -89,14 +89,15 @@ export default function Membership() {
         <h2><MapPin size={20}/>نشانی‌های من</h2>
         <button disabled={busy} onClick={()=>{setEditing(!editing);setError("");setNotice("");}}>{editing?"انصراف":"افزودن نشانی"}</button>
       </div>
-      <p>{connected?"نشانی‌های ذخیره‌شده در حساب برای پر کردن فرم تحویل در دسترس‌اند.":"نسخه نمایشی · نشانی‌ها فقط در همین مرورگر می‌مانند."} از اطلاعات ساختگی استفاده کن.</p>
+      <p>{connected?"نشانی‌های ذخیره‌شده در حساب برای پر کردن فرم تحویل در دسترس‌اند.":"نسخه نمایشی · نشانی‌ها فقط در همین مرورگر می‌مانند."}{!manualCheckout&&" از اطلاعات ساختگی استفاده کن."}</p>
       {user.addresses.map(a=><div className="member-row member-address" key={a.id}>
         <span>{a.recipient} · {a.city}، {a.address}<small><bdi>{a.phone}</bdi> · کد پستی {a.postcode}</small></span>
+        <button disabled={busy} onClick={()=>{setEditing(a);setError("");setNotice("");}}>ویرایش نشانی</button>
         <Confirm busy={busy} label="حذف نشانی" onConfirm={()=>save("remove",a.id,"نشانی حذف شد.")}>نشانی {a.city} از دفتر نشانی‌ها حذف شود؟</Confirm>
       </div>)}
-      {editing && <form onSubmit={addAddress}>
+      {editing && <form key={editing.id||"new"} onSubmit={addAddress}>
         <div className="member-fields">{fields.map(f=><label key={f.name}>{f.label}
-          <input required name={f.name} maxLength={f.name==="address"?220:70} inputMode={f.numeric?"numeric":"text"} placeholder={f.example}/>
+          <input required name={f.name} defaultValue={editing[f.name]||""} maxLength={f.name==="address"?220:70} inputMode={f.numeric?"numeric":"text"} placeholder={f.example}/>
         </label>)}</div>
         <button disabled={busy} className="btn">ذخیره نشانی</button>
       </form>}

@@ -59,6 +59,14 @@ try {
   await post.getByText("انتشار",{exact:true}).click();
   await page.getByText("برداشت منتشر شد.").waitFor();
   assert((await (await fetch(thread)).text()).includes(body));
+  await page.click(".workshop-trigger");
+  await page.click('.workshop-drawer a[href="/inventory/settings"]');
+  const marker="کارگاه "+randomUUID();
+  await page.locator(".shop-editor textarea").first().fill(marker);
+  await page.click(".shop-editor .confirm-trigger");
+  await page.click(".shop-editor .confirm-box .btn");
+  await page.getByText("اطلاعات و تعرفه‌ها ذخیره شد.").waitFor();
+  assert((await (await fetch(site+"/policies")).text()).includes(marker));
   await page.goto(site+"/account");
   await page.getByText("تغییر رمز و خروج از دستگاه‌های دیگر",{exact:true}).click();
   await page.fill("[name=current]",password);

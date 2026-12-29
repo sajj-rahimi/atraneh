@@ -26,7 +26,7 @@ test("manual payments reserve once, isolate customers and gate shipping, product
   const owner=randomUUID(),shipper=randomUUID();
   await app.register(cookie,{secret:randomUUID()});
   await app.register(async api=>orderRoutes(api,db,false,config),{prefix:"/api"});
-  await app.register(async api=>inventoryRoutes(api,db,owner,[{name:"Shipping",token:shipper,role:"fulfillment"}]),{prefix:"/api"});
+  await app.register(async api=>inventoryRoutes(api,db,owner,[{name:"Shipping",token:shipper,role:"fulfillment"}],undefined,config),{prefix:"/api"});
   const guest=async()=> (await app.inject("/api/orders")).headers["set-cookie"].split(";")[0];
   const a=await guest(),b=await guest();
   const customer=(url,payload,cookie=a)=>app.inject({url:"/api/"+url,method:payload?"POST":"GET",headers:{cookie,"x-atraneh":"store"},payload});
@@ -116,4 +116,17 @@ test("manual payments reserve once, isolate customers and gate shipping, product
   const history=await staff("activity?all=1&action=service");
   assert.ok(history.json().some(r=>r.status===409&&r.target===String(ticket.id)));
   assert.ok(!history.body.includes("REFUND88"));
+  const prior=await quote();
+  assert.equal(prior.total,475000);
+  const info=(await customer("shop-info")).json();
+  assert.equal(info.rates["شیراز"],25000);
+  const update={...info,rates:{"*":62000,"شیراز":33000}};
+  assert.equal((await staff("shop-info",update,shipper)).statusCode,403);
+  assert.equal((await staff("shop-info",{...update,rates:{"*":-1}})).statusCode,400);
+  assert.equal((await staff("shop-info",update)).statusCode,200);
+  assert.equal((await staff("shop-info",update)).statusCode,409);
+  assert.equal((await quote()).total,483000);
+  const stale=await app.inject({url:"/api/orders",method:"POST",remoteAddress:"127.0.0.3",headers:{cookie:a,"x-atraneh":"store"},payload:{quoteId:prior.id,contact}});
+  assert.equal(stale.statusCode,409);
+  assert.match(stale.body,/price_changed/);
 });

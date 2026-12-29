@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Boxes, ChartColumn, ChevronLeft, ClipboardList, Factory, FlaskConical,
+  Settings, Boxes, ChartColumn, ChevronLeft, ClipboardList, Factory, FlaskConical,
   PackageCheck, PackageOpen, PanelRight, ReceiptText, Sprout, Tags,
   MessageCircle, LayoutDashboard, Wallet, TicketPercent, Users, Warehouse, X,
 } from "lucide-react";
@@ -18,6 +18,7 @@ const groups = [
     ["finance", "مدیریت مالی", Wallet],
   ]],
   ["فروشگاه", [
+    ["settings","تنظیمات فروشگاه",Settings],
     ["catalog", "کاتالوگ عطر", Sprout],
     ["moderation", "مدیریت انجمن", MessageCircle],
     ["pricing", "قیمت‌گذاری", Tags],

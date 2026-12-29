@@ -33,3 +33,21 @@ The event ledger keeps amounts, states, references, staff names and timestamps. 
 ## Verification
 
 Run `npm run build:store` and `TEST_DATABASE_URL=... node --test server/*.test.mjs tests/*.test.mjs` with a disposable PostgreSQL database. Manual payment tests use a fresh schema. Test each build and exercise the owner workflow with fictional transfers before deployment. For the demo omit both mode variables and use the demo database.
+
+## Workshop settings
+
+Open مدیریت کارگاه → فروشگاه → تنظیمات فروشگاه (`/inventory/settings`) as the owner. Enter approved contact details, hours, pickup arrangements, lead times, return terms and privacy notes. These fields are public on `/policies` and in the page data. Never enter payment credentials or private addresses. Empty fields display guidance.
+
+Enter a base postal fee and up to 50 city overrides in toman. The estimator matches a full city name after normalizing spaces and Arabic forms of ی and ک. Pickup remains free. In manual mode, `SHIPPING_TOMAN` supplies startup defaults until the first settings save. Saved rates then take precedence. A changed total invalidates an outstanding quote. Existing orders keep their original price. Refresh before retrying a conflicting edit.
+
+The offline preview stores settings in the same browser. Connected demo checkout uses the base postal fee to keep the delivery form local. Manual checkout uses the destination rate.
+
+## Local manual checkout check
+
+With a disposable PostgreSQL test database in `TEST_DATABASE_URL` and Chromium installed, run the commands below. The test creates a temporary schema, enters a fictional reference, verifies the receipt and drops the schema. It does not connect to a bank.
+
+```sh
+VITE_CHECKOUT_MODE=manual npm run build:store
+node tests/manual-checkout.mjs
+npm run build:store
+```

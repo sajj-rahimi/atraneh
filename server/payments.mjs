@@ -1,3 +1,4 @@
+import {readInfo} from "./shopInfo.mjs";
 import { quantities } from "../src/fulfillment.js";
 import { normalizeAddress, fields, latinDigits } from "../src/address.js";
 import { minuteLimit } from "./limits.mjs";
@@ -99,7 +100,7 @@ const codeSchema = {type:"integer",minimum:1,maximum:2147483647};
 const refSchema = {type:"string",pattern:"^[A-Za-z0-9-]{5,40}$"};
 export function customerPayments(app,db,config,moveStock) {
   const check = minuteLimit(10);
-  app.get("/shipping",async ()=>config.rates);
+  app.get("/shipping",async ()=>(await readInfo(db,config)).rates);
   app.post("/payment-report",{schema:{body:{type:"object",additionalProperties:false,
     required:["code","action"],properties:{code:codeSchema,action:{enum:["report","cancel"]},reference:refSchema}}}},
   async (req,reply)=>{

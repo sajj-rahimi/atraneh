@@ -1,3 +1,4 @@
+import {ShopContext} from "./ShopInfo";
 import {draft} from "./Service";
 import {eligible} from "./service";
 import {kitDetails} from "./briefs";
@@ -66,6 +67,25 @@ function imageKey({ imageId, image, id }) {
   );
 }
 
+function OrderPath({order}) {
+  if(order.stage===-1||order.payment&&order.payment!=="paid") return null;
+  const labels=["ثبت سفارش","آماده‌سازی",order.pickup?"آماده دریافت":"ارسال","تحویل"];
+  return <ol className="order-path" aria-label="مراحل سفارش">{labels.map((label,i)=>{
+    const at=i?order.events?.find(e=>e.stage===i)?.at:order.created;
+    return <li key={i} className={i<=(order.stage??0)?"done":""} aria-current={i===(order.stage??0)?"step":undefined}>
+      {label}{at&&<time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleDateString("fa-IR",{day:"numeric",month:"short"})}</time>}
+    </li>;
+  })}</ol>;
+}
+
+function SummaryLines({items}) {
+  return <section className="order-review" aria-label="اقلام سفارش">
+    {items.map(item=><div key={item.id}><span>{item.name} · {item.size} × {number(item.qty)}
+      {kitDetails(item.id)&&<small className="kit-detail">{kitDetails(item.id)}</small>}</span>
+      <b>{money(item.price*item.qty)}</b></div>)}
+  </section>;
+}
+
 function Fulfillment({ order }) {
   return <div className="fulfillment">
     <span role="status">{stageLabel(order)}</span>
@@ -104,7 +124,7 @@ function Orders({ setCart, orders, cases }) {
         const existing = merged.get(item.id);
         merged.set(
           item.id,
-          existing ? { ...existing, qty: existing.qty + item.qty } : item,
+          existing ? { ...existing, qty: Math.min(99,existing.qty + item.qty) } : item,
         );
       }
       return Array.from(merged.values());
@@ -311,6 +331,8 @@ function Confirmation({ id, orders }) {
         {receipt.payment && receipt.payment!=="paid" ? <CreditCard size={38}/> : <Check size={46} strokeWidth={1.2} />}
         <h1>{receipt.payment ? paymentLabels[receipt.payment] : receipt.stage === -1 ? "سفارش لغو شد" : "سفارش آزمایشی ثبت شد"}</h1>
         <Fulfillment order={receipt}/>
+        <OrderPath order={receipt}/>
+        <SummaryLines items={receipt.items}/>
         {receipt.payment ? <Transfer order={receipt}/> : <p>{connected ? "رسید آزمایشی روی سرور ذخیره شد." : "این رسید فقط در همین مرورگر ذخیره شد."} مبلغی از حساب شما کم نشده است.</p>}
         {receipt.payment==="paid" && <PrintOrder order={receipt}/>}
         <dl>
@@ -327,6 +349,10 @@ function Confirmation({ id, orders }) {
           <div>
             <dt>روش تحویل</dt>
             <dd>{receipt.delivery}</dd>
+          </div>
+          <div>
+            <dt>هزینه تحویل</dt>
+            <dd>{money(receipt.fee??0)}</dd>
           </div>
           <div>
             <dt>مبلغ سفارش</dt>
@@ -355,11 +381,16 @@ function Confirmation({ id, orders }) {
   );
 }
 
-function Payment({ delivery, count, total, onPay, busy, error, quote }) {
+function Payment({ delivery, count, total, onPay, busy, error, quote,values }) {
   if (manualCheckout) return <section className="wrap cart-page">
     <Steps step={2}/>
     <div className="cart-end payment">
       <h1>بازبینی سفارش</h1>
+      <SummaryLines items={quote.items}/>
+      <div className="order-review">{values.recipient} · <bdi>{values.phone}</bdi>
+        {!quote.pickup&&<p>{values.city}، {values.address} · {values.postcode}</p>}
+      </div>
+      {quote.total!==total&&<p role="status">قیمت یا هزینه ارسال تغییر کرده است. مبلغ نهایی را دوباره بررسی کن.</p>}
       <p>{number(count)} کالا · {delivery.label} · هزینه تحویل {money(quote.fee)}</p>
       {quote.discount>0 && <p>تخفیف {money(quote.discount)}</p>}
       <strong>مبلغ نهایی {money(quote.total)}</strong>
@@ -418,11 +449,12 @@ export default function Cart({ page, id, cart, setCart }) {
   const [applied, apply] = useState(null);
   const [method, setMethod] = useState(0);
   const checkout = page === "checkout";
-  const [rates,setRates] = useState(null);
+  const info=React.useContext(ShopContext);
+  const [rates,setRates] = useState(manualCheckout?null:info.rates);
   React.useEffect(()=>{
     if(manualCheckout && checkout) ordersApi("shipping").then(setRates).catch(e=>setError(e.message));
   },[checkout]);
-  const methods = rates ? [{...baseMethods[0],fee:shippingFee(rates,values.city)},baseMethods[1]] : baseMethods;
+  const methods = rates ? [{...baseMethods[0],fee:shippingFee(rates,connected&&!manualCheckout?"":values.city),detail:info.preparation||(manualCheckout?"زمان ارسال را با کارگاه هماهنگ کن.":baseMethods[0].detail)},{...baseMethods[1],detail:info.pickup||baseMethods[1].detail}] : baseMethods;
 
   React.useEffect(() => {
     if (checkout && id === "payment" && !validated) {
@@ -465,13 +497,14 @@ export default function Cart({ page, id, cart, setCart }) {
     if (coupon && !validCode.test(coupon)) throw new Error(invalid);
     if (connected) {
       const items = cart.map(({id,qty}) => ({id,qty}));
-      return ordersApi("quotes", {items,pickup:method===1,coupon,...(manualCheckout && {city:values.city})});
+      return ordersApi("quotes", {items,pickup:method===1,coupon,city:manualCheckout?values.city:undefined});
     }
     const amount = coupon ? discountFor(practice().campaigns.find(c=>c.code===coupon),subtotal) : 0;
     if (coupon && !amount) throw new Error(invalid);
     return {coupon,discount:amount,total:subtotal+delivery.fee-amount};
   }
   const adjust = (id, qty) => {
+    if(qty>99) qty=99;
     if (!qty) session.setItem("brief:"+id,"");
     setCart((prev) =>
       prev
@@ -529,7 +562,7 @@ export default function Cart({ page, id, cart, setCart }) {
   }
 
   if (checkout && id === "payment" && validated) {
-    return <Payment {...{ delivery, count, total, busy, error, quote }} onPay={confirmOrder} />;
+    return <Payment {...{ delivery, count, total, busy, error, quote,values }} onPay={confirmOrder} />;
   }
 
   async function reviewPayment() {
@@ -581,6 +614,7 @@ export default function Cart({ page, id, cart, setCart }) {
                   </label>
                 ))}
               </fieldset>
+              <a className="cart-text" target="_blank" rel="noopener" href={href("/policies")}>هزینه ارسال و شرایط مرجوعی</a>
               <DeliveryFields pickup={method === 1} onConfirm={reviewPayment}
                 values={values} setValues={(next) => {
                   setValidated(false);
@@ -595,10 +629,11 @@ export default function Cart({ page, id, cart, setCart }) {
                   <h2>{item.name}</h2>
                   <small>{item.size}</small>
                   {kitDetails(item.id) && <small className="kit-detail">{kitDetails(item.id)}</small>}
+                  {item.qty>=99&&<small>سقف خرید این کالا ۹۹ عدد است. <a className="cart-text" href={href("/requests")}>درخواست خرید عمده</a></small>}
                   <div className="cart-qty">
                     <button
                       type="button"
-                      onClick={() => adjust(item.id, item.qty + 1)}
+                      disabled={item.qty>=99} onClick={() => adjust(item.id, item.qty + 1)}
                       aria-label={"افزایش تعداد " + item.name + " " + kitDetails(item.id)}
                     >
                       <Plus size={15} />

@@ -1,3 +1,4 @@
+import {initializeInfo,readInfo} from "./shopInfo.mjs";
 import {initializeService,customerService} from "./service.mjs";
 import {initializeForum,discussionRoutes} from "./forum.mjs";
 import {initializeLibrary,ownsSelection} from "./formulas.mjs";
@@ -65,6 +66,7 @@ export async function initialize(db,mode="demo") {
   await initializeForum(db);
   await initializePayments(db);
   await initializeService(db);
+  await initializeInfo(db);
   await initializeLibrary(db);
   for (const [sku, item] of catalog) {
     await db.query("INSERT INTO demo_stock(sku,price_irr,available) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", [sku, item.price * 10,mode==="manual"?0:25]);
@@ -161,7 +163,7 @@ async function commit(db, guest, id, briefs = {}, config, contact, member) {
     const { items, pickup } = quote.details;
     if (Boolean(config)!==Boolean(quote.details.manual)) reject(409,"expired");
     const destination = config ? recipient(contact,pickup) : null;
-    const fee = config ? shippingFee(config.rates,destination.city) : undefined;
+    const fee = shippingFee((await readInfo(client,config,true)).rates,config?destination.city:undefined);
     const { receipt, demand } = await calculate(client, items, pickup, true,fee,guest,!!config);
     await applyCoupon(client,receipt,quote.details.coupon,true);
     if (receipt.items.some((item, index) => item.price !== items[index].price) ||
@@ -227,9 +229,10 @@ export function orderRoutes(app, db, secure, config=null) {
       properties: { city:{type:"string",maxLength:70}, coupon: { type:"string", pattern:"^[A-Z0-9][A-Z0-9_-]{2,23}$" }, items: { type: "array", minItems: 1, maxItems: 50, items: line }, pickup: { type: "boolean" } },
     } },
   }, async req => {
-    const fee = config ? shippingFee(config.rates,req.body.city) : undefined;
+    const fee = shippingFee((await readInfo(db,config)).rates,config?req.body.city:undefined);
     const { receipt } = await calculate(db, req.body.items, req.body.pickup,false,fee,req.guest,!!config);
     if(config) receipt.manual=true;
+
     await applyCoupon(db,receipt,req.body.coupon);
     const id = randomUUID();
     await db.query("INSERT INTO demo_quotes(id,guest,details) VALUES ($1,$2,$3)", [id, req.guest, receipt]);

@@ -1,3 +1,4 @@
+import {readInfo} from "./shopInfo.mjs";
 import compress from "@fastify/compress";
 import {published} from "./forum.mjs";
 import {secureRequests,siteOrigin} from "./security.mjs";
@@ -41,7 +42,7 @@ secureRequests(app,site);
 apiLimits(app);
 await app.register(cookie, { secret: COOKIE_SECRET });
 await app.register(async api => orderRoutes(api, db, protocol === "https:",config), { prefix: "/api" });
-await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN, staff, statusSnapshot), { prefix: "/api" });
+await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN, staff, statusSnapshot,config), { prefix: "/api" });
 const root = resolve("build/store");
 const shell = readFileSync(resolve(root, "index.html"), "utf8");
 await app.register(serve, { root, serve: false });
@@ -60,8 +61,8 @@ app.get("/*", {compress:{encodings:["br","gzip"],threshold:1024}}, async (req, r
   if (path.length > 1 && path.endsWith("/") && /^\/[a-z0-9/-]+\/$/.test(path) && !path.includes("//")) {
     return reply.redirect(path.slice(0, -1), 301);
   }
-  const [catalog,posts]=await Promise.all([readCatalog(db),path.startsWith("/forum/")?published(db,path.slice(7)):[]]);
-  const { status, head, body } = render(path, origin, pathsFor(catalog).includes(path) ? await currentOffers(db) : undefined, catalog, posts);
+  const [catalog,info,posts]=await Promise.all([readCatalog(db),readInfo(db,config),path.startsWith("/forum/")?published(db,path.slice(7)):[]]);
+  const { status, head, body } = render(path, origin, pathsFor(catalog).includes(path) ? await currentOffers(db) : undefined, catalog, posts, info, new URLSearchParams(req.url.split("?")[1]).get("size"));
   const html = shell.replace(/<title>.*?<\/title>/, () => head)
     .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>');
   return reply.code(status).type("text/html").send(html);

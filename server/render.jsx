@@ -1,3 +1,4 @@
+import {standardInfo} from "../src/shopInfo.js";
 import { photoId, mediaUrl } from "../src/media.js";
 import { initialCatalog } from "../src/catalog.js";
 import { publicOffers } from "../src/pricing.js";
@@ -18,6 +19,7 @@ page("/quiz", "ساخت عطر اختصاصی", "درباره رایحه‌ها�
 page("/story", "داستان عطرانه", "با کارگاه ساخت عطر و مسیر رسیدن از سه نمونه به رایحه شخصی آشنا شو.", "/images/atelier.webp");
 page("/guide", "راهنمای انتخاب رایحه", "نت آغازین، میانی و پایانی را بشناس و تغییر رایحه را روی پوست دنبال کن.");
 page("/help", "راهنمای خرید عطر", "پاسخ پرسش‌های رایج درباره نمونه‌ها، شیشه عطر، ارسال و حریم خصوصی.");
+page("/policies","ارسال، مرجوعی و تماس با کارگاه","تعرفه پست، دریافت حضوری و شرایط خرید عطرانه.");
 page("/support", "پشتیبانی عطرانه", "راهنمای انتخاب عطر، سفارش‌های اختصاصی، خرید عمده و پیگیری سفارش.");
 page("/forum", "انجمن نقد و بررسی عطر", "برداشت‌ها و نقدهای رایحه را بخوان و از تجربه‌ات درباره عطرها بنویس.", featured.image);
 page("/forum/greenley", "نقد مارلی گرینلی | Parfums de Marly Greenley", featured.description, featured.image, "Article");
@@ -33,9 +35,9 @@ function catalogPages(catalog) {
 }
 export const pathsFor = catalog => [...catalogPages(catalog).keys()];
 export const publicPaths = pathsFor(initialCatalog);
-const privatePaths = new Set(["/requests","/inventory/service","/inventory/moderation", "/inventory/dashboard", "/inventory/finance", "/inventory/perfumer", "/inventory/customers", "/inventory/sales", "/inventory/materials", "/inventory/batches", "/inventory/purchases", "/inventory/campaigns", "/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
+const privatePaths = new Set(["/inventory/settings","/requests","/inventory/service","/inventory/moderation", "/inventory/dashboard", "/inventory/finance", "/inventory/perfumer", "/inventory/customers", "/inventory/sales", "/inventory/materials", "/inventory/batches", "/inventory/purchases", "/inventory/campaigns", "/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
 
-export function render(path, origin, offers = publicOffers([]), catalog = initialCatalog, posts = []) {
+export function render(path, origin, offers = publicOffers([]), catalog = initialCatalog, posts = [], info = standardInfo, size) {
   const entry = catalogPages(catalog).get(path);
   if (!entry) {
     const known = privatePaths.has(path) || /^\/success\/\d+$/.test(path);
@@ -68,6 +70,7 @@ export function render(path, origin, offers = publicOffers([]), catalog = initia
   }))};
   const head = renderToStaticMarkup(<>
     <script type="application/json" id="store-catalog" dangerouslySetInnerHTML={{ __html: JSON.stringify(catalog).replaceAll("<", "\\u003c") }} />
+    <script type="application/json" id="shop-info" dangerouslySetInnerHTML={{ __html:JSON.stringify(info).replaceAll("<","\\u003c") }}/>
     <script type="application/json" id="store-posts" dangerouslySetInnerHTML={{ __html: JSON.stringify(posts).replaceAll("<", "\\u003c") }} />
     <script type="application/json" id="store-offers" dangerouslySetInnerHTML={{ __html: JSON.stringify(offers).replaceAll("<", "\\u003c") }} />
     {path!=="/"&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(trail).replaceAll("<","\\u003c")}}/>}
@@ -84,6 +87,6 @@ export function render(path, origin, offers = publicOffers([]), catalog = initia
     <meta property="og:image" content={image} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replaceAll("<", "\\u003c") }} />
   </>);
-  return { status: 200, head, body: renderToString(<App initialPosts={posts} initialCatalog={catalog} initialOffers={offers} initialPath={path.slice(1) || "home"} />) };
+  return { status: 200, head, body: renderToString(<App initialSize={size} initialInfo={info} initialPosts={posts} initialCatalog={catalog} initialOffers={offers} initialPath={path.slice(1) || "home"} />) };
 }
 export { manualCheckout } from "../src/navigation.js";

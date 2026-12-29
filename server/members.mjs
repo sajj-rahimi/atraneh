@@ -202,7 +202,12 @@ export function memberRoutes(app,db,secure) {
     const {rowCount} = await db.query("SELECT 1 FROM members WHERE id=$1 AND username=$2",[req.member,username]);
     if (!rowCount) return reply.code(409).send({message:"account_changed"});
     const invalid = ()=>reply.code(400).send({message:"invalid_save"});
-    if (action==="address") {
+    if(action==="edit") {
+      const address=normalizeAddress(value);
+      if(!address||typeof value.id!=="string"||value.id.length!==36) return invalid();
+      const changed=await db.query("UPDATE member_addresses SET details=$1 WHERE member=$2 AND id::text=$3",[address,req.member,value.id]);
+      if(!changed.rowCount) return invalid();
+    } else if (action==="address") {
       const address = normalizeAddress(value);
       if (!address) return invalid();
       const client = await db.connect();

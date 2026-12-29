@@ -449,6 +449,10 @@ test("member accounts isolate addresses, passports and transferred purchases acr
   const other = getCookie(await login({...credentials,username:"second"}),"atr_member");
   assert.deepEqual((await read(other,"/orders")).json(),[]);
   assert.equal((await read(other)).json().passport,null);
+  const edited={...saved,city:"یزد"};
+  assert.equal((await save(other,"edit",edited,"second")).statusCode,400);
+  assert.deepEqual((await save(first,"edit",edited)).json().addresses,[edited]);
+  assert.deepEqual((await save(first,"edit",saved)).json().addresses,[saved]);
   assert.equal((await save(other,"remove",saved.id)).statusCode,409);
   assert.deepEqual((await save(other,"remove",saved.id,"second")).json().addresses,[]);
   await post(first,"/account/logout",{});

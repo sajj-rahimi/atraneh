@@ -24,6 +24,9 @@ import Bespoke from "./Bespoke";
 import BespokeBrief from "./BespokeBrief";
 import Ready from "./Ready";
 import Support from "./Support";
+import {ShopContext,Policies,localInfo} from "./ShopInfo";
+import Compare from "./Compare";
+import "./polish.css";
 import Service from "./Service";
 import Forum from "./Forum";
 import Cart from "./Cart";
@@ -53,7 +56,7 @@ const extra = [
   ["orders", "سفارش‌های من"],
 ];
 const money = (n) => n.toLocaleString("fa-IR") + " تومان";
-const route = () => (connected ? location.pathname.slice(1) : location.hash.slice(2)) || "home";
+const route = () => (connected ? location.pathname.slice(1) : location.hash.slice(2).split("?")[0]) || "home";
 function stored(key, initial) {
   function read() {
     try {
@@ -153,7 +156,8 @@ function Header({ page, cart }) {
               ["inventory/dashboard", "مدیریت کارگاه و سفارش‌ها"],
               ...links,
               ...extra,
-              ["help", "راهنمای خرید"],
+              ["policies","خرید و تماس با کارگاه"],
+        ["help", "راهنمای خرید"],
               ["story", "درباره ما"],
             ]}
           />
@@ -194,6 +198,10 @@ function Collection({ page, liked, like, related, products }) {
   const [sort, order] = useState("default"),
     [term, change] = useState(""),
     [family, filter] = useState("");
+  const [volume,setVolume]=useState("");
+  const [inStock,setInStock]=useState(false);
+  const [compare,pick]=useState([]);
+  const reset=()=>{filter("");change("");order("default");setInStock(false);setVolume("");};
   const home = page === "home",
     saved = page === "saved";
   const clean = (t) =>
@@ -205,12 +213,12 @@ function Collection({ page, liked, like, related, products }) {
   let list = products.map(p => {
     const sample = offers[p.id + "-2"];
     const bottle = offers[p.id + "-30"];
-    const showSample = sample.available && (!bottle.available || (home && sample.price < bottle.price));
+    const showSample = volume ? volume==="2" : sample.available && (!bottle.available || (home && sample.price < bottle.price));
     return { ...p, price: showSample ? sample.price : bottle.price,
-      size: showSample ? "۲ میل" : "۳۰ میل", available: sample.available || bottle.available };
+      size: showSample ? "۲ میل" : "۳۰ میل", ml:showSample?2:30, available: showSample?sample.available:bottle.available };
   }).filter(
     (p) =>
-      p.id !== related &&
+      p.id !== related && (!inStock||p.available) &&
       (!saved || liked.includes(p.id)) &&
       (!family || family === p.family) &&
       clean(
@@ -275,6 +283,13 @@ function Collection({ page, liked, like, related, products }) {
               </button>
             ))}
           </div>
+          <div className="buy-filters">
+            <label>حجم<select aria-label="حجم عطر" value={volume} onChange={e=>setVolume(e.target.value)}>
+              <option value="">همه حجم‌ها</option><option value="2">نمونه ۲ میل</option><option value="30">شیشه ۳۰ میل</option>
+            </select></label>
+            <label><input type="checkbox" checked={inStock} onChange={e=>setInStock(e.target.checked)}/> فقط موجود</label>
+            {!!(family||term||volume||inStock||sort!=="default")&&<button onClick={reset}>پاک کردن</button>}
+          </div>
           <div className="results">
             <span aria-live="polite">
               {list.length.toLocaleString("fa")} عطر
@@ -285,8 +300,8 @@ function Collection({ page, liked, like, related, products }) {
               onChange={(e) => order(e.target.value)}
             >
               <option value="default">پیشنهاد عطرانه</option>
-              <option value="up">شیشه ۳۰ میل، ارزان‌ترین</option>
-              <option value="down">شیشه ۳۰ میل، گران‌ترین</option>
+              <option value="up">ارزان‌ترین قیمت نمایش‌داده‌شده</option>
+              <option value="down">گران‌ترین قیمت نمایش‌داده‌شده</option>
             </select>
           </div>
         </>
@@ -300,20 +315,18 @@ function Collection({ page, liked, like, related, products }) {
           {!saved && (
             <button
               className="rerun"
-              onClick={() => {
-                filter("");
-                change("");
-              }}
+              onClick={reset}
             >
               پاک کردن فیلترها
             </button>
           )}
         </p>
       )}
+      {!!compare.length&&<Compare items={compare.map(id=>products.find(p=>p.id===id))} clear={()=>pick([])} offers={offers}/>}
       <div className={home ? "grid featured" : "grid"}>
         {list.map((p) => (
           <article className="product-card" key={p.id} onPointerMove={shine}>
-            <a href={href("/product/" + p.id)}>
+            <a href={href("/product/" + p.id+"?size="+p.ml)}>
               <div className="product-photo">
                 <img src={p.image} alt={p.name} decoding="async" />
               </div>
@@ -325,6 +338,9 @@ function Collection({ page, liked, like, related, products }) {
                 {p.available ? money(p.price) + " · " + p.size : "ناموجود"}
               </span>
             </a>
+            {!home&&<label className="choose-compare"><input type="checkbox" checked={compare.includes(p.id)}
+              disabled={compare.length>=3&&!compare.includes(p.id)} aria-label={"مقایسه "+p.name}
+              onChange={e=>pick(e.target.checked?[...compare,p.id]:compare.filter(id=>id!==p.id))}/>مقایسه</label>}
             <button
               className="heart"
               aria-pressed={liked.includes(p.id)}
@@ -339,9 +355,10 @@ function Collection({ page, liked, like, related, products }) {
     </section>
   );
 }
-function Detail({ p, add, liked, like }) {
+function Detail({ p, add, liked, like,initialSize }) {
   const [photo,show] = useState(p.photo);
-  const [full, set] = useState(false);
+  const sample=useOffer(p.id+"-2"), bottle=useOffer(p.id+"-30");
+  const [full, set] = useState(()=>initialSize==="30"||(!initialSize&&!sample.available&&bottle.available));
   const sku = p.id + (full ? "-30" : "-2");
   const {price, available} = useOffer(sku);
   return (
@@ -383,9 +400,12 @@ function Detail({ p, add, liked, like }) {
             <button
               aria-pressed={full === !!i}
               key={n}
-              onClick={() => set(!!i)}
+              onClick={() => {
+                set(!!i);
+                history.replaceState(history.state,"",href("/product/"+p.id+"?size="+(i?30:2)));
+              }}
             >
-              {n}
+              {n}{!(i?bottle:sample).available&&<small> · ناموجود</small>}
             </button>
           ))}
         </div>
@@ -442,19 +462,21 @@ function Story() {
     </section>
   );
 }
-export function App({ initialPosts, initialPath, initialOffers, initialCatalog }) {
+export function App({ initialSize,initialInfo, initialPosts, initialPath, initialOffers, initialCatalog }) {
   const [path, go] = useState(initialPath || route),
     [storedCart, setCart] = stored("atr-cart", []),
     [liked, save] = stored("atr-hearts", []);
   const [page, id] = path.split("/");
+  const size=import.meta.env.SSR?initialSize:new URLSearchParams(connected?location.search:location.hash.split("?")[1]).get("size");
+  const [info,setInfo]=useState(()=>connected?initialInfo:localInfo());
   const [remote, setRemote] = useState({offers:initialOffers,catalog:initialCatalog});
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!connected || initialOffers) return;
     const controller = new AbortController();
-    Promise.all(["catalog","offers"].map(async key => {
+    Promise.all(["catalog","offers","shop-info"].map(async key => {
       return requestJson("/api/"+key,{signal:controller.signal});
-    })).then(([catalog,offers]) => setRemote({catalog,offers})).catch(error => { if (!controller.signal.aborted) setFailed(explain(error)); });
+    })).then(([catalog,offers,shop]) => {setInfo(shop);setRemote({catalog,offers});}).catch(error => { if (!controller.signal.aborted) setFailed(explain(error)); });
     return () => controller.abort();
   }, [initialOffers]);
   const data = connected ? remote : practice();
@@ -490,7 +512,7 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
     setCart(c => {
       if (c.some(i=>i.id===id)) {
         if (kitDetails(id)) return c;
-        return c.map(i=>i.id===id ? {...i,qty:i.qty+1} : i);
+        return c.map(i=>i.id===id ? {...i,qty:Math.min(99,i.qty+1)} : i);
       }
       if (kitDetails(id) && kitDetails(replaceId) && c.some(i=>i.id===replaceId))
         return c.map(i=>i.id===replaceId ? {...item,qty:i.qty} : i);
@@ -508,6 +530,7 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
       ([
         ...links,
         ...extra,
+        ["policies","خرید و تماس با کارگاه"],
         ["help", "راهنمای خرید"],
         ["story", "درباره ما"],
         ["account", "عطرانه من"],
@@ -533,7 +556,7 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
       save(liked.includes(id) ? liked.filter((x) => x !== id) : [...liked, id]),
   };
   return (
-    <Offers.Provider value={offers}>
+    <ShopContext.Provider value={info}><Offers.Provider value={offers}>
       <a className="skip-main" href="#content" onClick={e=>{e.preventDefault();document.getElementById("content").focus();}}>رفتن به محتوای اصلی</a>
       <Header page={page} cart={cart} />
       <main id="content" tabIndex={-1} key={["checkout","inventory"].includes(page) ? page : path}>
@@ -542,7 +565,7 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
           <Cart {...{ page, id, cart, setCart }} />
         ) : page === "forum" ? (
           <Forum key={id} initialPosts={initialPosts} products={products} fragranceId={id} />
-        ) : page === "requests" ? (
+        ) : page === "policies" ? <Policies info={info}/> : page === "requests" ? (
           <Service catalog={data.catalog}/>
         ) : page === "support" ? (
           <Support products={products} />
@@ -553,10 +576,10 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
         ) : ["sample-demo", "samples", "passport"].includes(page) ? (
           <Bespoke page={page === "sample-demo" ? "quiz" : page} add={add} />
         ) : View ? (
-          <React.Suspense fallback={<Loading label="در حال بارگذاری…"/>}><View section={id} /></React.Suspense>
+          <React.Suspense fallback={<Loading label="در حال بارگذاری…"/>}><View section={id} info={info} onSave={setInfo} /></React.Suspense>
         ) : page === "product" && current ? (
           <>
-            <Detail {...shared} p={current} />
+            <Detail {...shared} p={current} initialSize={size} />
             <Collection {...shared} page="home" related={id} />
           </>
         ) : ["shop", "search", "saved", "home"].includes(page) ? (
@@ -594,12 +617,12 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
             <a href={href("/requests")}>پیام‌ها و درخواست‌ها</a>
             <a href={href("/guide")}>راهنمای انتخاب رایحه</a>
             <a href={href("/help")}>پرسش‌های متداول</a>
-            <a href={href("/help")}>ارسال و حریم خصوصی</a>
+            <a href={href("/policies")}>ارسال، مرجوعی و تماس</a>
             <small>{manualCheckout?"واریز با تأیید کارگاه":"نسخه نمایشی · بدون پرداخت واقعی"}</small>
           </div>
         </div>
       </footer>
-    </Offers.Provider>
+    </Offers.Provider></ShopContext.Provider>
   );
 }
 class StoreBoundary extends React.Component {
@@ -620,7 +643,7 @@ if (!import.meta.env.SSR) {
   if (connected && location.hash.startsWith("#/") && /^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(legacy)) {
     location.replace("/" + legacy);
   } else if (root.hasChildNodes()) {
-    hydrateRoot(root, <StoreBoundary><App initialPosts={JSON.parse(document.getElementById("store-posts").textContent)} initialPath={route()} initialCatalog={JSON.parse(document.getElementById("store-catalog").textContent)} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} /></StoreBoundary>);
+    hydrateRoot(root, <StoreBoundary><App initialInfo={JSON.parse(document.getElementById("shop-info").textContent)} initialPosts={JSON.parse(document.getElementById("store-posts").textContent)} initialPath={route()} initialCatalog={JSON.parse(document.getElementById("store-catalog").textContent)} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} /></StoreBoundary>);
   } else {
     globalThis.atrImages ||= {};
     const start = () => createRoot(root).render(<StoreBoundary><App /></StoreBoundary>);

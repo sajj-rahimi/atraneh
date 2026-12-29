@@ -10,16 +10,13 @@ The owner should confirm prices for each size, the three-vial kit, redesigns and
 
 **Ready when** the owner can price one postal order, one pickup and one revised kit from the same catalog, including unavailable items.
 
-## 2. Establish the order service
+## 2. Verify the order service
 
-Use the current React client with a TypeScript API, PostgreSQL and a small background worker on a host reachable by customers and the selected payment provider. Serve the API on the shop domain under /api. Separate staging and production credentials, deploy migrations, schedule encrypted backups and test a restore.
+The connected store uses React, Fastify (JavaScript) and PostgreSQL. Guest checkout and optional password accounts are available. The manual flow reserves inventory on order submission and accepts a transfer reference for workshop review. The quote ID protects against a repeated submission. Catalog prices and postage are in integer toman. The workshop verifies the transfer amount in rial.
 
-- Model products, variants, stock movements, reservations, customers, orders and immutable order lines. Store integer amounts in IRR. Convert to toman for display and explicitly adapt to the provider’s documented unit.
-- Support guest checkout. Use verified phone access for order history and the passport. Limit OTP attempts, scope every read to the authenticated owner, and give workshop and fulfillment staff separate permissions.
-- POST /api/quotes accepts variant IDs, quantities and delivery selection. Recalculate totals on the server. POST /api/orders consumes the quote and an idempotency key, reserves stock atomically and returns an expiring pending order. Ask for renewed confirmation if price or availability changes.
-- Store delivery details only for order handling. Exclude contact data and free text from logs. Keep demo receipts and demo passport identifiers out of production accounts.
+The owner can edit public information and postage in [workshop settings](CHECKOUT.md#workshop-settings). Verify rates, pickup details, consent wording and return terms before accepting orders. Check representative addresses and unpublished products with the owner. Keep demo records separate from live orders.
 
-**Ready when** concurrent requests for the final unit produce one reservation, repeating checkout returns one order, and a second customer cannot access the first receipt.
+**Ready when** concurrent requests for the final unit produce one reservation, repeating checkout returns one order, a second customer cannot access the first receipt and changed postage requires a fresh quote.
 
 ## 3. Connect hosted payment
 
@@ -36,7 +33,7 @@ Replace the simulation in src/Cart.jsx with a redirect to the provider’s hoste
 
 - Save the questionnaire privately with consent and a retention deadline. Assign a unique brief ID per request. The preview approximates a kit from family, opening and projection. Have the perfumer review the complete brief and excluded notes before production.
 - Attach three coded sample IDs to a paid kit. Store formulation records separately behind staff permissions. The customer API returns only safe descriptions, sample codes and status. Link notes and the chosen sample to the specific kit. Version the passport for revisions and recheck availability on reorder.
-- Build a staff queue for paid, preparing, shipped or ready for pickup, and delivered. Record tracking numbers, pickup confirmation, cancellation and refund events. Send each notification once. Show status read-only to the buyer.
+- Exercise the workshop queue from payment approval through preparation, shipping or pickup and delivery. Record tracking numbers, pickup confirmation, cancellation and refund events. Send each notification once. Show status read-only to the buyer.
 
 **Ready when** two similar briefs have distinct kits, a customer can select B and reorder from a second device, and staff can reproduce that version without exposing the formula.
 

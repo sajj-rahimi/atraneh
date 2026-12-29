@@ -7,6 +7,7 @@ import { number, digits } from "./workshop";
 import ExcelDownload from "./ExcelDownload";
 
 const actions = {
+  "shop-info":"تنظیمات فروشگاه",
   service:"پاسخ به درخواست",moderation:"بررسی انجمن",
   finance:"ثبت سند مالی", payments:"بررسی پرداخت", session:"ورود", logout:"خروج", inventory:"تغییر موجودی", materials:"تغییر مواد اولیه",
   batches:"ثبت تولید", pricing:"تغییر قیمت و فروش", catalog:"ثبت تغییرات کاتالوگ",
