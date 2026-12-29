@@ -60,6 +60,14 @@ On the connected store, only the owner and perfumer can access the library. Reco
 
 Save assignments as a draft, then mark the set ready to freeze A/B/C. Manual checkout requires three distinct versions. Print labels after preparation. Each QR contains the sample code alone. The workbench shows quantities for 2 ml and 30 ml and links paid repeat orders to the chosen version. Each revision creates a new set. Manual checkout verifies the final selection against the buyer’s paid kit at quote and order time. Older unlinked passports cannot identify a formula for manual bottle orders.
 
+### Bespoke production and gross profit
+
+Open **میز عطرساز → تولید و سود**. Enter opening quantities and receipts in ml against the exact lots in the library. Existing lots start at zero. Create a separate lot for a price change. This ledger is separate from catalog production stock. Never enter the same physical supply in both.
+
+Each versioned A/B/C set creates a pending job for three 2 ml samples per kit. A paid bottle reorder uses 30 ml of the selected version per bottle. Marking samples ready, printing labels and shipping do not post usage. Confirm the actual production once, including total labor and packaging in toman. Blank or invalid costs block confirmation. Zero is accepted. The server checks every lot and the order status before posting. Stock movements are permanent. After concurrent changes, refresh and review the new balances.
+
+The report covers confirmed work. It allocates discounts proportionally across goods, excludes shipping and overhead, and counts the sale only on the first set. Each revision consumes materials again. Refunds and cancellations remove revenue without undoing actual usage. Unversioned legacy samples and unconfirmed work are excluded. Quantities are theoretical formula usage with no waste adjustment.
+
 ## Inventory
 
 Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Use the right sidebar to switch sections. On phones and smaller tablets, open **منوی مدیریت کارگاه** for the same links. Each section has a bookmarkable URL.

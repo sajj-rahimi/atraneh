@@ -1,3 +1,4 @@
+import {movement,productionView} from "./atelierLedger";
 import { libraryEntry } from "./formulas";
 import { newCase, updateCase, validBriefs } from "./briefs";
 import { discountFor, validCampaign } from "./discounts";
@@ -103,6 +104,12 @@ function previewId(bytes) {
 function simulate(route, change) {
   const data = practice();
   if (!change) return data;
+  if(route==="perfumer" && change.movement) {
+    const event=movement(productionView(data.library,data.cases,data.orders,data.ledger),change.movement,"عطرساز");
+    if(!event) throw new Error("stale_production");
+    data.ledger=[event,...(data.ledger||[])];
+    return persist(data);
+  }
   if(route==="perfumer" && change.libraryEntry) {
     const input=change.libraryEntry;
     const entry=libraryEntry(data.library,input,"عطرساز");
@@ -219,6 +226,8 @@ export async function workshop(token, route, change) {
     if (!response.ok) throw new Error(result.message);
     return result;
   }
+  if(change?.movement) return request("formulas",{movement:change.movement});
+  if(change?.refreshProduction) return request("formulas?view=production");
   if(change?.libraryEntry) return request("formulas",change.libraryEntry);
   if (change?.payment && route==="fulfillment") await request("payments",change.payment);
   else if (change) {
@@ -226,8 +235,8 @@ export async function workshop(token, route, change) {
     return route === "inventory" ? { stock: result } : result;
   }
   const staff = await request("staff");
-  if (staff.role==="perfumer") return {staff,stock:[],library:await request("formulas"),cases:await request("perfumer")};
+  if (staff.role==="perfumer") return {staff,stock:[],...await request("formulas?view=production"),cases:await request("perfumer")};
   if (staff.role==="fulfillment") return {staff,stock:[],orders:await request("fulfillment")};
-  const [library, stock, supplies, purchases, orders, catalog, campaigns, cases, operations, activity, payments] = await Promise.all([request("formulas"),request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null),request("activity").catch(()=>null),manualCheckout?request("payments"):null]);
-  return { staff,library,operations,activity,payments,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
+  const [atelier, stock, supplies, purchases, orders, catalog, campaigns, cases, operations, activity, payments] = await Promise.all([request("formulas?view=production"),request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null),request("activity").catch(()=>null),manualCheckout?request("payments"):null]);
+  return { staff,...atelier,operations,activity,payments,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
 }

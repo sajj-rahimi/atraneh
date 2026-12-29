@@ -340,3 +340,18 @@ body:has(.workshop-drawer[open]) { overflow:hidden; }
 #formula-editor { scroll-margin-top:110px; }
 .sample-label { border:1px dashed #888; padding:2mm; width:85mm; display:flex; align-items:center; break-inside:avoid; font:12px monospace; }
 .sample-label strong { font-size:16px; }
+
+.atelier,.job-list { display:grid; gap:18px; min-width:0; overflow-wrap:anywhere; }
+.atelier h2 { display:flex; align-items:center; gap:8px; font-size:19px; }
+.atelier small,.cost-summary strong { display:block; margin-block:6px; }
+.cost-summary,.cost-inputs,.lot-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr)); gap:12px; margin-block:14px; }
+.cost-summary div { background:#ffffff60; border-radius:var(--radius-control); padding:12px; }
+.cost-summary strong { font-size:18px; }
+.atelier .loss { color:#942f22; }
+.atelier p,.cost-inputs,.lot-row { font-size:14px; line-height:1.9; }
+.lot-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.lot-row,.atelier summary { border-top:1px solid #22514126; padding-block:12px; }
+.atelier summary { cursor:pointer; }
+.atelier .confirm-trigger { display:block; padding:8px 12px; border-radius:var(--radius-control); background:var(--emerald); color:white; margin-top:8px; }
+.atelier .confirm-trigger:disabled { opacity:.5; }
+.atelier .stock-pane { min-width:0; }

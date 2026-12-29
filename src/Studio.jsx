@@ -1,3 +1,4 @@
+import Production from "./FormulaProduction";
 import { activateSample } from "./Bespoke";
 import React, {useState} from "react";
 import {fields,stages,guestView} from "./briefs";
@@ -35,6 +36,7 @@ function Case({row,busy,save,library}) {
         </select>
       </label>)}
     </div>}
+    {!!row.runs?.length && <p>برای کسر مواد مصرفی، ساخت هر سری را در «تولید و سود» تأیید کن.</p>}
     {row.runs?.slice().reverse().map(run=><Run key={run.batch} run={run} row={row} library={library}/>)}
     {row.stage!==4 && <div className="stock-filters">
       {row.stage!==2 && <button disabled={busy} onClick={()=>change(1)}>ثبت طرح</button>}
@@ -51,7 +53,7 @@ function FeedbackList({row}) {
   </div>);
 }
 
-export default function Studio({cases,busy,save,library}) {
+export default function Studio({data,cases,busy,save,library}) {
   const [lab,toggle]=useState(false);
   const [key,select] = useState("");
   const [filter,choose] = useState("");
@@ -61,9 +63,13 @@ export default function Studio({cases,busy,save,library}) {
   return <>
   <div className="stock-filters lab-toggle">
     <button aria-pressed={!lab} onClick={()=>toggle(false)}>پرونده‌ها</button>
-    <button aria-pressed={lab} onClick={()=>toggle(true)}>کتابخانه فرمول‌ها</button>
+    <button disabled={busy} aria-pressed={lab==="production"} onClick={async()=>{
+      if(!connected || await save({refreshProduction:true})) toggle("production");
+    }}>تولید و سود</button>
+    <button aria-pressed={lab===true} onClick={()=>toggle(true)}>کتابخانه فرمول‌ها</button>
   </div>
-  <div hidden={!lab}><FormulaLab library={library} busy={busy} save={save}/></div>
+  {lab==="production" && <Production data={data} busy={busy} save={save}/>}
+  <div hidden={lab!==true}><FormulaLab library={library} busy={busy} save={save}/></div>
   <div hidden={lab}><div className="stock-columns customer-columns">
     <div className="stock-pane stock-list">
       <h2>میز عطرساز · {number(list.length)}</h2>

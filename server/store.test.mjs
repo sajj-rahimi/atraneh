@@ -356,6 +356,26 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     const order=(await post(a,"/demo-orders",{quoteId:reorder.id})).json();
     assert.ok(order.code);
     assert.equal((await cases())[0].reorders[0].code,order.code);
+    const view=async()=> (await staff(perfumer,"/formulas?view=production")).json().production;
+    const move=movement=>staff(perfumer,"/formulas",{movement});
+    const initial=await view();
+    assert.equal(initial.jobs.length,3);
+    assert.equal(initial.jobs[1].revenue,0);
+    const job=initial.jobs[2].job;
+    const make={kind:"produce",job,labor:500,packaging:1000};
+    assert.equal((await move({...make,revision:0})).statusCode,409);
+    for(const [revision,lot] of [first,second].entries()) {
+      const result=await move({kind:"receive",id:lot.id,units:500000,revision});
+      assert.equal(result.statusCode,200,result.body);
+    }
+    const confirm=()=>move({...make,revision:2});
+    const simultaneous=await Promise.all([confirm(),confirm()]);
+    assert.deepEqual(simultaneous.map(r=>r.statusCode).sort(),[200,409]);
+    const after=await view();
+    assert.equal(after.history[0].cost,91500);
+    assert.equal(after.lots.find(l=>l.id===first.id).units,380000);
+    assert.equal(after.jobs.length,2);
+    assert.equal((await move({...make,revision:3})).statusCode,409);
     assert.equal((await design(4)).statusCode,409);
     assert.equal((await cases())[0].feedback.length,2);
     assert.doesNotMatch((await read(a,"/my-samples")).body,/private-formula|private-brief/);
