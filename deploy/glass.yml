@@ -1,0 +1,30 @@
+name: Glass release checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Test and package connected Glass
+        run: CHROME="$(command -v google-chrome)" bash deploy/ci.sh
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: glass-liara-${{ github.sha }}
+          path: build/liara/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

@@ -30,3 +30,16 @@ To rebuild just the release directory run `node deploy/package.mjs`. It replaces
 4. From the tested build/liara directory, after authenticating the Liara CLI and selecting the correct team, run `liara deploy --app "$LIARA_APP" --no-app-logs` with LIARA_APP set to the intended app ID. No automatic production deployment is enabled.
 5. Check /health/ready and run `SITE_URL=https://your-domain.example npm run monitor` from the repository root with the actual domain. Verify a product canonical URL, owner access, upload persistence after restart and one test reservation and cancellation. Verify inventory returns to its original count.
 6. Before accepting orders, configure external monitoring, off-host backups and a restore rehearsal using [operations](OPERATIONS.md). Record the commit and release ID. Before each upgrade take a matching database and media backup. If readiness fails, pause writes and return to the last compatible image. If the schema changed incompatibly, restore the matching pair into separate targets and reconcile intervening orders before switching traffic.
+
+## Enable GitHub Actions
+
+The workflow is staged in deploy/glass.yml. It is inactive until a maintainer with workflow write permission installs it. From a checkout on main with that permission run
+
+```sh
+mkdir -p .github/workflows
+git mv deploy/glass.yml .github/workflows/glass.yml
+git commit -m "Enable Glass release checks"
+git push origin main
+```
+
+The workflow checks pull requests and main. Successful main builds retain a downloadable Liara bundle for seven days. The production release remains manual and needs no Liara credentials in GitHub.
