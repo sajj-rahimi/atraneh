@@ -37,17 +37,70 @@ export function BriefField({ field, value, update }) {
   );
 }
 
+// Keep a visible track even on platforms that hide native overlay scrollbars.
+// The region itself retains native wheel, touch and keyboard scrolling.
+function ScrollTrack({ area }) {
+  const track = useRef(null);
+  const grab = useRef(0);
+  useEffect(() => {
+    const pane = area.current;
+    const rail = track.current;
+    const thumb = rail.firstElementChild;
+    function sync() {
+      const range = pane.scrollHeight - pane.clientHeight;
+      rail.hidden = range <= 0;
+      if (rail.hidden) return;
+      const height = Math.max(32, rail.clientHeight * pane.clientHeight / pane.scrollHeight);
+      thumb.style.height = height + "px";
+      thumb.style.transform = "translateY(" + (rail.clientHeight - height) * pane.scrollTop / range + "px)";
+    }
+    const observer = new ResizeObserver(sync);
+    observer.observe(pane);
+    observer.observe(pane.firstElementChild);
+    pane.addEventListener("scroll",sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      pane.removeEventListener("scroll",sync);
+    };
+  }, [area]);
+
+  function drag(event) {
+    const rail = event.currentTarget;
+    if (!rail.hasPointerCapture(event.pointerId)) return;
+    const pane = area.current;
+    const offset = event.clientY - rail.getBoundingClientRect().top - grab.current;
+    pane.scrollTop = offset * (pane.scrollHeight - pane.clientHeight) /
+      Math.max(1, rail.clientHeight - rail.firstElementChild.offsetHeight);
+  }
+  return <div ref={track} className="brief-track" aria-hidden="true" hidden
+    onPointerDown={event=>{
+      if (event.button!==0) return;
+      const rail = event.currentTarget;
+      const thumb = rail.firstElementChild.getBoundingClientRect();
+      grab.current = event.clientY >= thumb.top && event.clientY <= thumb.bottom
+        ? event.clientY - thumb.top : thumb.height / 2;
+      rail.setPointerCapture(event.pointerId);
+      drag(event);
+    }}
+    onPointerMove={drag}><span/></div>;
+}
+
 export default function BespokeBrief({ add }) {
   const offer = useOffer("kit");
   const [step, setStep] = useState(0);
   const [share, allow] = useState(false);
   const [answers, setAnswers] = useState({});
   const heading = useRef(null);
+  const scrollArea = useRef(null);
   const section = sections[step];
   const isLast = step + 1 === sections.length;
   const canContinue = section.fields.every(field => field.optional || answers[field.id]);
 
-  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [step]);
+  useEffect(() => {
+    scrollArea.current.scrollTop = 0;
+    heading.current.focus({ preventScroll: true });
+  }, [step]);
 
   function update(id, value) {
     setAnswers(previous => ({ ...previous, [id]: value }));
@@ -94,16 +147,23 @@ export default function BespokeBrief({ add }) {
         <svg className="brief-progress" aria-hidden="true" viewBox="0 0 404 6" preserveAspectRatio="none">
           {[0, 1, 2, 3].map(index => <rect key={index} x={(3-index)*102} width="98" height="6" rx="3" fill="currentColor" opacity={index <= step ? 1 : .18}/>)}
         </svg>
-        <h1 ref={heading} tabIndex={-1}>{section.title}</h1>
-        <p className="form-description">{section.description}</p>
         <form onSubmit={submit}>
-          {section.fields.map(field => (
-            <BriefField key={field.id} field={field} value={answers[field.id]} update={update} />
-          ))}
-          {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · {offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}. انتخاب پک بر پایه خانواده، شروع و پخش بو است.</p>}
-          {isLast && <label className="brief-consent"><input type="checkbox" checked={share} onChange={e=>allow(e.target.checked)}/>
-            {connected?"با ثبت سفارش، پاسخ‌هایم برای عطرساز و مدیر ذخیره شود.":"با ثبت سفارش، پاسخ‌هایم در پنل تمرینی همین مرورگر ذخیره شود."} اختیاری · اطلاعات شخصی ننویس.
-          </label>}
+          <div className="brief-window">
+            <div className="brief-scroll" ref={scrollArea} role="region" aria-labelledby="brief-heading" tabIndex={0}>
+              <div className="brief-content">
+                <h1 id="brief-heading" ref={heading} tabIndex={-1}>{section.title}</h1>
+                <p className="form-description">{section.description}</p>
+                {section.fields.map(field => (
+                  <BriefField key={field.id} field={field} value={answers[field.id]} update={update} />
+                ))}
+                {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · {offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}. انتخاب پک بر پایه خانواده، شروع و پخش بو است.</p>}
+                {isLast && <label className="brief-consent"><input type="checkbox" checked={share} onChange={e=>allow(e.target.checked)}/>
+                  {connected?"با ثبت سفارش، پاسخ‌هایم برای عطرساز و مدیر ذخیره شود.":"با ثبت سفارش، پاسخ‌هایم در پنل تمرینی همین مرورگر ذخیره شود."} اختیاری · اطلاعات شخصی ننویس.
+                </label>}
+              </div>
+            </div>
+            <ScrollTrack area={scrollArea}/>
+          </div>
           <div className="brief-actions">
             {step === 0 && <a className="brief-link" href={href("/discover")}>پیشنهاد عطر آماده <ChevronLeft size={16}/></a>}
             {step > 0 && <button type="button" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowRight size={18}/> مرحله قبل</button>}
