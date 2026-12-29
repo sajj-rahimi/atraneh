@@ -100,3 +100,13 @@ export function updateCase(row,input,staff,formulas=[],batch,requireSet=false) {
   if(code && !revise) next.finalCode=code;
   return {...next,stage:revise?3:4,feedback:[...row.feedback,{sample,score,message,revise,at:Date.now(),...(code && {code})}]};
 }
+
+// A standard sample kit encodes family, opening and projection in its ID.
+// A redesign also has a sample code and must stay attached to that sample.
+export function kitDetails(id) {
+  const match=/^kit-[0-5]([0-2])([0-2])$/.exec(id);
+  if(!match) return "";
+  const opening=["تازه و روشن","نرم و ملایم","گرم و پررنگ"][match[1]];
+  const projection=["پوستی و نزدیک","هاله ملایم","محسوس در جمع"][match[2]];
+  return "شروع "+opening+" · پخش بو "+projection;
+}

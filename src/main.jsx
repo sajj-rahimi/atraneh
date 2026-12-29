@@ -2,7 +2,8 @@ import {requestJson,explain} from './api';
 import { Loading } from "./UI";
 import { restorePhotos } from "./uploads";
 import { connected, href, navigate, manualCheckout } from "./navigation";
-import { local } from "./store";
+import { local, session } from "./store";
+import { kitDetails } from "./briefs";
 import { art } from "./art";
 import React, { useState, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
@@ -467,7 +468,7 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
     window.addEventListener(event, change);
     return () => window.removeEventListener(event, change);
   }, []);
-  const add = (source) => {
+  const add = (source, replaceId) => {
     const { id, name, size, profile, image } = source;
     const { price, available } = offers[skuOf(id)];
     if (!available) return;
@@ -482,11 +483,17 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
           (k) => window.atrImages[k] === image,
         ) || image,
     };
-    setCart((c) =>
-      c.some((i) => i.id === item.id)
-        ? c.map((i) => (i.id === item.id ? { ...i, qty: i.qty + 1 } : i))
-        : [...c, { ...item, qty: 1 }],
-    );
+    if (kitDetails(id) && kitDetails(replaceId) && replaceId !== id)
+      session.setItem("brief:"+replaceId,"");
+    setCart(c => {
+      if (c.some(i=>i.id===id)) {
+        if (kitDetails(id)) return c;
+        return c.map(i=>i.id===id ? {...i,qty:i.qty+1} : i);
+      }
+      if (kitDetails(id) && kitDetails(replaceId) && c.some(i=>i.id===replaceId))
+        return c.map(i=>i.id===replaceId ? {...item,qty:i.qty} : i);
+      return [...c,{...item,qty:1}];
+    });
     navigate("/cart");
   };
   const current = products.find((p) => p.id === id);
@@ -538,7 +545,7 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
         ) : page === "discover" ? (
           <Ready products={products} />
         ) : page === "quiz" ? (
-          <BespokeBrief add={add} />
+          <BespokeBrief add={add} kits={cart.filter(i=>kitDetails(i.id))} />
         ) : ["sample-demo", "samples", "passport"].includes(page) ? (
           <Bespoke page={page === "sample-demo" ? "quiz" : page} add={add} />
         ) : View ? (

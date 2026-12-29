@@ -59,3 +59,9 @@
 }
 .brief-actions button:not(.btn) { min-height: 44px; font-size: var(--type-option); }
 .brief-actions .btn { margin-inline-start: auto; }
+.kit-choice {max-height:85dvh;overflow:auto;text-align:right}
+.kit-choice h2 {font-size:1.15rem}
+.kit-choice p {margin-block:12px;font-size:.95rem;line-height:1.9}
+.kit-choice button {width:100%;min-height:44px;margin-top:8px;font-size:.9rem}
+.kit-choice .kit-replace {border:1px solid #28615068;border-radius:8px;padding:12px;background:#fff9;color:#164e42;line-height:1.9}
+.spatial .kit-detail {display:block;white-space:normal;line-height:1.8;color:#315449;margin-block:4px}

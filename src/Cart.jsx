@@ -1,3 +1,4 @@
+import {kitDetails} from "./briefs";
 import { Transfer, PrintOrder, paymentLabels } from "./Payments";
 import { shippingFee } from "./shipping";
 import { manualCheckout } from "./navigation";
@@ -152,6 +153,7 @@ function Orders({ setCart, orders, cases }) {
                 {item.name}
                 <small>
                   {item.size} × {number(item.qty)}
+                    {kitDetails(item.id) && <span className="kit-detail">{kitDetails(item.id)}</span>}
                 </small>
                 {item.profile && (!order.payment || order.payment==="paid") && (
                   <a
@@ -589,11 +591,12 @@ export default function Cart({ page, id, cart, setCart }) {
                 <div>
                   <h2>{item.name}</h2>
                   <small>{item.size}</small>
+                  {kitDetails(item.id) && <small className="kit-detail">{kitDetails(item.id)}</small>}
                   <div className="cart-qty">
                     <button
                       type="button"
                       onClick={() => adjust(item.id, item.qty + 1)}
-                      aria-label={"افزایش تعداد " + item.name}
+                      aria-label={"افزایش تعداد " + item.name + " " + kitDetails(item.id)}
                     >
                       <Plus size={15} />
                     </button>
@@ -602,7 +605,7 @@ export default function Cart({ page, id, cart, setCart }) {
                       type="button"
                       disabled={item.qty <= 1}
                       onClick={() => adjust(item.id, item.qty - 1)}
-                      aria-label={"کاهش تعداد " + item.name}
+                      aria-label={"کاهش تعداد " + item.name + " " + kitDetails(item.id)}
                     >
                       <Minus size={15} />
                     </button>
@@ -612,7 +615,7 @@ export default function Cart({ page, id, cart, setCart }) {
                   <button
                     type="button"
                     onClick={() => adjust(item.id, 0)}
-                    aria-label={"حذف " + item.name}
+                    aria-label={"حذف " + item.name + " " + kitDetails(item.id)}
                   >
                     <Trash2 size={18} strokeWidth={1.5} />
                   </button>
@@ -632,6 +635,7 @@ export default function Cart({ page, id, cart, setCart }) {
                   {item.name}
                   <small>
                     {item.size} × {number(item.qty)}
+                    {kitDetails(item.id) && <span className="kit-detail">{kitDetails(item.id)}</span>}
                   </small>
                 </span>
               </div>

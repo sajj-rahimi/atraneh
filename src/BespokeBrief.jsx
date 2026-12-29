@@ -6,7 +6,7 @@ import { art } from "./art";
 import { kit } from "./Bespoke";
 import "./brief.css";
 
-import { sections } from "./briefs";
+import { sections, kitDetails } from "./briefs";
 import { session } from "./store";
 
 export function BriefField({ field, value, update }) {
@@ -86,7 +86,9 @@ function ScrollTrack({ area }) {
     onPointerMove={drag}><span/></div>;
 }
 
-export default function BespokeBrief({ add }) {
+export default function BespokeBrief({ add, kits=[] }) {
+  const dialog=useRef(null);
+  const submitted=useRef(false);
   const offer = useOffer("kit");
   const [step, setStep] = useState(0);
   const [share, allow] = useState(false);
@@ -114,22 +116,44 @@ export default function BespokeBrief({ add }) {
       window.scrollTo(0, 0);
       return;
     }
+    if (kits.length) dialog.current.showModal();
+    else finish();
+  }
 
-
-    const families = {
-      "میوه‌ای": 0, "مرکباتی": 0, "چرمی": 1, "صنعتی": 2, "معدنی": 2,
-      "دریایی": 2, "گلی": 3, "جنگلی و سبز": 4, "آروماتیک": 4, "ادویه‌ای": 5,
-    };
-    const base = families[answers.family] ?? (answers.temperature === "گرم" ? 5 : 0);
-    const note = { "تازه و روشن": 0, "نرم و ملایم": 1, "گرم و پررنگ": 2 }[answers.opening] ?? 0;
-    const strength = { "پوستی و نزدیک": 0, "محسوس در جمع": 2 }[answers.projection] ?? 1;
-    const item = kit([base, note, strength]);
+  const families = {
+    "میوه‌ای": 0, "مرکباتی": 0, "چرمی": 1, "صنعتی": 2, "معدنی": 2,
+    "دریایی": 2, "گلی": 3, "جنگلی و سبز": 4, "آروماتیک": 4, "ادویه‌ای": 5,
+  };
+  const base = families[answers.family] ?? (answers.temperature === "گرم" ? 5 : 0);
+  const note = { "تازه و روشن": 0, "نرم و ملایم": 1, "گرم و پررنگ": 2 }[answers.opening] ?? 0;
+  const strength = { "پوستی و نزدیک": 0, "محسوس در جمع": 2 }[answers.projection] ?? 1;
+  const item = kit([base, note, strength]);
+  const same=kits.find(k=>k.id===item.id);
+  function finish(replaceId) {
+    if(submitted.current || !offer.available) return;
+    submitted.current=true;
+    dialog.current?.close();
     session.setItem("brief:"+item.id, share ? JSON.stringify(answers) : "");
-    add(item);
+    add(item,replaceId);
   }
 
   return (
     <section className="wrap brief-layout">
+      <dialog className="confirm-box kit-choice" ref={dialog} aria-labelledby="kit-title">
+        <h2 id="kit-title">{same?"این پک در سبدت هست":"یک پک دیگر در سبدت هست"}</h2>
+        <p>{item.name}<br/>{kitDetails(item.id)}</p>
+        {same ? <>
+          <p>پاسخ‌های تازه جای پاسخ‌های قبلی را می‌گیرند. تعداد پک در سبد تغییر نمی‌کند.</p>
+          <button className="btn" onClick={()=>finish(same.id)}>به‌روزرسانی همین پک</button>
+        </> : <>
+          <p>برای جایگزینی، پک قبلی را انتخاب کن. تعداد آن تغییر نمی‌کند.</p>
+          {kits.map(k=><button className="kit-replace" key={k.id} onClick={()=>finish(k.id)}>
+            جایگزینی {k.name} × {k.qty.toLocaleString("fa-IR")}<br/>{kitDetails(k.id)}
+          </button>)}
+          <button onClick={()=>finish()}>افزودن پک جداگانه (+{offer.price?.toLocaleString("fa-IR")} تومان)</button>
+        </>}
+        <button onClick={()=>dialog.current.close()}>انصراف</button>
+      </dialog>
       <aside className="brief-rail">
         <div className="brief-visual">
           <img src={art("kit")} alt="سه ویال نمونه عطر" />
@@ -167,7 +191,7 @@ export default function BespokeBrief({ add }) {
           <div className="brief-actions">
             {step === 0 && <a className="brief-link" href={href("/discover")}>پیشنهاد عطر آماده <ChevronLeft size={16}/></a>}
             {step > 0 && <button type="button" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowRight size={18}/> مرحله قبل</button>}
-            <button type="submit" className="btn" disabled={!canContinue || (isLast && !offer.available)}>{isLast ? "افزودن پک به سبد" : "ادامه"} <ArrowLeft size={18}/></button>
+            <button type="submit" className="btn" disabled={!canContinue || (isLast && !offer.available)}>{isLast ? (kits.length?"بررسی پک در سبد":"افزودن پک به سبد") : "ادامه"} <ArrowLeft size={18}/></button>
           </div>
         </form>
       </div>

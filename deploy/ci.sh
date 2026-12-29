@@ -19,6 +19,7 @@ trap - EXIT
 npm run offline
 npm test
 node tests/viewport.mjs
+node tests/kit-cart.mjs
 node tests/accessibility.mjs
 node deploy/package.mjs
 bash tests/deployment.sh
