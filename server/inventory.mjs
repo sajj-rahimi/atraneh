@@ -1,3 +1,4 @@
+import { paymentAdmin } from "./payments.mjs";
 import { createStorage } from "./storage.mjs";
 import { mediaRoutes } from "./media.mjs";
 import { campaignRoutes, initializeCampaigns } from "./campaigns.mjs";
@@ -107,14 +108,15 @@ export function inventoryRoutes(app, db, token, accounts, statusSnapshot) {
   const authorize = staffAuth(app,db,token,accounts);
   if (statusSnapshot) app.get("/operations", {onRequest:authorize}, statusSnapshot);
   app.get("/staff",{onRequest:authorize},async req=>req.staff);
+  paymentAdmin(app,db,authorize,moveStock);
   perfumerRoutes(app,db,authorize);
   campaignRoutes(app,db,authorize);
   const store = createStorage();
   mediaRoutes(app,store,authorize);
   catalogRoutes(app,db,authorize,snapshot,moveStock,store);
   async function queue(client) {
-    const { rows } = await client.query("SELECT code, created, receipt, min(code) OVER (PARTITION BY guest) AS customer FROM demo_orders ORDER BY code DESC");
-    return rows.map(({code, created, receipt, customer}) => ({...receipt, code, customer, created: created.getTime()}));
+    const { rows } = await client.query("SELECT code, created, receipt, destination, min(code) OVER (PARTITION BY guest) AS customer FROM demo_orders WHERE coalesce(receipt->>'payment','paid')='paid' ORDER BY code DESC");
+    return rows.map(({code, created, receipt, customer,destination}) => ({...receipt, ...(destination && {destination}), code, customer, created: created.getTime()}));
   }
   app.get("/fulfillment", { onRequest: authorize }, () => queue(db));
   app.post("/fulfillment", {
@@ -134,6 +136,7 @@ export function inventoryRoutes(app, db, token, accounts, statusSnapshot) {
       await client.query("BEGIN");
       const { code } = req.body;
       const { rows: [row] } = await client.query("SELECT receipt FROM demo_orders WHERE code=$1 FOR UPDATE", [code]);
+      if (row?.receipt.payment && (row.receipt.payment!=="paid" || req.body.stage===-1)) fail(409,"invalid_transition");
       const next = transition(row?.receipt, req.body);
       if (!next) fail(409, "invalid_transition");
       if (next.stage === -1) {

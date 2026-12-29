@@ -1,3 +1,6 @@
+import { Transfer, PrintOrder, paymentLabels } from "./Payments";
+import { shippingFee } from "./shipping";
+import { manualCheckout } from "./navigation";
 import { accountInfo } from "./membership";
 import { fields, latinDigits } from "./address";
 import { SampleFeedback } from "./Studio";
@@ -25,7 +28,7 @@ import "./Cart.css";
 
 const number = (value) => value.toLocaleString("fa-IR");
 const money = (value) => number(value) + " تومان";
-const methods = [
+const baseMethods = [
   {
     label: "ارسال با پست",
     icon: Truck,
@@ -124,7 +127,9 @@ function Orders({ setCart, orders, cases }) {
               })}
             </time>
           </div>
-          {order.reference && <Fulfillment order={order} />}
+          {(order.reference || order.payment) && <Fulfillment order={order} />}
+          {order.payment==="waiting" && <a className="btn" href={href("/success/"+order.code)}>ادامه پرداخت</a>}
+          {order.payment==="paid" && <PrintOrder order={order}/>}
           {order.items.map((item) => (
             <div className="cart-mini" key={item.id}>
               <img src={art(imageKey(item))} alt="" />
@@ -133,7 +138,7 @@ function Orders({ setCart, orders, cases }) {
                 <small>
                   {item.size} × {number(item.qty)}
                 </small>
-                {item.profile && (
+                {item.profile && (!order.payment || order.payment==="paid") && (
                   <a
                     className="cart-text"
                     href={href("/samples")}
@@ -203,16 +208,16 @@ function DeliveryFields({ pickup, onConfirm, values, setValues }) {
     <form id="cart-delivery" autoComplete="off" noValidate onSubmit={submit}>
       <div className="cart-field-title">
         <h2>مشخصات گیرنده</h2>
-        <button
+        {!manualCheckout && <button
           type="button"
           className="cart-prefill cart-text"
           onClick={prefill}
         >
           پر کردن با اطلاعات نمونه
-        </button>
+        </button>}
       </div>
       <small>
-        از اطلاعات ساختگی استفاده کنید. این مشخصات ذخیره یا ارسال نمی‌شوند.
+        {manualCheckout ? "مشخصات گیرنده با ثبت سفارش برای تحویل ذخیره می‌شود." : "از اطلاعات ساختگی استفاده کنید. این مشخصات ذخیره یا ارسال نمی‌شوند."}
       </small>
       {addresses.length>0 && <select className="saved-address" aria-label="انتخاب نشانی ذخیره‌شده" value="" onChange={event=>{
         const address = addresses.find(a=>a.id===event.target.value);
@@ -278,15 +283,16 @@ function Confirmation({ id, orders }) {
         </a>
       </section>
     );
-  const compare = receipt.kit && receipt.stage !== -1;
+  const compare = !receipt.payment && receipt.kit && receipt.stage !== -1;
   return (
     <section className="wrap cart-page">
       <Steps step={3} />
       <div className="cart-end">
-        <Check size={46} strokeWidth={1.2} />
-        <h1>{receipt.stage === -1 ? "سفارش لغو شد" : "سفارش آزمایشی ثبت شد"}</h1>
+        {receipt.payment && receipt.payment!=="paid" ? <CreditCard size={38}/> : <Check size={46} strokeWidth={1.2} />}
+        <h1>{receipt.payment ? paymentLabels[receipt.payment] : receipt.stage === -1 ? "سفارش لغو شد" : "سفارش آزمایشی ثبت شد"}</h1>
         <Fulfillment order={receipt}/>
-        <p>{connected ? "رسید آزمایشی روی سرور ذخیره شد." : "این رسید فقط در همین مرورگر ذخیره شد."} مبلغی از حساب شما کم نشده است.</p>
+        {receipt.payment ? <Transfer order={receipt}/> : <p>{connected ? "رسید آزمایشی روی سرور ذخیره شد." : "این رسید فقط در همین مرورگر ذخیره شد."} مبلغی از حساب شما کم نشده است.</p>}
+        {receipt.payment==="paid" && <PrintOrder order={receipt}/>}
         <dl>
           <div>
             <dt>شماره سفارش</dt>
@@ -330,6 +336,23 @@ function Confirmation({ id, orders }) {
 }
 
 function Payment({ delivery, count, total, onPay, busy, error, quote }) {
+  if (manualCheckout) return <section className="wrap cart-page">
+    <Steps step={2}/>
+    <div className="cart-end payment">
+      <h1>بازبینی سفارش</h1>
+      <p>{number(count)} کالا · {delivery.label} · هزینه تحویل {money(quote.fee)}</p>
+      {quote.discount>0 && <p>تخفیف {money(quote.discount)}</p>}
+      <strong>مبلغ نهایی {money(quote.total)}</strong>
+      <p>{quote.total ? "پس از رزرو، ۳۰ دقیقه برای واریز و ثبت کد پیگیری فرصت داری. سفارش پس از بررسی واریز آماده می‌شود." : "این سفارش نیازی به پرداخت ندارد."}</p>
+      {error && <p role="alert">{error}</p>}
+      <button className="btn" disabled={busy} onClick={onPay}>{quote.total?"رزرو و مشاهده اطلاعات واریز":"ثبت سفارش"}</button>
+      <button className="cart-text" disabled={busy} onClick={()=>navigate("/checkout",true)}>ویرایش تحویل</button>
+    </div>
+  </section>;
+  return <DemoPayment {...{delivery,count,total,onPay,busy,error,quote}}/>;
+}
+
+function DemoPayment({delivery,count,total,onPay,busy,error,quote}) {
   const [failed, setFailed] = useState(false);
   const Icon = failed ? CircleAlert : CreditCard;
   return (
@@ -375,12 +398,19 @@ export default function Cart({ page, id, cart, setCart }) {
   const [applied, apply] = useState(null);
   const [method, setMethod] = useState(0);
   const checkout = page === "checkout";
+  const [rates,setRates] = useState(null);
+  React.useEffect(()=>{
+    if(manualCheckout && checkout) ordersApi("shipping").then(setRates).catch(e=>setError(e.message));
+  },[checkout]);
+  const methods = rates ? [{...baseMethods[0],fee:shippingFee(rates,values.city)},baseMethods[1]] : baseMethods;
+
   React.useEffect(() => {
     if (checkout && id === "payment" && !validated) {
       navigate("/checkout", true);
     }
   }, [checkout, id, validated]);
   if (page === "orders" || page === "success") return <Receipts {...{ page, id, setCart }} />;
+  if(manualCheckout && checkout && !rates) return <section className="wrap cart-end" role="status">{error || "دریافت هزینه ارسال…"}</section>;
   if (!cart.length)
     return (
       <section className="wrap cart-end">
@@ -415,7 +445,7 @@ export default function Cart({ page, id, cart, setCart }) {
     if (coupon && !validCode.test(coupon)) throw new Error(invalid);
     if (connected) {
       const items = cart.map(({id,qty}) => ({id,qty}));
-      return ordersApi("quotes", {items,pickup:method===1,coupon});
+      return ordersApi("quotes", {items,pickup:method===1,coupon,...(manualCheckout && {city:values.city})});
     }
     const amount = coupon ? discountFor(practice().campaigns.find(c=>c.code===coupon),subtotal) : 0;
     if (coupon && !amount) throw new Error(invalid);
@@ -464,7 +494,7 @@ export default function Cart({ page, id, cart, setCart }) {
         if (raw) briefs[item.id] = JSON.parse(raw);
       }
       const receipt = connected
-        ? await ordersApi("demo-orders", { quoteId: quote.id, briefs })
+        ? await ordersApi(manualCheckout?"orders":"demo-orders", { quoteId: quote.id, briefs, ...(manualCheckout && {contact:method===1?{recipient:values.recipient,phone:values.phone}:values}) })
         : localReceipt(briefs);
       for (const id of Object.keys(briefs)) session.setItem("brief:"+id,"");
       const kit = receipt.items.find(item => item.profile);
@@ -630,7 +660,7 @@ export default function Cart({ page, id, cart, setCart }) {
             </a>
           )}
           {error && <p role="alert">{error}</p>}
-          <small>نسخه نمایشی · بدون پرداخت واقعی</small>
+          <small>{manualCheckout?"پرداخت با واریز و تأیید کارگاه":"نسخه نمایشی · بدون پرداخت واقعی"}</small>
         </aside>
       </div>
     </section>

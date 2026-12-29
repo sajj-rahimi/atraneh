@@ -1,3 +1,6 @@
+import { initializePayments, recipient, customerPayments, logPayment } from "./payments.mjs";
+import { shippingFee } from "../src/shipping.js";
+import { minuteLimit } from "./limits.mjs";
 import { initializeMembers, memberRoutes } from "./members.mjs";
 import { sampleRoutes, saveCases } from "./studio.mjs";
 import { applyCoupon } from "./campaigns.mjs";
@@ -11,7 +14,16 @@ import { initializeInventory, moveStock } from "./inventory.mjs";
 const families = products.map(p => p.name);
 const catalog = new Map(stockItems.map(item => [item.sku, item]));
 
-export async function initialize(db) {
+export async function initialize(db,mode="demo") {
+  // A demo server must never write simulated orders into the manual store.
+  await db.query(`CREATE TABLE IF NOT EXISTS store_mode (
+    singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+    mode text NOT NULL CHECK(mode IN ('demo','manual'))
+  )`);
+  const {rows:[existing]}=await db.query("SELECT to_regclass('demo_stock') IS NOT NULL AS legacy");
+  await db.query("INSERT INTO store_mode(mode) VALUES ($1) ON CONFLICT DO NOTHING",[existing.legacy?"demo":mode]);
+  if ((await db.query("SELECT mode FROM store_mode")).rows[0].mode!==mode)
+    throw Error("Checkout mode mismatch. Use a dedicated database for each store.");
   await db.query(`
     CREATE TABLE IF NOT EXISTS staff_activity (
       id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -45,8 +57,9 @@ export async function initialize(db) {
   `);
   await initializeInventory(db);
   await initializeMembers(db);
+  await initializePayments(db);
   for (const [sku, item] of catalog) {
-    await db.query("INSERT INTO demo_stock(sku,price_irr,available) VALUES ($1,$2,25) ON CONFLICT DO NOTHING", [sku, item.price * 10]);
+    await db.query("INSERT INTO demo_stock(sku,price_irr,available) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", [sku, item.price * 10,mode==="manual"?0:25]);
   }
 }
 
@@ -70,7 +83,7 @@ function variant(id, catalog) {
   return { sku: "custom", name: family.name + " · نسخه " + bottle[2], image: family.id, size: "۳۰ میل" };
 }
 
-async function calculate(db, items, pickup, lock = false) {
+async function calculate(db, items, pickup, lock = false, postage=65000) {
   const current = new Map(variants(await readCatalog(db)).map(item => [item.sku, item]));
   const demand = new Map();
   const lines = items.map(({ id, qty }) => {
@@ -88,7 +101,7 @@ async function calculate(db, items, pickup, lock = false) {
     prices.set(row.sku, row.price_irr / 10);
   }
   if (prices.size !== demand.size) reject(409, "out_of_stock");
-  const fee = pickup ? 0 : 65000;
+  const fee = pickup ? 0 : postage;
   let total = fee;
   let count = 0;
   const receiptItems = lines.map(({ sku, ...item }) => {
@@ -110,7 +123,7 @@ function receiptFor(row) {
   return { ...row.receipt, code: row.code, created: row.created.getTime() };
 }
 
-async function commit(db, guest, id, briefs = {}) {
+async function commit(db, guest, id, briefs = {}, config, contact) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -119,25 +132,37 @@ async function commit(db, guest, id, briefs = {}) {
       [guest, id],
     );
     if (!quote) reject(404, "unknown_quote");
-    const previous = await client.query("SELECT * FROM demo_orders WHERE quote_id=$1", [id]);
+    const previous = await client.query("SELECT * FROM demo_orders WHERE quote_id=$1 AND guest=$2", [id,guest]);
     if (previous.rowCount) {
       await client.query("COMMIT");
       return receiptFor(previous.rows[0]);
     }
     if (quote.expired) reject(409, "expired");
+    if (config) {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",[guest]);
+      const holds = await client.query("SELECT code FROM demo_orders WHERE guest=$1 AND receipt->>'payment' IN ('waiting','review') LIMIT 3",[guest]);
+      if(holds.rowCount>=3) reject(409,"too_many_holds");
+    }
     const { items, pickup } = quote.details;
-    const { receipt, demand } = await calculate(client, items, pickup, true);
+    if (Boolean(config)!==Boolean(quote.details.manual)) reject(409,"expired");
+    const destination = config ? recipient(contact,pickup) : null;
+    const fee = config ? shippingFee(config.rates,destination.city) : undefined;
+    const { receipt, demand } = await calculate(client, items, pickup, true,fee);
     await applyCoupon(client,receipt,quote.details.coupon,true);
     if (receipt.items.some((item, index) => item.price !== items[index].price) ||
         receipt.total !== quote.details.total) reject(409, "price_changed");
-    receipt.reference = "DEMO-" + id.slice(0, 8).toUpperCase();
+    if (config) {
+      receipt.payment = receipt.total===0 ? "paid" : "waiting";
+      if(receipt.total>0) receipt.expires = Date.now()+30*60000;
+    } else receipt.reference = "DEMO-" + id.slice(0, 8).toUpperCase();
     const result = await client.query(
-      "INSERT INTO demo_orders(guest, quote_id, total_irr, receipt) VALUES ($1,$2,$3,$4) RETURNING *",
-      [guest, id, receipt.total * 10, receipt],
+      "INSERT INTO demo_orders(guest, quote_id, total_irr, receipt, destination, hold_until) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *",
+      [guest, id, receipt.total * 10, receipt, destination, receipt.expires ? new Date(receipt.expires) : null],
     );
+    if(config) await logPayment(client,result.rows[0].code,receipt.payment,"system");
     await saveCases(client,receiptFor(result.rows[0]),briefs);
     for (const [sku, qty] of demand) {
-      await moveStock(client, sku, -qty, "سفارش آزمایشی", result.rows[0].code);
+      await moveStock(client, sku, -qty, config ? "رزرو سفارش" : "سفارش آزمایشی", result.rows[0].code);
     }
     await client.query("COMMIT");
     return receiptFor(result.rows[0]);
@@ -154,7 +179,7 @@ const line = {
   properties: { id: { type: "string", maxLength: 64 }, qty: { type: "integer", minimum: 1, maximum: 99 } },
 };
 
-export function orderRoutes(app, db, secure) {
+export function orderRoutes(app, db, secure, config=null) {
   app.decorateRequest("guest", null);
   app.addHook("onRequest", async (req, reply) => {
     reply.header("Cache-Control", "private, no-store");
@@ -170,27 +195,35 @@ export function orderRoutes(app, db, secure) {
     }
   });
   memberRoutes(app,db,secure);
+  if(config) customerPayments(app,db,config,moveStock);
   sampleRoutes(app,db);
   app.get("/orders", async req => {
     const { rows } = await db.query("SELECT * FROM demo_orders WHERE guest=$1 ORDER BY code DESC", [req.guest]);
-    return rows.map(receiptFor);
+    return rows.map(row=>({
+      ...receiptFor(row),
+      ...(row.receipt.payment==="waiting" && config ? {instructions:config.instructions}:{}),
+    }));
   });
   app.post("/quotes", {
     schema: { body: {
       type: "object", required: ["items", "pickup"], additionalProperties: false,
-      properties: { coupon: { type:"string", pattern:"^[A-Z0-9][A-Z0-9_-]{2,23}$" }, items: { type: "array", minItems: 1, maxItems: 50, items: line }, pickup: { type: "boolean" } },
+      properties: { city:{type:"string",maxLength:70}, coupon: { type:"string", pattern:"^[A-Z0-9][A-Z0-9_-]{2,23}$" }, items: { type: "array", minItems: 1, maxItems: 50, items: line }, pickup: { type: "boolean" } },
     } },
   }, async req => {
-    const { receipt } = await calculate(db, req.body.items, req.body.pickup);
+    const fee = config ? shippingFee(config.rates,req.body.city) : undefined;
+    const { receipt } = await calculate(db, req.body.items, req.body.pickup,false,fee);
+    if(config) receipt.manual=true;
     await applyCoupon(db,receipt,req.body.coupon);
     const id = randomUUID();
     await db.query("INSERT INTO demo_quotes(id,guest,details) VALUES ($1,$2,$3)", [id, req.guest, receipt]);
     return { ...receipt, id };
   });
-  app.post("/demo-orders", {
+  const reserve = minuteLimit(5);
+  app.post(config ? "/orders" : "/demo-orders", {
+    onRequest:async (req,reply)=>{if(config && !reserve(req.ip,reply)) return reply;},
     schema: { body: {
       type: "object", required: ["quoteId"], additionalProperties: false,
-      properties: { briefs:{type:"object"}, quoteId: { type: "string", format: "uuid" } },
+      properties: { ...(config && {contact:{type:"object"}}), briefs:{type:"object"}, quoteId: { type: "string", format: "uuid" } },
     } },
-  }, req => commit(db, req.guest, req.body.quoteId, req.body.briefs));
+  }, req => commit(db, req.guest, req.body.quoteId, req.body.briefs,config,req.body.contact));
 }

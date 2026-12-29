@@ -1,6 +1,6 @@
 import { Loading } from "./UI";
 import { restorePhotos } from "./uploads";
-import { connected, href, navigate } from "./navigation";
+import { connected, href, navigate, manualCheckout } from "./navigation";
 import { local } from "./store";
 import { art } from "./art";
 import React, { useState, useEffect } from "react";
@@ -143,7 +143,7 @@ function Header({ page, cart }) {
       </div>
       {open && (
         <div className="mobile-links" role="navigation" aria-label="دسترسی سریع">
-          <Nav
+          <Nav page={page}
             items={[
               ["account", "عطرانه من"],
               ["inventory/fulfillment", "مدیریت کارگاه و سفارش‌ها"],
@@ -583,7 +583,7 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
             <a href={href("/guide")}>راهنمای انتخاب رایحه</a>
             <a href={href("/help")}>پرسش‌های متداول</a>
             <a href={href("/help")}>ارسال و حریم خصوصی</a>
-            <small>نسخه نمایشی · بدون پرداخت واقعی</small>
+            <small>{manualCheckout?"واریز با تأیید کارگاه":"نسخه نمایشی · بدون پرداخت واقعی"}</small>
           </div>
         </div>
       </footer>

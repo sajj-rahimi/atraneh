@@ -1,3 +1,4 @@
+import {PrintOrder} from "./Payments";
 import React, { useState } from "react";
 import { PackageCheck, Truck, Search, Store } from "lucide-react";
 import { connected } from "./navigation";
@@ -20,6 +21,8 @@ function Detail({ order, busy, save }) {
   return <article className="stock-pane dispatch-detail">
     <div className="stock-preview"><h2>سفارش {number(order.code)}</h2><span className="stock-status">{stageLabel(order)}</span></div>
     <p>مهمان {number(order.customer ?? 1)} · {order.delivery} · {date(order.created)}</p>
+    {order.destination && <p>{order.destination.recipient} · <bdi>{order.destination.phone}</bdi><br/>{order.destination.city} {order.destination.address} {order.destination.postcode}</p>}
+    <PrintOrder order={order}/><PrintOrder order={order} packing/>
     {order.items.map((item,i) => <div className="stock-event" key={i}>
       <span className="stock-title"><img src={art(item.image)} alt=""/><span>{item.name}<small>{item.size}</small></span></span>
       <b>{number(item.qty)} عدد</b>
@@ -31,7 +34,7 @@ function Detail({ order, busy, save }) {
       {cancel ? <p>{connected || order.reserved ? "با لغو سفارش، کالاها به موجودی قابل فروش برمی‌گردند." : "این سفارش قدیمی بدون تغییر موجودی لغو می‌شود."}</p> :
         shipping && <label>کد رهگیری پستی<input name="tracking" dir="ltr" required pattern="[A-Za-z0-9۰-۹٠-٩\-]{5,40}" title="۵ تا ۴۰ حرف انگلیسی، عدد یا خط تیره" /></label>}
       <button className="btn" disabled={busy}><PackageCheck size={18}/>{cancel ? "تأیید لغو سفارش" : action}</button>
-      {stage < 2 && <button className="dispatch-cancel" type="button" disabled={busy} onClick={() => setCancel(!cancel)}>{cancel ? "بازگشت" : "لغو سفارش"}</button>}
+      {!order.payment && stage < 2 && <button className="dispatch-cancel" type="button" disabled={busy} onClick={() => setCancel(!cancel)}>{cancel ? "بازگشت" : "لغو سفارش"}</button>}
     </form>}
     <h3>روند سفارش</h3>
     {[{stage:0, at:order.created}, ...(order.events || [])].map(event => <div className="stock-event" key={event.stage}>

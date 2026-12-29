@@ -22,11 +22,11 @@ Use Node 24 and a local PostgreSQL database. Run `npm ci` and `npm run build:sto
 | SITE_URL | Public origin for canonical links, the sitemap and cookie security. Defaults to http://localhost:3000 |
 | PORT | Local HTTP port, defaults to 3000 |
 
-The server creates demo tables on first start and seeds 25 units per stock category. Catalog prices initialize the database once. Prices are stored in rials and the checkout displays toman. Guest order access uses a signed HTTP-only cookie valid for 30 days. The server accepts only variant IDs, quantities and pickup choice for quotes. Demo confirmation locks stock and records an order once per quote. Quotes expire after 15 minutes. Stock is committed at confirmation. Checkout contact fields stay in memory. The separate address book saves only explicitly submitted entries.
+In the default demo mode the server creates demo tables on first start and seeds 25 units per stock category. Catalog prices initialize the database once. Prices are stored in rials and the checkout displays toman. Guest order access uses a signed HTTP-only cookie valid for 30 days. The server accepts only variant IDs, quantities and pickup choice for quotes. Demo confirmation locks stock and records an order once per quote. Quotes expire after 15 minutes. Stock is committed at confirmation. Checkout contact fields stay in memory. The separate address book saves only explicitly submitted entries.
 
 Open /shop, /product/tea, /forum/greenley and /sitemap.xml. The React client hydrates the Persian HTML. Private routes use a noindex shell. To test after building, set TEST_DATABASE_URL to a disposable PostgreSQL database with permission to create schemas and run `node --test server/store.test.mjs`.
 
-The GitHub Pages preview, offline file and Nginx container run the static demo. The Fastify server runs the connected version. Both use simulated payments.
+The GitHub Pages preview, offline file and Nginx container run the static demo. The Fastify server runs the connected version. Its default build simulates payments. See [manual bank transfer checkout](CHECKOUT.md) for the separate build, shipping rates, owner approval and refund records.
 
 ## Image uploads and staff access
 

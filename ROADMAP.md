@@ -2,6 +2,8 @@
 
 The [public storefront](https://sajj-rahimi.github.io/atraneh/) runs on GitHub Pages. It demonstrates the customer experience. Prices, stock, shipping and payment results are illustrative. A shopper can change local data and advance a fictional delivery. Keep the demo on its own origin when opening the store.
 
+The [manual checkout pilot](CHECKOUT.md) now covers stock holds, transfer reporting, owner review, city pricing, packing slips and full pre-shipment refund records. The hosted gateway work below is still pending. The public preview remains a separate simulation.
+
 ## 1. Agree on the shop rules
 
 The owner should confirm prices for each size, the three-vial kit, redesigns and refills. Decide whether to credit the kit price toward a full bottle, how long the atelier needs, where pickup happens, and which cancellations and returns are eligible. Approve the catalog, photography, contact details, privacy text and shipping zones. Start merchant onboarding in parallel.

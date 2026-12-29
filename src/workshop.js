@@ -6,7 +6,7 @@ import { transition, quantities } from "./fulfillment";
 import { materials, planBatch } from "./materials";
 import { variants, stockItems } from "./stock";
 import { local } from "./store";
-import { connected } from "./navigation";
+import { connected, manualCheckout } from "./navigation";
 
 const key = "atraneh:workshop-preview";
 export const number = n => n.toLocaleString("fa-IR");
@@ -190,13 +190,14 @@ export async function workshop(token, route, change) {
     if (!response.ok) throw new Error(result.message);
     return result;
   }
-  if (change) {
+  if (change?.payment && route==="fulfillment") await request("payments",change.payment);
+  else if (change) {
     const result = await request(route, change);
     return route === "inventory" ? { stock: result } : result;
   }
   const staff = await request("staff");
   if (staff.role==="perfumer") return {staff,stock:[],cases:await request("perfumer")};
   if (staff.role==="fulfillment") return {staff,stock:[],orders:await request("fulfillment")};
-  const [stock, supplies, purchases, orders, catalog, campaigns, cases, operations, activity] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null),request("activity").catch(()=>null)]);
-  return { staff,operations,activity,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
+  const [stock, supplies, purchases, orders, catalog, campaigns, cases, operations, activity, payments] = await Promise.all([request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null),request("activity").catch(()=>null),manualCheckout?request("payments"):null]);
+  return { staff,operations,activity,payments,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
 }

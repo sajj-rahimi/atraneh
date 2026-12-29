@@ -1,3 +1,4 @@
+import {Ledger} from "./Payments";
 import WorkshopNav, { tabs } from "./WorkshopNav";
 import Studio from "./Studio";
 import Insights from "./Insights";
@@ -91,6 +92,9 @@ function Editor({ item, save, busy, error, close, suppliers }) {
 
 const filters = { all: "همه", low: "رو به اتمام", empty: "ناموجود", capacity: "ظرفیت کارگاه" };
 const messages = {
+  stale_payment:"وضعیت پرداخت تغییر کرده است. فهرست را تازه‌سازی کن.",
+  invalid_reference:"کد پیگیری با گزارش واریز تطابق ندارد.",
+  duplicate_reference:"این کد قبلاً برای تراکنش دیگری ثبت شده است.",
   invalid_transition: "مرحله یا کد رهگیری معتبر نیست. فهرست را تازه‌سازی کن.",
   duplicate_campaign: "این کد قبلاً ثبت شده است.",
   duplicate_product: "این کد قبلاً ثبت شده است. کد دیگری انتخاب کن.",
@@ -238,6 +242,7 @@ export default function Inventory({ section }) {
       {tab === "campaigns" && <Campaigns campaigns={data.campaigns} busy={busy} save={load}/>}
       {tab === "catalog" && <CatalogEditor token={token} catalog={data.catalog} busy={busy} save={load}/>}
       {tab === "pricing" && <Pricing stockItems={stockItems} stock={data.stock} busy={busy} save={load}/>}
+      {tab === "fulfillment" && data.payments && <Ledger payments={data.payments} busy={busy} save={load}/>}
       {tab === "fulfillment" && <Dispatch initialCode={orderCode} orders={data.orders} busy={busy} save={load}/>}
       {tab === "reports" && <Reports data={data} busy={busy}/>}
       {tab === "batches" && <Production data={data} busy={busy} save={load}/>}

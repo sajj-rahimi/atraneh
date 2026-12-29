@@ -46,7 +46,7 @@ export function normalizeAddress(data) {
   const result = {};
   for (const field of fields) {
     const raw = data?.[field.name];
-    if (typeof raw !== "string" || raw.length > (field.name==="address" ? 220 : 70)) return null;
+    if (typeof raw !== "string" || raw.includes("\0") || raw.length > (field.name==="address" ? 220 : 70)) return null;
     const value = field.numeric ? latinDigits(raw.trim()).replace(/[ –-]/g,"") : raw.trim();
     if (!field.valid(value)) return null;
     result[field.name] = value;

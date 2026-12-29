@@ -77,3 +77,4 @@ export function render(path, origin, offers = publicOffers([]), catalog = initia
   </>);
   return { status: 200, head, body: renderToString(<App initialCatalog={catalog} initialOffers={offers} initialPath={path.slice(1) || "home"} />) };
 }
+export { manualCheckout } from "../src/navigation.js";

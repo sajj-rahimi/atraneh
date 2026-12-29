@@ -1,5 +1,5 @@
 import { useAvailability } from "./availability";
-import { connected, href } from "./navigation";
+import { connected, href, manualCheckout } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ChevronLeft, ClipboardList, Compass, FlaskConical,
@@ -98,7 +98,12 @@ export default function Support({ products }) {
   useEffect(() => { resultHeading.current?.focus(); }, [revision]);
   const category = questionBank.find(group => group.id === categoryId);
   const active = topics.find(topic => topic.id === result?.topic);
-  const faq = answers.find(answer => answer.id === result?.faq);
+  const matched = answers.find(answer => answer.id === result?.faq);
+  const faq = manualCheckout && matched?.id==="delivery"
+    ? {...matched,answer:"هزینه پست بر اساس شهر محاسبه می‌شود. تحویل حضوری رایگان است."}
+    : manualCheckout && matched?.id==="orders"
+    ? {...matched,question:"سفارشم کجاست؟",answer:"در سفارش‌های من می‌توانی واریز را ثبت کنی و مرحله ارسال را ببینی."}
+    : matched;
 
   function select(next, question = "") {
     show({ ...next, question });

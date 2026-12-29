@@ -1,4 +1,9 @@
 export function stageLabel(order) {
+  if (order.payment && order.payment!=="paid") return ({
+    waiting:"در انتظار واریز",review:"بررسی واریز",expired:"رزرو منقضی شد",
+    cancelled:"لغو شد",refunded:"بازپرداخت شد",rejected:"رد واریز"
+  })[order.payment];
+  if (order.payment==="paid" && !order.stage) return "پرداخت تأیید شد";
   return ({
     [-1]: "لغو شد", 0: "رزرو شد", 1: "در حال آماده‌سازی",
     2: order.pickup ? "آماده دریافت از کارگاه" : "تحویل به پست", 3: "تحویل شد",

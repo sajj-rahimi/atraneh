@@ -10,7 +10,7 @@ export async function saveCases(client,order,briefs) {
 
 async function list(db,guest) {
   const {rows} = await db.query(`SELECT s.details FROM demo_studio s JOIN demo_orders o USING(code)
-    WHERE COALESCE(o.receipt->>'stage','0') <> '-1' AND ($1::uuid IS NULL OR o.guest=$1)
+    WHERE COALESCE(o.receipt->>'payment','paid')='paid' AND COALESCE(o.receipt->>'stage','0') <> '-1' AND ($1::uuid IS NULL OR o.guest=$1)
     ORDER BY s.code DESC,s.item`,[guest||null]);
   return rows.map(r=>guest ? guestView(r.details) : r.details);
 }
@@ -23,7 +23,7 @@ async function change(req,reply,db,staff) {
   try {
     await client.query("BEGIN");
     const {rows:[row]} = await client.query(`SELECT s.details FROM demo_studio s JOIN demo_orders o USING(code)
-      WHERE s.code=$1 AND s.item=$2 AND COALESCE(o.receipt->>'stage','0') <> '-1'
+      WHERE s.code=$1 AND s.item=$2 AND COALESCE(o.receipt->>'payment','paid')='paid' AND COALESCE(o.receipt->>'stage','0') <> '-1'
       AND ($3::uuid IS NULL OR o.guest=$3) FOR UPDATE`,[input.code,input.id,staff?null:req.guest]);
     const updated = updateCase(row?.details,input,staff);
     if (!updated) {

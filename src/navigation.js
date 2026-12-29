@@ -15,3 +15,5 @@ export function navigate(path, replace = false) {
   else history.pushState(null, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
+
+export const manualCheckout = connected && import.meta.env.VITE_CHECKOUT_MODE === "manual";

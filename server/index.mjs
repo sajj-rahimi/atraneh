@@ -1,3 +1,5 @@
+import { manualConfig, expireHolds } from "./payments.mjs";
+import { moveStock } from "./inventory.mjs";
 import { apiLimits } from "./limits.mjs";
 import { operations } from "./operations.mjs";
 import { readCatalog } from "./catalog.mjs";
@@ -7,7 +9,7 @@ import serve from "@fastify/static";
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathsFor, render } from "../build/ssr/render.js";
+import { pathsFor, render, manualCheckout } from "../build/ssr/render.js";
 import { currentOffers, inventoryRoutes } from "./inventory.mjs";
 import { initialize, orderRoutes } from "./orders.mjs";
 
@@ -16,9 +18,15 @@ if (!DATABASE_URL || !COOKIE_SECRET || COOKIE_SECRET.length < 32) {
   throw new Error("Set DATABASE_URL and a COOKIE_SECRET of at least 32 characters");
 }
 const { origin, protocol } = new URL(SITE_URL);
+const config = manualCheckout ? manualConfig(process.env) : null;
+if ((process.env.CHECKOUT_MODE || "demo") !== (manualCheckout ? "manual" : "demo"))
+  throw Error("CHECKOUT_MODE must match the storefront build");
 const db = new pg.Pool({ connectionString: DATABASE_URL, connectionTimeoutMillis: 2500 });
 db.on("error", () => console.error("PostgreSQL connection lost"));
-await initialize(db);
+const staff=JSON.parse(process.env.STAFF_ACCOUNTS || "[]");
+if (config && !(process.env.INVENTORY_TOKEN?.length>=32 || staff.some(account=>account.role==="owner")))
+  throw Error("An owner account is required for payment review");
+await initialize(db,manualCheckout?"manual":"demo");
 const app = Fastify({ trustProxy: process.env.TRUSTED_PROXY_CIDRS?.split(",") || false, bodyLimit: 16384, ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
 apiLimits(app);
 const statusSnapshot = operations(app, db);
@@ -30,8 +38,8 @@ app.setErrorHandler((error, req, reply) => {
   return reply.code(500).send({ message: "internal_error" });
 });
 await app.register(cookie, { secret: COOKIE_SECRET });
-await app.register(async api => orderRoutes(api, db, protocol === "https:"), { prefix: "/api" });
-await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN, JSON.parse(process.env.STAFF_ACCOUNTS || "[]"), statusSnapshot), { prefix: "/api" });
+await app.register(async api => orderRoutes(api, db, protocol === "https:",config), { prefix: "/api" });
+await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN, staff, statusSnapshot), { prefix: "/api" });
 const root = resolve("build/store");
 const shell = readFileSync(resolve(root, "index.html"), "utf8");
 await app.register(serve, { root, serve: false });
@@ -56,6 +64,11 @@ app.get("/*", async (req, reply) => {
     .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>');
   return reply.code(status).type("text/html").send(html);
 });
-app.addHook("onClose", () => db.end());
+let timer;
+if(config) {
+  await expireHolds(db,moveStock);
+  timer=setInterval(()=>expireHolds(db,moveStock).catch(()=>console.error("Stock release failed")),30000).unref();
+}
+app.addHook("onClose", () => { clearInterval(timer); return db.end(); });
 await app.listen({ host: process.env.HOST || "127.0.0.1", port: Number(process.env.PORT || 3000) });
 for (const signal of ["SIGINT","SIGTERM"]) process.once(signal, () => app.close());
