@@ -11,6 +11,8 @@ Use Node 22.12+ and run the following from the repository root.
 - `node --test tests/*.test.mjs` checks the support routing.
 - `npm run samples` refreshes glass/. Commit the updated Glass assets and entry with the source for GitHub Pages.
 
+For the connected store, see [Deployment](DEPLOYMENT.md) for the local Compose pilot, automated checks and Liara package.
+
 ## Server-rendered Glass development
 
 Use Node 24 and a local PostgreSQL database. Run `npm ci` and `npm run build:store`. Set the following environment variables in your shell, then run `npm start`.
@@ -170,7 +172,7 @@ The preview runs entirely in the browser. It routes stock questions to a product
 
 The current Glass preview has a fragrance forum at `glass/#/forum`. It features a Greenley editorial and a separate thread for each store fragrance. Posts in this static demo are stored in the current browser. Cross-device or shared posts require a backend and moderation.
 
-## Deploy Glass on Liara
+## Deploy the static Glass demo on Liara
 
 The standalone frontend lives at the domain root. For example, the forum is at /#/forum. The repository's root index.html redirects GitHub Pages visitors. Vite builds the actual storefront into dist/.
 

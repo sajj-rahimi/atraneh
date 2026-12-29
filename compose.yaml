@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Run node deploy/init.mjs}
+      DB_PASSWORD: ${DB_PASSWORD:?Missing database password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  store:
+    image: ${STORE_IMAGE:-atraneh:pilot}
+    build:
+      context: .
+      dockerfile: Dockerfile.store
+      args:
+        VITE_CHECKOUT_MODE: manual
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://atraneh:${DB_PASSWORD}@db:5432/atraneh
+      CHECKOUT_MODE: manual
+      SITE_URL: http://127.0.0.1:${PILOT_PORT:-3080}
+      COOKIE_SECRET: ${COOKIE_SECRET:?Missing cookie secret}
+      INVENTORY_TOKEN: ${INVENTORY_TOKEN:?Missing owner token}
+      SHIPPING_TOMAN: ${SHIPPING_TOMAN:?Missing shipping rates}
+      TRANSFER_INSTRUCTIONS: ${TRANSFER_INSTRUCTIONS:?Missing payment instructions}
+    ports:
+      - "127.0.0.1:${PILOT_PORT:-3080}:3000"
+    volumes:
+      - uploads:/data/uploads
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  pgdata:
+  uploads:
