@@ -1,0 +1,20 @@
+[Unit]
+Description=Verify a private Atraneh database and image backup
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/var/lib/atraneh-backups /srv/atraneh/uploads
+
+[Service]
+Type=oneshot
+User=atraneh-backup
+Group=atraneh-backup
+WorkingDirectory=/opt/atraneh
+EnvironmentFile=/etc/atraneh/backup.env
+ExecStart=/usr/bin/bash /opt/atraneh/deploy/nightly.sh
+TimeoutStartSec=2h
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/atraneh-backups /var/lib/atraneh-status

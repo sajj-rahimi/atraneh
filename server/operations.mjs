@@ -1,15 +1,8 @@
+import {backupHealth} from "./backup-policy.mjs";
 import { access, constants, mkdir } from "node:fs/promises";
 
 export function operations(app, db, env = process.env) {
   let requests = 0, errors = 0;
-  app.addHook("onRequest", async (_, reply) => {
-    reply.headers({
-      "X-Content-Type-Options": "nosniff",
-      "X-Frame-Options": "DENY",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
-      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    });
-  });
   app.addHook("onResponse", async (req, reply) => {
     if (req.routeOptions.url?.startsWith("/health/")) return;
     requests++;
@@ -37,5 +30,5 @@ export function operations(app, db, env = process.env) {
     const ok = database && uploads !== "unavailable";
     return reply.header("Cache-Control","no-store").code(ok ? 200 : 503).send({ok});
   });
-  return snapshot;
+  return async()=>({...await snapshot(),backup:await backupHealth(env.BACKUP_STATUS_FILE)});
 }

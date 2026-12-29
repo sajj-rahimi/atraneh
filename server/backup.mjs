@@ -1,7 +1,8 @@
+import {retention,rotate,writeStatus} from "./backup-policy.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, createReadStream, openSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rename, writeFile } from "node:fs/promises";
+import { lstat,rm,mkdir, mkdtemp, readFile, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createStorage, mediaKey } from "./storage.mjs";
 import { photoId } from "../src/media.js";
@@ -32,34 +33,42 @@ async function digest(path) {
   for await (const chunk of createReadStream(path)) hash.update(chunk);
   return hash.digest("hex");
 }
-async function backup() {
+async function backup(scheduled=false) {
   const root = resolve(BACKUP_DIR || "data/backups");
-  await mkdir(root,{recursive:true});
+  const keep=scheduled?retention(process.env.BACKUP_KEEP):null;
+  if(scheduled) {
+    if(!BACKUP_DIR || !(await lstat(root)).isDirectory()) throw Error("Missing backup directory");
+    if(!PGDATABASE) throw Error("Missing PGDATABASE");
+  } else await mkdir(root,{recursive:true});
   const dir = await mkdtemp(join(root,".partial-"));
-  const file = openSync(join(dir,dump),"wx");
-  try { pg(PGDATABASE,"pg_dump",["-Fc","--no-acl","--no-owner"],undefined,file); }
-  finally { closeSync(file); }
-  const store = createStorage();
-  const ids = JSON.parse(query(PGDATABASE,"SELECT coalesce(json_agg(details),'[]') FROM demo_products"))
-    .flatMap(item=>[item.photo,...(item.gallery || [])]).filter(id=>photoId.test(id));
-  const keys = new Set(await store.list().catch(error=>{
-    if (store.driver==="local" && error.code==="ENOENT" && !ids.length) return [];
-    throw error;
-  }));
-  for (const id of ids) for (const size of ["small","medium","large"]) {
-    if (!keys.has(id+"-"+size+".webp")) throw Error("Missing photo variant for "+id);
-  }
-  const files = {[dump]:await digest(join(dir,dump))};
-  for (const key of keys) {
-    const bytes = await store.get(key);
-    if (!bytes?.length) throw Error("Missing image "+key);
-    await writeFile(join(dir,key),bytes,{flag:"wx"});
-    files[key] = await digest(join(dir,key));
-  }
-  await writeFile(join(dir,"manifest.json"), JSON.stringify({version:1,files},null,2));
-  const destination = join(root,new Date().toISOString().replaceAll(":","-")+"-"+dir.slice(-6));
-  await rename(dir,destination);
-  console.log(destination);
+  try {
+    const file = openSync(join(dir,dump),"wx");
+    try { pg(PGDATABASE,"pg_dump",["-Fc","--no-acl","--no-owner","--exclude-table-data=public.member_sessions"],undefined,file); }
+    finally { closeSync(file); }
+    const store = createStorage();
+    const ids = JSON.parse(query(PGDATABASE,"SELECT coalesce(json_agg(details),'[]') FROM demo_products"))
+      .flatMap(item=>[item.photo,...(item.gallery || [])]).filter(id=>photoId.test(id));
+    const keys = new Set(await store.list().catch(error=>{
+      if (!scheduled && store.driver==="local" && error.code==="ENOENT" && !ids.length) return [];
+      throw error;
+    }));
+    for (const id of ids) for (const size of ["small","medium","large"]) {
+      if (!keys.has(id+"-"+size+".webp")) throw Error("Missing photo variant for "+id);
+    }
+    const files = {[dump]:await digest(join(dir,dump))};
+    for (const key of keys) {
+      const bytes = await store.get(key);
+      if (!bytes?.length) throw Error("Missing image "+key);
+      await writeFile(join(dir,key),bytes,{flag:"wx"});
+      files[key] = await digest(join(dir,key));
+    }
+    await writeFile(join(dir,"manifest.json"), JSON.stringify({version:1,files,...(scheduled && {schedule:PGDATABASE})},null,2));
+    await verify(dir);
+    const destination = join(root,new Date().toISOString().replaceAll(":","-")+"-"+dir.slice(-6));
+    await rename(dir,destination);
+    if(scheduled) await rotate(root,destination,keep,PGDATABASE);
+    console.log(destination);
+  } finally { await rm(dir,{recursive:true,force:true}); }
 }
 async function verify(dir) {
   const {version,files} = JSON.parse(await readFile(join(dir,"manifest.json"),"utf8"));
@@ -90,7 +99,14 @@ async function restore(dir, keys) {
   } finally { closeSync(file); }
   console.log("Restored database and "+keys.length+" images");
 }
-if (action === "backup") await backup();
+if(action==="scheduled") {
+  try {await backup(true);}
+  catch(error) {
+    await writeStatus(process.env.BACKUP_STATUS_FILE,false).catch(()=>console.error("Cannot publish backup failure status"));
+    throw error;
+  }
+  await writeStatus(process.env.BACKUP_STATUS_FILE,true);
+} else if (action === "backup") await backup();
 else if (source && ["verify","restore"].includes(action)) {
   const keys = await verify(source);
   if (action==="restore") await restore(source,keys);

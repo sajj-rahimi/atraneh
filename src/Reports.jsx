@@ -9,6 +9,7 @@ const actions = {
   batches:"ثبت تولید", pricing:"تغییر قیمت و فروش", catalog:"ثبت تغییرات کاتالوگ",
   campaigns:"تغییر تخفیف", fulfillment:"تغییر وضعیت سفارش", formulas:"ثبت در کتابخانه", perfumer:"ویرایش پرونده عطر", media:"بارگذاری تصویر",
 };
+const backupStates={unconfigured:"تنظیم نشده",verified:"تأیید شده",failed:"اجرای ناموفق",stale:"بیش از ۳۶ ساعت گذشته",unknown:"وضعیت نامشخص"};
 const roles = {owner:"مدیر",perfumer:"عطرساز",fulfillment:"ارسال سفارش"};
 
 function money(value) {
@@ -80,6 +81,10 @@ export default function Reports({ data, busy }) {
       {!ops ? <p>دریافت وضعیت سرور ممکن نشد.</p> : <>
         <div className="stock-event">پایگاه داده<strong>{ops.database ? "متصل" : "قطع"}</strong></div>
         <div className="stock-event">فضای تصاویر<strong>{ops.uploads === "local" ? "محلی · در دسترس" : ops.uploads === "s3-unchecked" ? "ابری · بررسی نشده" : "خارج از دسترس"}</strong></div>
+        {ops.backup && <div className="stock-event">
+          <span>پشتیبان‌گیری خودکار{ops.backup.verified && <small>آخرین تأیید · {new Date(ops.backup.verified).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"})}</small>}</span>
+          <strong>{backupStates[ops.backup.state]}</strong>
+        </div>}
         <p>از آخرین راه‌اندازی این سرور · {number(Math.floor(ops.uptime/60))} دقیقه</p>
         <div className="stock-event">درخواست‌ها<strong>{number(ops.requests)}</strong></div>
         <div className="stock-event">خطاهای سرور<strong>{number(ops.errors)}</strong></div>

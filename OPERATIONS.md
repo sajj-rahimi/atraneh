@@ -10,7 +10,7 @@ Dockerfile.store probes readiness every 30 seconds. Configure your host to alert
 
 ## Make a private backup
 
-Run from a checkout with Node 24 and npm ci on a trusted host with access to the actual uploads. Install matching PostgreSQL client tools or set PG_TOOLS_CONTAINER to the running PostgreSQL container name for local socket access. The store image itself has no database tools. Use a dedicated store database and the same storage settings as the store. Pause writes and photo changes until verification finishes to keep both sources consistent.
+Run from a checkout with Node 24 and npm ci on a trusted host with access to the actual uploads. Install matching PostgreSQL client tools or set PG_TOOLS_CONTAINER to the running PostgreSQL container name for local socket access. The store image itself has no database tools. Use a dedicated store database and the same storage settings as the store. Schedule during low traffic. PostgreSQL takes a consistent dump. Uploaded photo keys are immutable and copied after the dump. Do not prune or replace media while a backup is running. Pause writes for an exact maintenance snapshot.
 
 ```sh
 export PGUSER=atraneh PGDATABASE=atraneh
@@ -21,9 +21,39 @@ archive=$(npm run --silent backup) && npm run backup:verify -- "$archive"
 
 Set libpq variables separately from DATABASE_URL. Use a private .pgpass file for native tools. With PG_TOOLS_CONTAINER unset PGHOST and PGPORT for the container socket and use container-side credentials. For cloud images set STORAGE_DRIVER=s3 and the variables in [Storage](STORAGE.md). Backups then incur list and download requests.
 
-Each successful run prints a new directory containing a custom PostgreSQL dump, uploaded WebP variants and SHA-256 checksums. Verification reads the archive directory and checks file hashes. It does not authenticate the source or prove full recoverability. Failed runs can leave private .partial-* directories. Keep secrets and deployment configuration separately.
+Each successful run prints a new directory containing a custom PostgreSQL dump, uploaded WebP variants and SHA-256 checksums. The command checks file hashes and the PostgreSQL archive index before publishing the directory. New dumps omit public.member_sessions rows so restored members sign in again. Verification does not authenticate the source or prove full recoverability. Normal failures clean up the temporary directory. An interrupted host may leave private .partial-* directories. Keep secrets and deployment configuration separately.
 
 Backups contain customer data and are **unencrypted**. Use encrypted storage, restrict access and keep an encrypted copy off-host. Never put backups under public, glass or source control. At deployment schedule nightly backups, alert on failures, and rehearse a restore monthly. A nightly schedule can lose up to a day of orders. Consider PostgreSQL point-in-time recovery before taking real payments.
+
+## Automated nightly backups
+
+Use the [timer](deploy/atraneh-backup.timer) and [service](deploy/atraneh-backup.service) on a Linux host with systemd. These files do nothing until installed. The default run is at 03:00 Tehran time plus up to five minutes of jitter. A persistent timer catches up after downtime. Use a single scheduler per database.
+
+1. Install the project at /opt/atraneh with dependencies, Node 24 on the system path, Bash, util-linux flock and PostgreSQL client tools matching the database. Run the job as a dedicated unprivileged atraneh-backup user and group. Give it read access to the code and uploaded images. Use a database role that can read all application tables and sequences. The job requires no application session keys or Docker socket.
+2. Provision a private encrypted backup volume at /var/lib/atraneh-backups owned by atraneh-backup with mode 0700. Use a different directory per database and environment. Verify the upload mount at /srv/atraneh/uploads. Adjust RequiresMountsFor, ReadWritePaths and WorkingDirectory in the service if paths differ. Check mount availability on the host since an empty directory may hide a missing mount.
+3. Copy [the example](deploy/backup.env.example) to /etc/atraneh/backup.env outside Git and set actual paths and connection details. Keep that file root-only. Give the backup account its own mode 0600 PGPASSFILE. For S3, set the same bucket and endpoint with read-only list and download credentials.
+4. Create /var/lib/atraneh-status owned by atraneh-backup with a setgid group readable by the app and mode 2750. Set BACKUP_STATUS_FILE on both services. In containers mount only the status directory read-only into the web service and use the corresponding container path. The status file uses mode 0640. Never mount private archives into the web process.
+5. From the checkout run the following as a system administrator after configuring the paths.
+
+```sh
+install -m 0644 deploy/atraneh-backup.service deploy/atraneh-backup.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl start atraneh-backup.service
+journalctl -u atraneh-backup.service -n 20
+```
+
+Verify the first archive and rehearse recovery before enabling the schedule.
+
+```sh
+systemctl enable --now atraneh-backup.timer
+systemctl list-timers atraneh-backup.timer
+```
+
+On a managed platform without systemd, schedule `bash deploy/nightly.sh` on a compatible runner with the same environment and private storage. The storefront container alone lacks these tools. For a UTC scheduler use 23:30 UTC for 03:00 Tehran under the current offset. The wrapper takes a nonblocking directory lock. Use a filesystem supporting flock. Alert on any nonzero exit through the host scheduler.
+
+BACKUP_KEEP defaults to 14 successful scheduled archives and accepts 1 through 3650. Rotation runs only after successful verification. It skips manual copies, other database names, unknown directories, partial runs and directories with unexpected files. Keep a separate encrypted off-host copy.
+
+The owner can check **گزارش انبار → وضعیت فروشگاه**. A missing configuration, unreadable status, failed run or verification older than 36 hours is flagged separately. Failure preserves the previous verification timestamp. A failure before the script starts may only appear as a stale timestamp. Readiness remains independent of backup status.
 
 ## Rehearse recovery
 
@@ -39,6 +69,12 @@ npm run restore -- "$archive"
 The example uses native clients. With Docker create the database inside the database container instead. The restore checks hashes first, rejects existing user relations or an existing directory, copies images locally and restores SQL in a single transaction. If a failure leaves a directory, inspect it and retry with a fresh path. Check order totals, stock and product photos in staging with DATABASE_URL pointing to the restored database, STORAGE_DRIVER=local and STORAGE_PATH pointing to the recovered files. Ensure the server user owns the restored files. For S3 follow the migration guide before switching traffic. Keep the original database and volume until recovery is confirmed.
 
 Run `bash tests/recovery.sh <disposable-postgres-container>` for a small round-trip test using temporary databases and sample images.
+
+## Connected browser security
+
+Set SITE_URL to the exact public origin, including the correct port for local development. Redirect alternate hostnames and HTTP to the canonical HTTPS origin at the proxy. Public manual checkout requires an HTTPS origin. For HTTPS origins the server sends a one-year HSTS policy for that host. Confirm HTTPS and certificate renewal before serving public traffic.
+
+The connected server rejects browser writes with mismatched origins or cross-site fetch metadata. Non-browser clients still need the existing request headers and credentials. The content security policy uses same-origin scripts and connections, permits local inline styling and image previews, and blocks embedding. Keep external provider integrations under review when adding payment or analytics services. Workshop HTML and private API data are marked no-store. The static Pages preview does not run these server controls.
 
 ## Staff access and request limits
 

@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily verified Atraneh backup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Tehran
+Persistent=true
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target

@@ -1,3 +1,4 @@
+import {secureRequests,siteOrigin} from "./security.mjs";
 import { manualConfig, expireHolds } from "./payments.mjs";
 import { moveStock } from "./inventory.mjs";
 import { apiLimits } from "./limits.mjs";
@@ -17,22 +18,27 @@ const { DATABASE_URL, COOKIE_SECRET, SITE_URL = "http://localhost:3000" } = proc
 if (!DATABASE_URL || !COOKIE_SECRET || COOKIE_SECRET.length < 32) {
   throw new Error("Set DATABASE_URL and a COOKIE_SECRET of at least 32 characters");
 }
-const { origin, protocol } = new URL(SITE_URL);
+const site=siteOrigin(SITE_URL,manualCheckout);
+const {origin,protocol}=site;
 const config = manualCheckout ? manualConfig(process.env) : null;
 if ((process.env.CHECKOUT_MODE || "demo") !== (manualCheckout ? "manual" : "demo"))
   throw Error("CHECKOUT_MODE must match the storefront build");
 const db = new pg.Pool({ connectionString: DATABASE_URL, connectionTimeoutMillis: 2500 });
 db.on("error", () => console.error("PostgreSQL connection lost"));
-const staff=JSON.parse(process.env.STAFF_ACCOUNTS || "[]");
+let staff;
+try {staff=JSON.parse(process.env.STAFF_ACCOUNTS || "[]");}
+catch {throw Error("Invalid STAFF_ACCOUNTS JSON");}
+if(!Array.isArray(staff)) throw Error("Invalid STAFF_ACCOUNTS");
 if (config && !(process.env.INVENTORY_TOKEN?.length>=32 || staff.some(account=>account.role==="owner")))
   throw Error("An owner account is required for payment review");
 await initialize(db,manualCheckout?"manual":"demo");
 const app = Fastify({ trustProxy: process.env.TRUSTED_PROXY_CIDRS?.split(",") || false, bodyLimit: 16384, ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
+secureRequests(app,site);
 apiLimits(app);
 const statusSnapshot = operations(app, db);
 app.setErrorHandler((error, req, reply) => {
   if (error.statusCode >= 400 && error.statusCode < 500) {
-    return reply.code(error.statusCode).send({ message: error.message });
+    return reply.code(error.statusCode).send({ message: /^[a-z][a-z0-9_]{0,63}$/.test(error.message)?error.message:"invalid_input" });
   }
   req.log.error(error);
   return reply.code(500).send({ message: "internal_error" });
