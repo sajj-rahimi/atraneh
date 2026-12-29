@@ -524,3 +524,38 @@ test("moderation protects pending posts and password changes revoke existing ses
   assert.equal((await login(false,pass)).statusCode,401);
   assert.equal((await login(false,next)).statusCode,200);
 });
+
+test("one-use recovery, session revocation and account deletion",async t=>{
+  const schema="privacy_"+randomUUID().replaceAll("-","");
+  const db=new pg.Pool({connectionString:process.env.TEST_DATABASE_URL,options:"-c search_path="+schema});
+  const app=Fastify();
+  await db.query("CREATE SCHEMA "+schema);
+  t.after(async()=>{await app.close();await db.query("DROP SCHEMA "+schema+" CASCADE");await db.end();});
+  await initialize(db);
+  await app.register(cookie,{secret:randomUUID()});
+  await app.register(async api=>orderRoutes(api,db,false));
+  const send=(url,payload,cookie="")=>app.inject({url,method:payload?"POST":"GET",payload,headers:{cookie,"x-atraneh":"store"}});
+  const username="privacy",password=randomUUID(),next=randomUUID();
+  const login=async(register,password)=>{
+    const res=await send("/account/login",{username,password,register});
+    return "atr_member="+res.cookies.find(c=>c.name==="atr_member").value;
+  };
+  const first=await login(true,password),second=await login(false,password);
+  const devices=(await send("/account/devices",null,first)).json();
+  assert.equal(devices.length,2);
+  await send("/account/privacy",{action:"revoke",current:password,device:devices.find(d=>!d.current).device},first);
+  assert.equal((await send("/account",null,second)).json().guest,true);
+  const {code}=(await send("/account/privacy",{action:"recovery",current:password},first)).json();
+  assert.equal(code.length,48);
+  const recover=()=>send("/account/recover",{username,code,password:next});
+  assert.equal((await recover()).statusCode,200);
+  assert.equal((await recover()).statusCode,400);
+  assert.equal((await send("/account",null,first)).json().guest,true);
+  const session=await login(false,next);
+  const ticket=(await send("/requests",{action:"create",kind:"help",text:"help"},session)).json();
+  const remove=()=>send("/account/privacy",{action:"delete",current:next},session);
+  assert.equal((await remove()).statusCode,409);
+  await send("/requests",{action:"close",revision:0,id:ticket.id,text:"done"},session);
+  assert.equal((await remove()).json().deleted,true);
+  for(const table of ["members","member_sessions","service_cases"]) assert.equal((await db.query("SELECT * FROM "+table)).rowCount,0);
+});

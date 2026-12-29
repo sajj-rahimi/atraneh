@@ -1,3 +1,4 @@
+import {Privacy,Recovery} from "./Privacy";
 import {Confirm} from "./UI";
 import React, { useEffect, useState } from "react";
 import { Fingerprint, MapPin, UserRound } from "lucide-react";
@@ -9,6 +10,7 @@ import { currentPassport, passportTitle, restorePassport } from "./Bespoke";
 import "./membership.css";
 
 export default function Membership() {
+  const [unread,setUnread]=useState(0);
   const [user,setUser] = useState(null);
   const [register,setRegister] = useState(false);
   const [busy,setBusy] = useState(false);
@@ -24,6 +26,7 @@ export default function Membership() {
     try {
       const next=await task();
       setUser(next);
+      if(connected) ordersApi("notices").then(rows=>setUnread(rows.filter(n=>!n.seen).length)).catch(()=>setUnread(0));
       const thread=new URLSearchParams(location.search).get("thread");
       if(connected && next.username && thread && /^[a-z0-9-]+$/.test(thread)) location.replace(href("/forum/"+thread));
       setEditing(false);
@@ -62,6 +65,7 @@ export default function Membership() {
   }
   const passport = user?.passport;
   return <section className="member-panel" aria-busy={busy}>
+    {unread>0&&<p><a className="cart-text" href={href("/requests")}>{unread.toLocaleString("fa-IR")} اعلان خوانده‌نشده · مشاهده پیام‌ها</a></p>}
     {!user ? error ? <button onClick={()=>run(accountInfo)}>تلاش دوباره</button> : <p>در حال بررسی حساب…</p>
     : user.guest ? <form onSubmit={login}>
       <div className="member-row">
@@ -73,8 +77,8 @@ export default function Membership() {
         <label>نام کاربری<input required dir="ltr" name="username" pattern="[A-Za-z0-9_]{4,32}" maxLength={32} placeholder="mina_24" autoComplete="username"/></label>
         <label>رمز عبور<input required dir="ltr" type="password" minLength={10} maxLength={128} name="password" autoComplete={register?"new-password":"current-password"}/></label>
       </div>
-      {register && <p>نام کاربری ۴ تا ۳۲ حرف انگلیسی، عدد یا زیرخط و رمز حداقل ۱۰ نویسه باشد. بازیابی رمز هنوز فعال نیست.</p>}
-      <label className="member-check"><input name="transfer" type="checkbox"/> سفارش‌های مهمان این مرورگر و پرونده‌های عطرشان را به حسابم منتقل کن.</label>
+      {register && <p>نام کاربری ۴ تا ۳۲ حرف انگلیسی، عدد یا زیرخط و رمز حداقل ۱۰ نویسه باشد. پس از ورود از بخش امنیت حساب کد بازیابی بگیر.</p>}
+      <label className="member-check"><input name="transfer" type="checkbox"/> سفارش‌های مهمان این مرورگر و درخواست‌ها و پیام‌ها و پرونده‌های عطرشان را به حسابم منتقل کن.</label>
       <button className="btn" disabled={busy}>{register ? "ثبت‌نام" : "ورود"}</button>
     </form> : <>
       {connected && <div className="member-row">
@@ -121,6 +125,17 @@ export default function Membership() {
         </form>
       </details>}
     </>}
+    {connected && user && (user.guest?<Recovery/>:<Privacy/>)}
+    <details className="member-pass">
+      <summary>حریم خصوصی این مرورگر</summary>
+      <Confirm label="پاک کردن اطلاعات شخصی مرورگر" busy={busy} onConfirm={()=>{
+        try {
+          for(const k of Object.keys(localStorage)) if(["atr-hearts","atr-cart","atraneh:passport","atraneh:profile","atraneh:history","demo-addresses"].includes(k)||k.startsWith("atraneh:journal:")) localStorage.removeItem(k);
+          for(const k of Object.keys(sessionStorage)) if(k.startsWith("brief:")||k==="service-draft") sessionStorage.removeItem(k);
+          location.reload();
+        } catch {setError("مرورگر اجازه پاک کردن اطلاعات را نداد.");}
+      }}>سبد، علاقه‌مندی‌ها، شناسنامه و یادداشت‌ها، نشانی تمرینی و پاسخ‌های ذخیره‌شده در این مرورگر پاک شوند؟ سفارش‌ها و اطلاعات حساب باقی می‌مانند.</Confirm>
+    </details>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
   </section>;

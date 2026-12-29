@@ -56,7 +56,7 @@ export function financials({orders=[],ledger=[],purchases=[],batches=[],entries=
     }
     for(const item of o.items) {
       if(/^(kit|custom)-/.test(item.id)) {
-        if(!produced.has(o.code+":"+item.id) && o.payment!=="refunded") m.missing.push(o.code);
+        if(!produced.has(o.code+":"+item.id) && (o.payment!=="refunded"||o.returned)) m.missing.push(o.code);
         continue;
       }
       const batch=sorted.find(b=>b.sku===item.id && new Date(b.created)<=new Date(paid));
@@ -65,7 +65,7 @@ export function financials({orders=[],ledger=[],purchases=[],batches=[],entries=
         const unit=latest.get(key);
         unbatched.set(key,{key,unit,month:m.month,code:o.code,sku:item.id,qty:(unbatched.get(key)?.qty||0)+item.qty});
         if(unit==null) {
-          const refund=o.payment==="refunded"?period(o.refundedAt||paid):null;
+          const refund=o.payment==="refunded"&&!o.returned?period(o.refundedAt||paid):null;
           if(refund!==m) {
             m.missing.push(o.code);
             refund?.missing.push(o.code);
@@ -75,7 +75,7 @@ export function financials({orders=[],ledger=[],purchases=[],batches=[],entries=
       }
       const cost=batch?.cost_toman==null?latest.get(key)*item.qty:Math.round(Number(batch.cost_toman)*item.qty/batch.quantity);
       m.direct+=cost;
-      if(o.payment==="refunded") period(o.refundedAt||paid).direct-=cost;
+      if(o.payment==="refunded"&&!o.returned) period(o.refundedAt||paid).direct-=cost;
     }
   }
   const reversed=new Set(entries.map(e=>e.reverse));

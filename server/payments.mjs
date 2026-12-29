@@ -55,7 +55,7 @@ export async function logPayment(db,code,state,actor,reference=null) {
     SELECT code,$2,$3,$4,total_irr FROM demo_orders WHERE code=$1`,[code,state,actor,reference]);
 }
 
-async function transact(db,fn) {
+export async function transact(db,fn) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");

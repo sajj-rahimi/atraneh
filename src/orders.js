@@ -1,5 +1,6 @@
 import {requestJson,explain} from "./api.js";
 const messages = {
+  active_records:"ابتدا سفارش‌ها و درخواست‌های باز را پیگیری کن.",bad_recovery:"نام کاربری یا کد بازیابی معتبر نیست.",
   invalid_post:"نام، رایحه و متن برداشت را بررسی کن.",
   password_invalid:"رمز فعلی یا رمز جدید را بررسی کن.",
   too_many_holds:"سه سفارش در انتظار پرداخت یا بررسی داری. سفارش‌های من را ببین.",

@@ -16,6 +16,8 @@ TEST_DATABASE_URL="postgres://postgres:$password@127.0.0.1:$port/postgres" node 
 bash tests/recovery.sh "$db"
 docker rm -f "$db" >/dev/null
 trap - EXIT
+npm run build
+node tests/service-preview.mjs
 npm run offline
 npm test
 node tests/viewport.mjs

@@ -33,7 +33,7 @@ function catalogPages(catalog) {
 }
 export const pathsFor = catalog => [...catalogPages(catalog).keys()];
 export const publicPaths = pathsFor(initialCatalog);
-const privatePaths = new Set(["/inventory/moderation", "/inventory/dashboard", "/inventory/finance", "/inventory/perfumer", "/inventory/customers", "/inventory/sales", "/inventory/materials", "/inventory/batches", "/inventory/purchases", "/inventory/campaigns", "/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
+const privatePaths = new Set(["/requests","/inventory/service","/inventory/moderation", "/inventory/dashboard", "/inventory/finance", "/inventory/perfumer", "/inventory/customers", "/inventory/sales", "/inventory/materials", "/inventory/batches", "/inventory/purchases", "/inventory/campaigns", "/inventory/catalog", "/inventory/pricing", "/inventory/fulfillment", "/inventory/reports", "/inventory", "/cart", "/checkout", "/checkout/payment", "/account", "/orders", "/success", "/passport", "/samples", "/sample-demo", "/saved", "/search", "/design-system"]);
 
 export function render(path, origin, offers = publicOffers([]), catalog = initialCatalog, posts = []) {
   const entry = catalogPages(catalog).get(path);
@@ -61,10 +61,18 @@ export function render(path, origin, offers = publicOffers([]), catalog = initia
         availability: "https://schema.org/" + (offer.available ? "InStock" : "OutOfStock") };
     });
   }
+  const parent=type==="Product"?"/shop":path.startsWith("/forum/")?"/forum":null;
+  const crumbs=[["/","عطرانه"],...(parent?[[parent,parent==="/shop"?"فروشگاه":"انجمن رایحه‌ها"]]:[]),[path,title]];
+  const trail={"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:crumbs.map(([p,name],i)=>({
+    "@type":"ListItem",position:i+1,name,item:origin+p
+  }))};
   const head = renderToStaticMarkup(<>
     <script type="application/json" id="store-catalog" dangerouslySetInnerHTML={{ __html: JSON.stringify(catalog).replaceAll("<", "\\u003c") }} />
     <script type="application/json" id="store-posts" dangerouslySetInnerHTML={{ __html: JSON.stringify(posts).replaceAll("<", "\\u003c") }} />
     <script type="application/json" id="store-offers" dangerouslySetInnerHTML={{ __html: JSON.stringify(offers).replaceAll("<", "\\u003c") }} />
+    {path!=="/"&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(trail).replaceAll("<","\\u003c")}}/>}
+    <meta property="og:site_name" content="عطرانه"/>
+    <meta name="twitter:card" content="summary_large_image"/>
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={url} />

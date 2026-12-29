@@ -53,16 +53,26 @@ export function staffAuth(app, db, token, accounts = [], now = Date.now) {
     sessions.delete(req.headers.authorization);
     return {ok:true};
   });
-  app.get("/activity",{onRequest:authorize},async ()=>
-    (await db.query("SELECT id, created, actor, role, action FROM staff_activity ORDER BY id DESC LIMIT 50")).rows
-  );
+  app.get("/activity",{onRequest:authorize},async (req,reply)=>{
+    const {before,actor,action,all}=req.query;
+    if((before&&!/^\d{1,18}$/.test(before))||[actor,action].some(v=>v!==undefined&&(typeof v!=="string"||v.length>256)))
+      return reply.code(400).send({message:"invalid_filter"});
+    return (await db.query(`SELECT id, created, actor, role, action, status, target FROM staff_activity
+      WHERE ($1::bigint IS NULL OR id<$1) AND ($2::text IS NULL OR actor=$2)
+        AND ($3::text IS NULL OR action=$3) AND ($4 OR status<300)
+      ORDER BY id DESC LIMIT 50`,[before||null,actor||null,action||null,all==="1"])).rows;
+  });
   app.addHook("onSend",async (req,reply,payload)=>{
-    if (req.staff && req.method==="POST" && reply.statusCode<300) {
-      // Only record the route and staff identity. Never persist bodies or credentials.
+    if (req.staff && req.method==="POST") {
+      // Record only typed, non-sensitive identifiers. Never store messages, keys or payment references.
       const action = req.routeOptions.url.split("/").pop();
+      const body=req.body||{};
+      const id=["service","moderation"].includes(action)?body.id:body.code;
+      const target=["payments","fulfillment","service","moderation","perfumer"].includes(action)&&Number.isSafeInteger(id)
+        ?String(id):["inventory","pricing","materials","batches"].includes(action)&&typeof body.sku==="string"&&/^[a-z0-9-]{1,48}$/.test(body.sku)?body.sku:null;
       try {
-        await db.query("INSERT INTO staff_activity(actor,role,action) VALUES ($1,$2,$3)",
-          [req.staff.name,req.staff.role,action]);
+        await db.query("INSERT INTO staff_activity(actor,role,action,status,target) VALUES ($1,$2,$3,$4,$5)",
+          [req.staff.name,req.staff.role,action,reply.statusCode,target]);
       } catch {
         // The business transaction has already committed. Don't invite a duplicate retry.
         console.error("Could not record staff activity");

@@ -1,3 +1,4 @@
+import {draft} from "./Service";
 import { useAvailability } from "./availability";
 import { connected, href, manualCheckout } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
@@ -71,19 +72,20 @@ function Bulk({ products, question }) {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       const product = products.find(item => item.id === fields.get("product"));
-      setSummary({ product: product?.name || "رایحهٔ سفارشی", size: fields.get("size"), qty: Number(fields.get("quantity")), date: fields.get("date") });
+      setSummary({ id:fields.get("product"), product: product?.name || "رایحهٔ سفارشی", size: fields.get("size"), qty: Number(fields.get("quantity")), date: fields.get("date") });
     }}>
       <ProductFields products={products} question={question} request />
       <div className="support-fields">
         <label>تعداد<input name="quantity" type="number" inputMode="numeric" min="1" max="1000000" step="1" defaultValue={findQuantity(question) || ""} required /></label>
         <label>تاریخ تحویل دلخواه<input name="date" type="date" required /></label>
       </div>
-      <button type="submit" className="btn">مرور درخواست آزمایشی <ArrowLeft size={17} /></button>
+      <button type="submit" className="btn">مرور درخواست <ArrowLeft size={17} /></button>
     </form>
     {summary && <div className="support-summary" role="status">
       <strong>خلاصهٔ درخواست · نیازمند بررسی کارگاه</strong>
       <p>{summary.product}، {Number(summary.size).toLocaleString("fa-IR")} میل، {summary.qty.toLocaleString("fa-IR")} عدد، تحویل در <bdi>{summary.date}</bdi></p>
       <p>این خلاصه به کارگاه ارسال نشده و ظرفیت یا قیمت را تأیید نمی‌کند.</p>
+      <a className="btn" href={href("/requests")} onClick={()=>draft({...summary,kind:"bulk",product:summary.id})}>تکمیل و ارسال درخواست عمده</a>
     </div>}
   </>;
 }
@@ -161,6 +163,7 @@ export default function Support({ products }) {
         </section>
       )}
 
+      <a className="btn" href={href("/requests")}>ثبت و پیگیری درخواست · خرید عمده و مرجوعی</a>
       <h2 className="support-browse-title">دسته‌های راهنما</h2>
       <div className="support-library">
         <nav className="support-topics" aria-label="دسته‌های سؤال">

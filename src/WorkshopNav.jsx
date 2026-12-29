@@ -11,6 +11,7 @@ const groups = [
   ["فروش و مشتریان", [
     ["dashboard", "نمای کلی", LayoutDashboard],
     ["fulfillment", "سفارش‌ها", PackageCheck],
+    ["service", "درخواست‌ها و مرجوعی", MessageCircle],
     ["customers", "مشتریان", Users],
     ["perfumer", "میز عطرساز", FlaskConical],
     ["sales", "تحلیل فروش", ChartColumn],

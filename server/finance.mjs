@@ -2,7 +2,7 @@ import {financials,financeEntry} from "../src/financials.js";
 
 async function summary(client) {
   const {rows:orders}=await client.query(`SELECT o.code,o.created,o.receipt->'items' AS items,
-    o.receipt->'stage' AS stage,o.receipt->>'payment' AS payment,o.receipt->'total' AS total,
+    o.receipt->'returned' AS returned,o.receipt->'stage' AS stage,o.receipt->>'payment' AS payment,o.receipt->'total' AS total,
     max(e.created) FILTER (WHERE state='paid') AS "paidAt",
     max(e.created) FILTER (WHERE state='refunded') AS "refundedAt"
     FROM demo_orders o LEFT JOIN payment_events e USING(code) GROUP BY o.code`);

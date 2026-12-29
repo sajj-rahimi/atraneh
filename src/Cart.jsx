@@ -1,3 +1,5 @@
+import {draft} from "./Service";
+import {eligible} from "./service";
 import {kitDetails} from "./briefs";
 import { Transfer, PrintOrder, paymentLabels } from "./Payments";
 import { shippingFee } from "./shipping";
@@ -144,6 +146,7 @@ function Orders({ setCart, orders, cases }) {
             </time>
           </div>
           <Fulfillment order={order} />
+          {eligible(order)&&<a className="cart-text" href={href("/requests")} onClick={()=>draft({kind:"return",code:order.code})}>درخواست مرجوعی کل سفارش</a>}
           {order.payment==="waiting" && <a className="btn" href={href("/success/"+order.code)}>ادامه پرداخت</a>}
           {order.payment==="paid" && <PrintOrder order={order}/>}
           {order.items.map((item) => (

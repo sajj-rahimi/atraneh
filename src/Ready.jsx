@@ -1,100 +1,16 @@
-import {products as originalProducts} from "./products";
+import {Offers} from "./availability";
+import {rankReadyProducts,profileFor,questions,undecided,answerLabel} from "./recommend";
+export {rankReadyProducts} from "./recommend";
 import { href } from "./navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass, RotateCcw } from "lucide-react";
 import "./ready.css";
 
-const undecided = ["any", "مطمئن نیستم"];
-
-const questions = [
-  {
-    id: "temperature",
-    label: "طبع عطر",
-    title: "رایحهٔ خنک دوست داری یا گرم؟",
-    options: [["cool", "خنک"], ["warm", "گرم"]],
-  },
-  {
-    id: "taste",
-    label: "حس رایحه",
-    title: "رایحه چه حسی داشته باشد؟",
-    hint: "منظور حس بوی عطر است.",
-    options: [["sweet", "شیرین"], ["bitter", "تلخ"], ["salty", "شور"], ["tart", "ترش"]],
-  },
-  {
-    id: "family",
-    label: "خانوادهٔ بویایی",
-    title: "بیشتر به سمت کدام بو می‌روی؟",
-    options: [
-      ["fruit", "میوه‌ای"], ["citrus", "مرکباتی"], ["green", "جنگلی و سبز"],
-      ["marine", "دریایی"], ["aromatic", "آروماتیک و گیاهی"],
-      ["spicy", "ادویه‌ای"], ["industrial", "صنعتی و فلزی"],
-      ["mineral", "معدنی"], ["floral", "گلی"], ["leather", "چرمی"],
-      ["amber", "عنبری"], ["wood", "چوبی"],
-    ],
-  },
-  {
-    id: "use",
-    label: "موقعیت استفاده",
-    title: "عطر را بیشتر کجا استفاده می‌کنی؟",
-    options: [["formal", "رسمی"], ["gym", "باشگاه"], ["daily", "روزمره"], ["date", "قرار ملاقات"], ["evening", "مهمانی شب"]],
-  },
-  {
-    id: "presentation",
-    label: "استایل رایحه",
-    title: "کدام استایل را بیشتر می‌پسندی؟",
-    hint: "سلیقهٔ بویایی را انتخاب کن. هر رایحه را هر کسی می‌تواند بپوشد.",
-    options: [["masculine", "مردانه"], ["feminine", "زنانه"], ["unisex", "اسپرت / مشترک"]],
-  },
-];
-
-const catalogProfiles = {
-  citrus: { temperature: ["cool"], taste: ["tart"], family: ["citrus", "floral", "wood"], use: ["daily", "gym"], season: "بهار و تابستان" },
-  leather: { temperature: ["warm"], taste: ["bitter"], family: ["leather", "spicy", "amber"], use: ["formal", "evening"], season: "پاییز و زمستان" },
-  orbit: { temperature: ["cool"], taste: [], family: ["industrial", "mineral", "spicy"], use: ["formal", "date"], season: "بهار و تابستان" },
-  iris: { temperature: [], taste: [], family: ["floral", "green"], use: ["date", "daily"], season: "بهار و پاییز" },
-  tea: { temperature: ["cool"], taste: ["bitter", "sweet"], family: ["green", "aromatic", "fruit"], use: ["daily", "gym"], season: "بهار و تابستان" },
-  amber: { temperature: ["warm"], taste: ["sweet"], family: ["amber", "floral", "spicy"], use: ["date", "evening", "formal"], season: "پاییز و زمستان" },
-};
-
-const weights = { temperature: 3, taste: 2, family: 5, use: 2 };
-
-function answerLabel(question, value) {
-  return question.options.find(([key]) => key === value)?.[1] || undecided[1];
-}
-
-// New listings only match descriptors the workshop actually entered.
-function profileFor(product) {
-  const base = catalogProfiles[product.id];
-  if (base && (!product.revision || originalProducts.some(p =>
-    p.id === product.id && p.mood === product.mood && p.family === product.family))) return base;
-  const terms = product.mood.split(/[،\s]+/);
-  const matches = key => questions.find(q => q.id === key).options
-    .filter(([, label]) => key === "family"
-      ? label === product.family || label.split(" و ").includes(product.family)
-      : terms.includes(label))
-    .map(([value]) => value);
-  return { temperature:matches("temperature"), taste:matches("taste"), family:matches("family"), use:[] };
-}
-
-export function rankReadyProducts(products, answers) {
-  return products.flatMap(product => {
-    const profile = profileFor(product);
-    let score = 0;
-    const matches = [];
-    for (const question of questions) {
-      const value = answers[question.id];
-      const values = profile[question.id];
-      if (!value || value === undecided[0] || !values?.includes(value)) continue;
-      const isPrimaryFamily = question.id !== "family" || values[0] === value;
-      score += isPrimaryFamily ? weights[question.id] : 3;
-      matches.push(answerLabel(question, value));
-    }
-    return [{ product, score, matches, season: profile.season }];
-  }).sort((a, b) => b.score - a.score);
-}
-
 function ReadyResults({ products, answers, restart, edit }) {
-  const ranked = rankReadyProducts(products, answers);
+  const offers=React.useContext(Offers);
+  const [avoid,exclude]=useState([]),[prefer,like]=useState(""),[hidden,hide]=useState([]);
+  const notes=[...new Set(products.flatMap(p=>p.notes.map(([name])=>name)))];
+  const ranked = rankReadyProducts(products, answers,{offers,avoid,prefer,hidden});
   const best = ranked.filter(item => item.score > 0);
   const results = (best.length ? best : ranked).slice(0, 3);
   const family = questions.find(question => question.id === "family");
@@ -114,6 +30,21 @@ function ReadyResults({ products, answers, restart, edit }) {
           ? "پیشنهادها بر اساس پاسخ‌ها و مشخصات همین مجموعه‌اند. فصل پیشنهادی از مشخصات هر عطر می‌آید."
           : "تطابق مشخصی بین پاسخ‌ها و این مجموعه پیدا نشد. می‌توانی از این گزینه‌ها شروع کنی یا پاسخ‌ها را تغییر بدهی."}
       </p>
+      <details className="ready-refine">
+        <summary>انتخاب نت دلخواه و حذف رایحه‌های ناخوشایند</summary>
+        <label>نت مورد علاقه<select value={prefer} onChange={e=>like(e.target.value)}>
+          <option value="">فرقی ندارد</option>{notes.filter(n=>!avoid.includes(n)).map(n=><option key={n}>{n}</option>)}
+        </select></label>
+        <fieldset><legend>نت‌هایی که نمی‌خواهم</legend>
+          {notes.map(n=><label key={n}><input type="checkbox" checked={avoid.includes(n)} onChange={e=>{
+            if(n===prefer)like("");
+            exclude(e.target.checked?[...avoid,n]:avoid.filter(v=>v!==n));
+          }}/>{n}</label>)}
+        </fieldset>
+        <small>فقط نت‌های اعلام‌شده بررسی می‌شوند. این فیلتر تضمین ایمنی برای حساسیت نیست.</small>
+      </details>
+      <p className="ready-note" role="status">{results.length?"بین گزینه‌های نزدیک، عطرهای موجود اول نمایش داده می‌شوند.":"با این فیلترها عطری پیدا نشد."}</p>
+      {(avoid.length>0||prefer||hidden.length>0)&&<button className="ready-secondary" onClick={()=>{hide([]);exclude([]);like("");}}>پاک کردن فیلترها و نمایش دوباره</button>}
       {familyChosen && !hasFamilyMatches && (
         <p className="ready-note">فعلاً در مجموعه برای خانوادهٔ «{answerLabel(family, answers.family)}» گزینه‌ای نداریم.</p>
       )}
@@ -124,18 +55,20 @@ function ReadyResults({ products, answers, restart, edit }) {
         <p className="ready-note">استایل انتخابی تو «{answerLabel(presentation, answers.presentation)}» است. این مجموعه دسته‌بندی جنسیتی ندارد و پیشنهادها بر اساس ویژگی‌های بویایی‌اند.</p>
       )}
       <div className="ready-result-grid">
-        {results.map(({ product, matches, season }) => (
+        {results.map(({ product, matches, season, available }) => (
           <article key={product.id} className="ready-card">
             <a href={href("/product/" + product.id)}>
               <img src={product.image} alt="" />
               <div className="ready-card-copy">
                 <h2>{product.name}</h2>
+                {!available&&<strong>فعلاً ناموجود</strong>}
                 <p>{product.family} · {product.mood}</p>
                 <p>{matches.length ? "هم‌خوان با انتخابت: " + matches.join("، ") : "برای آشنایی با مجموعه"}</p>
                 {season && <p>فصل پیشنهادی: {season}</p>}
                 <span className="ready-detail">جزئیات و نمونه <ArrowLeft size={16} /></span>
               </div>
             </a>
+            <button className="ready-dismiss" onClick={()=>hide([...hidden,product.id])} aria-label={"حذف از پیشنهادها · "+product.name}>حذف از پیشنهادها</button>
           </article>
         ))}
       </div>

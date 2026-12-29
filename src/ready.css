@@ -169,3 +169,9 @@
   .ready-option svg { width: 14px; }
   .ready-actions { justify-content: flex-start; }
 }
+.ready-refine {max-width:760px;margin:18px auto;padding:12px 18px;background:#ffffff8c;border-radius:9px;text-align:right}
+.ready-refine summary,.ready-dismiss {cursor:pointer;padding:10px;min-height:44px;font-weight:600}
+.ready-refine select {width:100%;margin-block:8px;background:#ffffffbd;color:inherit;font:inherit;border:1px solid #28534655;border-radius:6px}
+.ready-refine fieldset {border:none;padding:0}
+.ready-refine fieldset label {display:inline-flex;align-items:center;gap:7px;min-height:44px;padding-inline:8px}
+.ready-dismiss {display:block;margin:auto;font-size:14px;color:#245449}

@@ -371,7 +371,7 @@
 .cart-receipt .cart-title {
   margin-bottom: 18px;
 }
-.cart-receipt .cart-mini span:last-child {
+.cart-receipt .cart-mini > span:last-child {
   white-space: nowrap;
   margin-inline-start: auto;
   font-size: 14px;
@@ -392,7 +392,7 @@
   .cart-receipt .cart-mini img {
     width: 48px;
   }
-  .cart-receipt .cart-mini span:last-child {
+  .cart-receipt .cart-mini > span:last-child {
     font-size: 12px;
   }
   .cart-reorder {
@@ -440,3 +440,9 @@
 .coupon-entry input, .coupon-entry button { padding:9px 14px; background:#ffffff90; border:1px solid #22514136; border-radius:var(--radius-control); }
 .coupon-entry input { flex:1; min-width:0; }
 .coupon-entry button { color:var(--emerald); font-weight:600; }
+.cart-receipt .cart-mini > span:first-of-type {min-width:0;overflow-wrap:anywhere}
+@media(max-width:400px) {
+  .cart-receipt .cart-mini {display:grid;grid-template-columns:48px minmax(0,1fr)}
+  .cart-receipt .cart-mini > span:last-child {grid-column:2}
+  .cart-receipt .cart-title,.cart-receipt .fulfillment {flex-wrap:wrap}
+}

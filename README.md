@@ -13,6 +13,10 @@ Use Node 22.12+ and run the following from the repository root.
 
 For the connected store, see [Deployment](DEPLOYMENT.md) for the local Compose pilot, automated checks and Liara package.
 
+## Customer service
+
+Read [customer and workshop operations](CUSTOMER-SERVICE.md) for recovery codes, privacy controls, the in-site inbox, bulk quotes, inspected returns and admin activity. Try [requests](https://sajj-rahimi.github.io/atraneh/glass/#/requests) and [the workshop queue](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/service) in the same browser.
+
 ## Server-rendered Glass development
 
 Use Node 24 and a local PostgreSQL database. Run `npm ci` and `npm run build:store`. Set the following environment variables in your shell, then run `npm start`.
@@ -212,9 +216,9 @@ See [Store operations](OPERATIONS.md) for health checks, private backups and rec
 
 ### Customer accounts in Glass
 
-Open /account on the connected store. Register with a test username (4–32 Latin letters, digits or underscores) and a unique password (10–128 characters). Account creation is optional. No phone number, paid provider or email address is required. There is no password recovery yet. Only use fictional personal information.
+Open /account on the connected store. Register with a test username (4–32 Latin letters, digits or underscores) and a unique password (10–128 characters). Account creation is optional. No phone number, paid provider or email address is required. Generate a recovery code in the security section before signing out. Only use fictional personal information.
 
-- Leave the transfer box unchecked to keep guest orders separate. Selecting it at registration or login moves all completed purchases from that guest cookie, including their sample cases, into that account. The old guest cookie loses access to those purchases. Only do this on your own browser.
+- Leave the transfer box unchecked to keep guest orders separate. Selecting it at registration or login moves orders, requests, notices and sample cases from that guest cookie into that account. The old guest cookie loses access to those purchases. Only do this on your own browser.
 - Signed-in purchases appear on /orders across devices. Search by perfume, order number or tracking code, and filter by current status. A separate address book holds up to ten entries. Choose an entry at checkout to fill the form. Demo orders still exclude the form data.
 - After selecting a final sample, open /account to save the current fragrance passport. Restore it on a second device or delete the account copy. Local notes, favorites, cart and device passport remain on that browser after logout.
 - The [public preview](https://sajj-rahimi.github.io/atraneh/glass/#/account) has a local-only address book. It does not collect passwords.

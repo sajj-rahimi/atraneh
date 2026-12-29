@@ -24,9 +24,10 @@ import Bespoke from "./Bespoke";
 import BespokeBrief from "./BespokeBrief";
 import Ready from "./Ready";
 import Support from "./Support";
+import Service from "./Service";
 import Forum from "./Forum";
 import Cart from "./Cart";
-import Inventory from "./Inventory";
+const Inventory=React.lazy(()=>import("./Inventory"));
 import { Offers, useOffer } from "./availability";
 import { publicOffers, skuOf } from "./pricing";
 import { practice } from "./workshop";
@@ -35,7 +36,7 @@ import "./pages.css";
 import "./spatial.css";
 import "./system.css";
 import "./journey.css";
-import DesignSystem from "./DesignSystem";
+const DesignSystem=React.lazy(()=>import("./DesignSystem"));
 
 const links = [
   ["shop", "فروشگاه"],
@@ -48,6 +49,7 @@ const extra = [
   ["passport", "شناسنامه عطر من"],
   ["samples", "مقایسه سه نمونه"],
   ["saved", "علاقه‌مندی‌ها"],
+  ["requests", "پیام‌ها و درخواست‌ها"],
   ["orders", "سفارش‌های من"],
 ];
 const money = (n) => n.toLocaleString("fa-IR") + " تومان";
@@ -164,7 +166,7 @@ function Hero() {
   return (
     <section className="hero" onPointerMove={shine}>
       <img
-        className="hero-art"
+        className="hero-art" fetchPriority="high"
         src={art("kit")}
         alt="سه نمونه عطر عطرانه با برچسب‌های A، B و C"
         fetchPriority="high"
@@ -313,7 +315,7 @@ function Collection({ page, liked, like, related, products }) {
           <article className="product-card" key={p.id} onPointerMove={shine}>
             <a href={href("/product/" + p.id)}>
               <div className="product-photo">
-                <img src={p.image} alt={p.name} />
+                <img src={p.image} alt={p.name} decoding="async" />
               </div>
               <h3>{p.name}</h3>
               <div className="sub">
@@ -345,7 +347,7 @@ function Detail({ p, add, liked, like }) {
   return (
     <section className="wrap detail">
       <div className="product-photo">
-        <img src={art(photo,"large")} alt={p.name} />
+        <img fetchPriority="high" src={art(photo,"large")} alt={p.name} />
         {p.gallery?.length>1 && <div className="photo-choices">{p.gallery.map((id,i)=>
           <button type="button" key={id} aria-pressed={id===photo} onClick={()=>show(id)}>
             <img src={art(id,"small")} alt={p.name+" "+(i+1)}/>
@@ -540,6 +542,8 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
           <Cart {...{ page, id, cart, setCart }} />
         ) : page === "forum" ? (
           <Forum key={id} initialPosts={initialPosts} products={products} fragranceId={id} />
+        ) : page === "requests" ? (
+          <Service catalog={data.catalog}/>
         ) : page === "support" ? (
           <Support products={products} />
         ) : page === "discover" ? (
@@ -549,7 +553,7 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
         ) : ["sample-demo", "samples", "passport"].includes(page) ? (
           <Bespoke page={page === "sample-demo" ? "quiz" : page} add={add} />
         ) : View ? (
-          <View section={id} />
+          <React.Suspense fallback={<Loading label="در حال بارگذاری…"/>}><View section={id} /></React.Suspense>
         ) : page === "product" && current ? (
           <>
             <Detail {...shared} p={current} />
@@ -587,6 +591,7 @@ export function App({ initialPosts, initialPath, initialOffers, initialCatalog }
           <div className="footer-col">
             <strong>راهنمای خرید</strong>
             <a href={href("/support")}>راهنمای عطرانه</a>
+            <a href={href("/requests")}>پیام‌ها و درخواست‌ها</a>
             <a href={href("/guide")}>راهنمای انتخاب رایحه</a>
             <a href={href("/help")}>پرسش‌های متداول</a>
             <a href={href("/help")}>ارسال و حریم خصوصی</a>

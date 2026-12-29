@@ -1,3 +1,4 @@
+import {requestJson,explain} from "./api";
 import Operations from "./Operations";
 import React, { useState } from "react";
 import { History, ChartNoAxesCombined, PackageOpen } from "lucide-react";
@@ -6,6 +7,7 @@ import { number, digits } from "./workshop";
 import ExcelDownload from "./ExcelDownload";
 
 const actions = {
+  service:"پاسخ به درخواست",moderation:"بررسی انجمن",
   finance:"ثبت سند مالی", payments:"بررسی پرداخت", session:"ورود", logout:"خروج", inventory:"تغییر موجودی", materials:"تغییر مواد اولیه",
   batches:"ثبت تولید", pricing:"تغییر قیمت و فروش", catalog:"ثبت تغییرات کاتالوگ",
   campaigns:"تغییر تخفیف", fulfillment:"تغییر وضعیت سفارش", formulas:"ثبت در کتابخانه", perfumer:"ویرایش پرونده عطر", media:"بارگذاری تصویر",
@@ -64,17 +66,40 @@ export default function Reports({ data, busy,token }) {
         {reorder.length > 0 && <div className="stock-event">هزینه برآوردی خرید <b>{money(budget)}</b></div>}
       </aside>
     </div>
-    {"activity" in data && <section className="stock-pane">
-      <h2><History/> فعالیت همکاران</h2>
-      <p>۵۰ فعالیت اخیر · برای مشاهده تغییرات جدید، گزارش را تازه‌سازی کن.</p>
-      {!data.activity ? <p>دریافت تاریخچه ممکن نشد.</p> : !data.activity.length ?
-        <p>هنوز فعالیتی ثبت نشده است.</p> :
-        <div style={{maxHeight:"22rem",overflowY:"auto"}} tabIndex={0} aria-label="تاریخچه فعالیت">
-          {data.activity.map(event => <div key={event.id} className="stock-event">
-            <div>{actions[event.action] || "تغییرات کارگاه"}<small>{event.actor} · {roles[event.role]}</small></div>
-            <time dateTime={event.created}>{new Date(event.created).toLocaleString("fa-IR",{dateStyle:"short",timeStyle:"short"})}</time>
-          </div>)}
-        </div>}
-    </section>}
+    {"activity" in data && <Audit token={token} initial={data.activity}/>}
   </div>;
+}
+
+function Audit({token,initial}) {
+  const [more,setMore]=useState(false);
+  const [rows,setRows]=useState([]),[actor,setActor]=useState(""),[action,setAction]=useState("");
+  const [error,setError]=useState(""),[busy,setBusy]=useState(false);
+  async function load(before="") {
+    setBusy(true);setError("");
+    try {
+      const query=new URLSearchParams({all:"1",actor:actor.trim(),action,before});
+      const result=await requestJson("/api/activity?"+query,{headers:{Authorization:"Session "+token}});
+      setMore(result.length===50);
+      setRows(old=>before?[...old,...result]:result);
+    } catch(e){setError(explain(e));}
+    finally {setBusy(false);}
+  }
+  React.useEffect(()=>{load();},[initial]);
+  return <section className="stock-pane service">
+    <h2><History/> فعالیت همکاران</h2>
+    <form className="member-fields" onSubmit={e=>{e.preventDefault();load();}}>
+      <label>نام دقیق همکار<input value={actor} onChange={e=>{setActor(e.target.value);setRows([]);}}/></label>
+      <label>فعالیت<select value={action} onChange={e=>{setAction(e.target.value);setRows([]);}}>
+        <option value="">همه</option>{Object.entries(actions).map(([v,n])=><option key={v} value={v}>{n}</option>)}
+      </select></label><button className="btn" disabled={busy}>جست‌وجو</button>
+    </form>
+    {error&&<p role="alert">{error}</p>}
+    {!busy&&!rows.length&&<p>فعالیتی پیدا نشد.</p>}
+    {rows.map(r=><div key={r.id} className="stock-event">
+      <div>{actions[r.action]||r.action} · {r.target} <small>{r.actor} · {roles[r.role]} · {r.status<300?"موفق":"ناموفق"} ({r.status})</small></div>
+      <time dateTime={r.created}>{new Date(r.created).toLocaleString("fa-IR")}</time>
+    </div>)}
+    {rows.length>0&&more&&<button disabled={busy} onClick={()=>load(rows.at(-1).id)}>قدیمی‌تر</button>}
+    {!!rows.length&&<ExcelDownload filename="activity" sheets={[{name:"فعالیت",headings:["تاریخ","همکار","نقش","فعالیت","شناسه","نتیجه"],rows:rows.map(r=>[r.created,r.actor,r.role,r.action,r.target||"",r.status])}]}>دانلود موارد نمایش داده شده</ExcelDownload>}
+  </section>;
 }

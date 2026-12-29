@@ -115,7 +115,7 @@ try {
       await go("inventory/catalog");
       if (width < 1040) await click(".workshop-trigger");
       const menu = p.locator(".workshop-nav");
-      assert.equal(await menu.locator("a").count(), 15);
+      assert.equal(await menu.locator("a").count(), 16);
       assert.equal(await menu.locator('a[href="#/inventory/moderation"]').count(), 1);
       assert.equal(await menu.locator('a[href="#/inventory/dashboard"]').count(), 1);
       assert.equal(await menu.locator('a[href="#/inventory/finance"]').count(), 1);

@@ -46,3 +46,9 @@ test("historical cost corrections are noncash and only accepted for missing batc
   assert.equal(report.activity.length,1);
   assert.equal(report.costs.length,2);
 });
+test("an inspected return reverses revenue while retaining the cost of unsaleable bottles",()=>{
+  const at=Date.now();
+  const data={orders:[{code:1,total:600,items:[{id:"tea-2",qty:2}],created:at,payment:"refunded",returned:true,refundedAt:at}],
+    batches:[{sku:"tea-2",quantity:4,cost_toman:400,created:at-1}]};
+  assert.equal(financials(data,at).months[0].profit,-200);
+});

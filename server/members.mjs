@@ -1,3 +1,4 @@
+import {transact} from "./payments.mjs";
 import {ownsSelection} from "./formulas.mjs";
 import {sampleCode,batchPattern,samples} from "../src/formulas.js";
 import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from "node:crypto";
@@ -20,6 +21,8 @@ export async function initializeMembers(db) {
       digest text PRIMARY KEY, member uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
       expires timestamptz NOT NULL
     );
+    ALTER TABLE members ADD COLUMN IF NOT EXISTS recovery text;
+    ALTER TABLE member_sessions ADD COLUMN IF NOT EXISTS device uuid DEFAULT gen_random_uuid();
     CREATE INDEX IF NOT EXISTS session_expiry ON member_sessions(expires);
     CREATE TABLE IF NOT EXISTS member_addresses (
       id uuid PRIMARY KEY, member uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
@@ -39,12 +42,12 @@ async function view(db,id) {
 async function issueSession(client,id) {
   const token = randomBytes(32).toString("hex");
   await client.query("DELETE FROM member_sessions WHERE expires<=now()");
-  await client.query("INSERT INTO member_sessions VALUES($1,$2,now()+$3 * interval '1 second')",[hash(token),id,lifetime]);
+  await client.query("INSERT INTO member_sessions(digest,member,expires) VALUES($1,$2,now()+$3 * interval '1 second')",[hash(token),id,lifetime]);
   return token;
 }
 
 export function memberRoutes(app,db,secure) {
-  const allow = minuteLimit(8);
+  const allow = minuteLimit(8), privacyLimit=minuteLimit(8);
   const cookie = {httpOnly:true,sameSite:"lax",secure,path:"/api"};
   app.decorateRequest("member",null);
   app.addHook("onRequest",async req=>{
@@ -92,6 +95,8 @@ export function memberRoutes(app,db,secure) {
         return reply.code(401).send({message:"credentials"});
       }
       if (importOrders===true) {
+        await client.query("UPDATE service_cases SET customer=$1 WHERE customer=$2",[id,req.guest]);
+        await client.query("UPDATE notices SET customer=$1 WHERE customer=$2",[id,req.guest]);
         // Move only completed guest purchases and their quotes, never reuse the guest cookie as a member ID.
         await client.query(`WITH moved AS (
           UPDATE demo_orders SET guest=$1 WHERE guest=$2 RETURNING quote_id
@@ -107,6 +112,62 @@ export function memberRoutes(app,db,secure) {
     return view(db,id);
   });
 
+  app.post("/account/recover",async(req,reply)=>{
+    if(!allow(req.ip,reply)) return reply;
+    const {username,code,password}=req.body||{};
+    const invalid=()=>reply.code(400).send({message:"bad_recovery"});
+    if(req.member||typeof username!=="string"||!/^[a-z0-9_]{4,32}$/.test(username)||
+      typeof code!=="string"||!/^[a-f0-9]{48}$/.test(code)||typeof password!=="string"||password.length<10||password.length>128) return invalid();
+    const salt=randomBytes(16),verifier=await derive(password,salt,64,options);
+    const changed=await transact(db,async client=>{
+      const {rows:[row]}=await client.query("UPDATE members SET salt=$1,verifier=$2,recovery=NULL WHERE username=$3 AND recovery=$4 RETURNING id",[salt,verifier,username,hash(code)]);
+      if(!row) return false;
+      await client.query("DELETE FROM member_sessions WHERE member=$1",[row.id]);
+      return true;
+    });
+    return changed?{ok:true}:invalid();
+  });
+
+  app.get("/account/devices",async(req,reply)=>{
+    if(!req.member) return reply.code(401).send({message:"account_changed"});
+    return (await db.query("SELECT device,expires,digest=$2 AS current FROM member_sessions WHERE member=$1 AND expires>now() ORDER BY expires DESC",[req.member,hash(req.cookies.atr_member)])).rows;
+  });
+  app.post("/account/privacy",async(req,reply)=>{
+    if(!req.member) return reply.code(401).send({message:"account_changed"});
+    if(!privacyLimit(req.ip,reply)) return reply;
+    const {current,action,device}=req.body||{};
+    if(typeof current!=="string"||current.length>128||!["recovery","delete","revoke"].includes(action)) return reply.code(400).send({message:"credentials"});
+    const {rows:[row]}=await db.query("SELECT salt,verifier FROM members WHERE id=$1",[req.member]);
+    if(!row||!timingSafeEqual(row.verifier,await derive(current,row.salt,64,options))) return reply.code(400).send({message:"credentials"});
+    const result=await transact(db,async client=>{
+      const id=req.member;
+      if(!(await client.query("SELECT id FROM members WHERE id=$1 AND verifier=$2 FOR UPDATE",[id,row.verifier])).rowCount)
+        throw Object.assign(Error("account_changed"),{statusCode:409});
+      if(action==="recovery") {
+        const code=randomBytes(24).toString("hex");
+        await client.query("UPDATE members SET recovery=$1 WHERE id=$2",[hash(code),id]);
+        return {code};
+      }
+      if(action==="revoke") {
+        await client.query("DELETE FROM member_sessions WHERE member=$1 AND device::text=$2 AND digest<>$3",[id,String(device),hash(req.cookies.atr_member)]);
+        return {ok:true};
+      }
+      await client.query("SELECT code FROM demo_orders WHERE guest=$1 FOR UPDATE",[id]);
+      if((await client.query(`SELECT 1 FROM demo_orders WHERE guest=$1 AND coalesce(receipt->>'stage','0') NOT IN ('3','-1')
+        UNION ALL SELECT 1 FROM service_cases WHERE customer=$1 AND details->>'state' NOT IN ('closed','declined','refunded') LIMIT 1`,[id])).rowCount)
+        throw Object.assign(Error("active_records"),{statusCode:409});
+      const detached=randomUUID();
+      await client.query("DELETE FROM service_cases WHERE customer=$1",[id]);
+      await client.query("DELETE FROM notices WHERE customer=$1",[id]);
+      await client.query(`UPDATE demo_studio SET details=(details-'answers'-'notes'-'feedback')||'{"answers":{},"notes":"","feedback":[]}'::jsonb WHERE code IN (SELECT code FROM demo_orders WHERE guest=$1)`,[id]);
+      await client.query("UPDATE demo_orders SET guest=$2,destination=NULL WHERE guest=$1",[id,detached]);
+      await client.query("UPDATE demo_quotes SET guest=$2 WHERE guest=$1",[id,detached]);
+      await client.query("DELETE FROM members WHERE id=$1",[id]);
+      return {deleted:true};
+    });
+    if(result.deleted) reply.clearCookie("atr_member",cookie);
+    return result;
+  });
   app.post("/account/password",async(req,reply)=>{
     if(!req.member) return reply.code(401).send({message:"account_changed"});
     if(!allow(req.ip,reply)) return reply;
@@ -119,7 +180,7 @@ export function memberRoutes(app,db,secure) {
     const client=await db.connect();
     try {
       await client.query("BEGIN");
-      const changed=await client.query("UPDATE members SET salt=$1,verifier=$2 WHERE id=$3 AND verifier=$4",[salt,verifier,req.member,row.verifier]);
+      const changed=await client.query("UPDATE members SET salt=$1,verifier=$2,recovery=NULL WHERE id=$3 AND verifier=$4",[salt,verifier,req.member,row.verifier]);
       if(!changed.rowCount) {
         await client.query("ROLLBACK");
         return invalid();

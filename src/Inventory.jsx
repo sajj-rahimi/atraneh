@@ -1,3 +1,4 @@
+import Service from "./Service";
 import {Moderation} from "./Forum";
 import {explain} from './api';
 import Dashboard from "./Dashboard";
@@ -249,7 +250,7 @@ export default function Inventory({ section }) {
       <button disabled={busy} onClick={() => load()} aria-label="تازه‌سازی"><RefreshCw size={18}/> تازه‌سازی</button>
       {connected && <button disabled={busy} onClick={logout}><LogOut size={17}/> خروج</button>}
     </div>
-    {["moderation", "batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "dashboard", "finance", "perfumer"].includes(tab) ? <>
+    {["service", "moderation", "batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "dashboard", "finance", "perfumer"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {tab === "dashboard" && (!connected || data.finance) && <Dashboard data={data} busy={busy} open={(key,options)=>{
@@ -268,6 +269,7 @@ export default function Inventory({ section }) {
       {tab === "fulfillment" && data.payments && <Ledger payments={data.payments} busy={busy} save={load}/>}
       {tab === "fulfillment" && <Dispatch initialCode={orderCode} orders={data.orders} busy={busy} save={load}/>}
       {tab === "reports" && <Reports token={token} data={data} busy={busy}/>}
+      {tab === "service" && <Service staff token={token} catalog={data.catalog}/>}
       {tab === "moderation" && <Moderation token={token} catalog={data.catalog}/>}
       {tab === "batches" && <Production data={data} busy={busy} save={load}/>}
     </> : <div className="stock-columns">

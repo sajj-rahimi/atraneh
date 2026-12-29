@@ -16,7 +16,7 @@ try {
   assert(await page.locator("main").evaluate(el=>document.activeElement===el));
   for(const width of [320,390,768,1440]) {
     await page.setViewportSize({width,height:width===320?640:860});
-    for(const route of ["account","orders","forum","forum/greenley","inventory/moderation","shop","product/tea","quiz","cart","discover","passport","support","inventory/dashboard",""]) {
+    for(const route of ["requests","inventory/service","account","orders","forum","forum/greenley","inventory/moderation","shop","product/tea","quiz","cart","discover","passport","support","inventory/dashboard",""]) {
       await page.goto("http://store.test/#/"+route);
       await page.waitForSelector("main");
       await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});

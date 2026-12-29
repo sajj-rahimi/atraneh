@@ -1,3 +1,4 @@
+import compress from "@fastify/compress";
 import {published} from "./forum.mjs";
 import {secureRequests,siteOrigin} from "./security.mjs";
 import { manualConfig, expireHolds } from "./payments.mjs";
@@ -34,6 +35,7 @@ if (config && !(process.env.INVENTORY_TOKEN?.length>=32 || staff.some(account=>a
   throw Error("An owner account is required for payment review");
 await initialize(db,manualCheckout?"manual":"demo");
 const app = Fastify({ trustProxy: process.env.TRUSTED_PROXY_CIDRS?.split(",") || false, bodyLimit: 16384, ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
+await app.register(compress,{global:false,globalDecompression:false,encodings:["br","gzip"],threshold:1024});
 const statusSnapshot = operations(app, db);
 secureRequests(app,site);
 apiLimits(app);
@@ -43,8 +45,8 @@ await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_T
 const root = resolve("build/store");
 const shell = readFileSync(resolve(root, "index.html"), "utf8");
 await app.register(serve, { root, serve: false });
-app.get("/assets/*", (req, reply) => reply.sendFile("assets/" + req.params["*"], { immutable: true, maxAge: "1y" }));
-app.get("/images/*", (req, reply) => reply.sendFile("images/" + req.params["*"]));
+app.get("/assets/*", {compress:{encodings:["br","gzip"],threshold:1024}}, (req, reply) => reply.sendFile("assets/" + req.params["*"], { immutable: true, maxAge: "1y" }));
+app.get("/images/*", (req, reply) => reply.sendFile("images/" + req.params["*"],{maxAge:"1d"}));
 app.get("/El-Messiri-OFL.txt", (_, reply) => reply.sendFile("El-Messiri-OFL.txt"));
 app.get("/favicon.ico", (_, reply) => reply.redirect("/images/citrus.webp"));
 app.get("/robots.txt", (_, reply) => reply.type("text/plain").send("User-agent: *\nAllow: /\nSitemap: " + origin + "/sitemap.xml\n"));
@@ -52,14 +54,14 @@ app.get("/sitemap.xml", async (_, reply) => {
   const urls = pathsFor(await readCatalog(db)).map(path => "<url><loc>" + origin + path + "</loc></url>");
   return reply.type("application/xml").send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.join("") + "</urlset>");
 });
-app.get("/*", async (req, reply) => {
+app.get("/*", {compress:{encodings:["br","gzip"],threshold:1024}}, async (req, reply) => {
   const path = req.url.split("?")[0];
   if (path === "/index.html" || path === "/glass/") return reply.redirect("/", 301);
   if (path.length > 1 && path.endsWith("/") && /^\/[a-z0-9/-]+\/$/.test(path) && !path.includes("//")) {
     return reply.redirect(path.slice(0, -1), 301);
   }
-  const catalog = await readCatalog(db);
-  const { status, head, body } = render(path, origin, pathsFor(catalog).includes(path) ? await currentOffers(db) : undefined, catalog, path.startsWith("/forum/") ? await published(db,path.slice(7)) : []);
+  const [catalog,posts]=await Promise.all([readCatalog(db),path.startsWith("/forum/")?published(db,path.slice(7)):[]]);
+  const { status, head, body } = render(path, origin, pathsFor(catalog).includes(path) ? await currentOffers(db) : undefined, catalog, posts);
   const html = shell.replace(/<title>.*?<\/title>/, () => head)
     .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>');
   return reply.code(status).type("text/html").send(html);

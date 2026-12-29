@@ -39,6 +39,9 @@ async function change(req,reply,db,staff) {
       return reply.code(409).send({message:"stale"});
     }
     await client.query("UPDATE demo_studio SET details=$3 WHERE code=$1 AND item=$2",[input.code,input.id,updated]);
+    if(staff && updated.stage!==row.details.stage) await client.query(
+      "INSERT INTO notices(customer,message) SELECT guest,$1 FROM demo_orders WHERE code=$2",
+      ["وضعیت نمونه‌های اختصاصی سفارش "+input.code+" تغییر کرد",input.code]);
     await client.query("COMMIT");
     return staff ? {cases:await list(client)} : guestView(updated);
   } catch (error) {

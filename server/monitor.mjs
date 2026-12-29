@@ -1,6 +1,7 @@
 import {randomUUID} from "node:crypto";
 
 const safeCodes=new Set([
+  "invalid_ticket","stale_ticket","return_exists","active_records","account_changed",
   "duplicate_reference","expired","forbidden","insufficient","invalid_balance","invalid_brief",
   "invalid_coupon","invalid_product","invalid_purchase","invalid_recipient","invalid_reference",
   "invalid_transition","out_of_stock","price_changed","stale","stale_payment","too_many_holds",

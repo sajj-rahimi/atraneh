@@ -1,3 +1,4 @@
+import {initializeService,customerService} from "./service.mjs";
 import {initializeForum,discussionRoutes} from "./forum.mjs";
 import {initializeLibrary,ownsSelection} from "./formulas.mjs";
 import { initializePayments, recipient, customerPayments, logPayment } from "./payments.mjs";
@@ -32,6 +33,8 @@ export async function initialize(db,mode="demo") {
       created timestamptz NOT NULL DEFAULT now(),
       actor text NOT NULL, role text NOT NULL, action text NOT NULL
     );
+    ALTER TABLE staff_activity ADD COLUMN IF NOT EXISTS status integer NOT NULL DEFAULT 200;
+    ALTER TABLE staff_activity ADD COLUMN IF NOT EXISTS target text;
     CREATE TABLE IF NOT EXISTS demo_stock (
       sku text PRIMARY KEY,
       price_irr integer NOT NULL CHECK (price_irr > 0),
@@ -61,6 +64,7 @@ export async function initialize(db,mode="demo") {
   await initializeMembers(db);
   await initializeForum(db);
   await initializePayments(db);
+  await initializeService(db);
   await initializeLibrary(db);
   for (const [sku, item] of catalog) {
     await db.query("INSERT INTO demo_stock(sku,price_irr,available) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", [sku, item.price * 10,mode==="manual"?0:25]);
@@ -133,10 +137,11 @@ function receiptFor(row) {
   return { ...row.receipt, code: row.code, created: row.created.getTime() };
 }
 
-async function commit(db, guest, id, briefs = {}, config, contact) {
+async function commit(db, guest, id, briefs = {}, config, contact, member) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
+    if(member && !(await client.query("SELECT id FROM members WHERE id=$1 FOR SHARE",[member])).rowCount) reject(409,"account_changed");
     const { rows: [quote] } = await client.query(
       "SELECT details, expires <= now() AS expired FROM demo_quotes WHERE guest=$1 AND id=$2 FOR UPDATE",
       [guest, id],
@@ -205,6 +210,7 @@ export function orderRoutes(app, db, secure, config=null) {
     }
   });
   memberRoutes(app,db,secure);
+  customerService(app,db);
   discussionRoutes(app,db);
   if(config) customerPayments(app,db,config,moveStock);
   sampleRoutes(app,db);
@@ -236,5 +242,5 @@ export function orderRoutes(app, db, secure, config=null) {
       type: "object", required: ["quoteId"], additionalProperties: false,
       properties: { ...(config && {contact:{type:"object"}}), briefs:{type:"object"}, quoteId: { type: "string", format: "uuid" } },
     } },
-  }, req => commit(db, req.guest, req.body.quoteId, req.body.briefs,config,req.body.contact));
+  }, req => commit(db, req.guest, req.body.quoteId, req.body.briefs,config,req.body.contact,req.member));
 }
