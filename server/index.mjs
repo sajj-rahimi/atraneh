@@ -1,3 +1,4 @@
+import {published} from "./forum.mjs";
 import {secureRequests,siteOrigin} from "./security.mjs";
 import { manualConfig, expireHolds } from "./payments.mjs";
 import { moveStock } from "./inventory.mjs";
@@ -58,7 +59,7 @@ app.get("/*", async (req, reply) => {
     return reply.redirect(path.slice(0, -1), 301);
   }
   const catalog = await readCatalog(db);
-  const { status, head, body } = render(path, origin, pathsFor(catalog).includes(path) ? await currentOffers(db) : undefined, catalog);
+  const { status, head, body } = render(path, origin, pathsFor(catalog).includes(path) ? await currentOffers(db) : undefined, catalog, path.startsWith("/forum/") ? await published(db,path.slice(7)) : []);
   const html = shell.replace(/<title>.*?<\/title>/, () => head)
     .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>');
   return reply.code(status).type("text/html").send(html);

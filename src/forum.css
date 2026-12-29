@@ -100,3 +100,6 @@
 @media (max-width: 370px) {
   .forum-fields { grid-template-columns: 1fr; gap: 0; }
 }
+.forum-entry-head {flex-wrap:wrap;overflow-wrap:anywhere}
+.forum-entry-head strong {min-width:0}
+.forum-entry .review-actions .confirm-trigger {font-size:14px}

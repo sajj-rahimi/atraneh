@@ -89,6 +89,11 @@ function Receipts({ page, id, setCart }) {
 }
 
 function Orders({ setCart, orders, cases }) {
+  const [query,setQuery]=useState("");
+  const [status,setStatus]=useState("");
+  const term=digits(query.trim()).replace(/[٬,]/g,"").toLowerCase();
+  const visible=orders.filter(order=>(!status||stageLabel(order)===status) &&
+    [order.code,order.tracking||"",...order.items.map(i=>i.name)].some(v=>digits(String(v)).toLowerCase().includes(term)));
   function reorder(items) {
     setCart((prev) => {
       const merged = new Map(prev.map((item) => [item.id, item]));
@@ -108,6 +113,7 @@ function Orders({ setCart, orders, cases }) {
       <section className="wrap cart-end">
         <ShoppingBag size={46} />
         <h1>هنوز سفارشی ثبت نکرده‌اید</h1>
+        {connected && <a className="cart-text" href={href("/account")}>ورود یا بررسی حساب کاربری</a>}
         <a href={href("/shop")} className="btn">
           مشاهده عطرها <ArrowLeft size={18} />
         </a>
@@ -117,7 +123,16 @@ function Orders({ setCart, orders, cases }) {
     <section className="wrap cart-page cart-orders">
       <h1>سفارش‌های من</h1>
       <p>{connected ? "سفارش‌های حساب یا خریدهای مهمان این مرورگر" : "فقط سفارش‌های آزمایشی همین مرورگر نمایش داده می‌شوند."}</p>
-      {orders.map((order) => (
+      <div className="history-tools panel">
+        <label>جست‌وجو در سفارش‌ها<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="نام عطر، شماره سفارش یا رهگیری"/></label>
+        <label>وضعیت سفارش<select value={status} onChange={e=>setStatus(e.target.value)}>
+          <option value="">همه وضعیت‌ها</option>
+          {[...new Set(orders.map(stageLabel))].map(s=><option key={s}>{s}</option>)}
+        </select></label>
+        <span role="status">{visible.length?number(visible.length)+" سفارش":"سفارشی پیدا نشد"}</span>
+        {(query||status)&&<button type="button" onClick={()=>{setStatus("");setQuery("");}}>پاک کردن فیلترها</button>}
+      </div>
+      {visible.map((order) => (
         <article key={order.code} className="cart-receipt panel">
           <div className="cart-title">
             <h2><a href={href("/success/" + order.code)}>رسید سفارش {number(order.code)}</a></h2>
@@ -127,7 +142,7 @@ function Orders({ setCart, orders, cases }) {
               })}
             </time>
           </div>
-          {(order.reference || order.payment) && <Fulfillment order={order} />}
+          <Fulfillment order={order} />
           {order.payment==="waiting" && <a className="btn" href={href("/success/"+order.code)}>ادامه پرداخت</a>}
           {order.payment==="paid" && <PrintOrder order={order}/>}
           {order.items.map((item) => (

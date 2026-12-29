@@ -22,7 +22,10 @@ export default function Membership() {
     setError("");
     setNotice("");
     try {
-      setUser(await task());
+      const next=await task();
+      setUser(next);
+      const thread=new URLSearchParams(location.search).get("thread");
+      if(connected && next.username && thread && /^[a-z0-9-]+$/.test(thread)) location.replace(href("/forum/"+thread));
       setEditing(false);
       setNotice(message);
     } catch (err) { setError(err.message); }
@@ -45,6 +48,17 @@ export default function Membership() {
     const address = normalizeAddress(Object.fromEntries(new FormData(e.currentTarget)));
     if (!address) return setError("نام، شماره همراه، شهر، کد پستی و نشانی را بررسی کن.");
     save("address",address,"نشانی ذخیره شد.");
+  }
+  function passwordChange(e) {
+    e.preventDefault();
+    const form=e.currentTarget;
+    const data=Object.fromEntries(new FormData(form));
+    if(data.password!==data.repeat) return setError("تکرار رمز جدید یکسان نیست.");
+    run(async()=>{
+      const next=await ordersApi("account/password",{current:data.current,password:data.password});
+      form.reset();
+      return next;
+    },"رمز تغییر کرد و دستگاه‌های دیگر از حساب خارج شدند.");
   }
   const passport = user?.passport;
   return <section className="member-panel" aria-busy={busy}>
@@ -93,6 +107,19 @@ export default function Membership() {
         </div>
         <small>نسخه دستگاه و یادداشت‌های شخصی پس از خروج در همین مرورگر می‌مانند.</small>
       </div>}
+      {connected && <details className="member-pass">
+        <summary>تغییر رمز و خروج از دستگاه‌های دیگر</summary>
+        <form onSubmit={passwordChange}>
+          <div className="member-fields">
+            {["رمز فعلی","رمز جدید","تکرار رمز جدید"].map((label,i)=><label key={label}>{label}
+              <input required dir="ltr" type="password" minLength={10} maxLength={128}
+                name={["current","password","repeat"][i]} autoComplete={i?"new-password":"current-password"}/>
+            </label>)}
+          </div>
+          <p>رمز جدید باید حداقل ۱۰ نویسه و با رمز فعلی متفاوت باشد.</p>
+          <button className="btn" disabled={busy}>تغییر رمز</button>
+        </form>
+      </details>}
     </>}
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}

@@ -84,7 +84,7 @@ function Header({ page, cart }) {
   const [open, expand] = useState(false);
   useEffect(() => {
     const close = (e) => {
-      if (e.key === "Escape") expand(false);
+      if (e.key === "Escape" && open) {expand(false);document.querySelector(".burger")?.focus();}
     };
     const outside = (e) => {
       if (!e.target.closest("header")) expand(false);
@@ -95,7 +95,7 @@ function Header({ page, cart }) {
       window.removeEventListener("keydown", close);
       window.removeEventListener("pointerdown", outside);
     };
-  }, []);
+  }, [open]);
   useEffect(() => expand(false), [page]);
   const count = cart.reduce((n, p) => n + p.qty, 0);
   return (
@@ -116,7 +116,7 @@ function Header({ page, cart }) {
           className="burger"
           onClick={() => expand(!open)}
           aria-label="فهرست"
-          aria-expanded={open}
+          aria-expanded={open} aria-controls={open?"quick-links":undefined}
         >
           {open ? <X /> : <Menu />}
         </button>
@@ -143,7 +143,7 @@ function Header({ page, cart }) {
         </div>
       </div>
       {open && (
-        <div className="mobile-links" role="navigation" aria-label="دسترسی سریع">
+        <div id="quick-links" className="mobile-links" role="navigation" aria-label="دسترسی سریع">
           <Nav page={page}
             items={[
               ["account", "عطرانه من"],
@@ -439,7 +439,7 @@ function Story() {
     </section>
   );
 }
-export function App({ initialPath, initialOffers, initialCatalog }) {
+export function App({ initialPosts, initialPath, initialOffers, initialCatalog }) {
   const [path, go] = useState(initialPath || route),
     [storedCart, setCart] = stored("atr-cart", []),
     [liked, save] = stored("atr-hearts", []);
@@ -525,13 +525,14 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
   };
   return (
     <Offers.Provider value={offers}>
+      <a className="skip-main" href="#content" onClick={e=>{e.preventDefault();document.getElementById("content").focus();}}>رفتن به محتوای اصلی</a>
       <Header page={page} cart={cart} />
-      <main key={["checkout","inventory"].includes(page) ? page : path}>
+      <main id="content" tabIndex={-1} key={["checkout","inventory"].includes(page) ? page : path}>
         {page === "home" && <Hero />}
         {["cart", "checkout", "success", "orders"].includes(page) ? (
           <Cart {...{ page, id, cart, setCart }} />
         ) : page === "forum" ? (
-          <Forum products={products} fragranceId={id} />
+          <Forum key={id} initialPosts={initialPosts} products={products} fragranceId={id} />
         ) : page === "support" ? (
           <Support products={products} />
         ) : page === "discover" ? (
@@ -607,7 +608,7 @@ if (!import.meta.env.SSR) {
   if (connected && location.hash.startsWith("#/") && /^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(legacy)) {
     location.replace("/" + legacy);
   } else if (root.hasChildNodes()) {
-    hydrateRoot(root, <StoreBoundary><App initialPath={route()} initialCatalog={JSON.parse(document.getElementById("store-catalog").textContent)} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} /></StoreBoundary>);
+    hydrateRoot(root, <StoreBoundary><App initialPosts={JSON.parse(document.getElementById("store-posts").textContent)} initialPath={route()} initialCatalog={JSON.parse(document.getElementById("store-catalog").textContent)} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} /></StoreBoundary>);
   } else {
     globalThis.atrImages ||= {};
     const start = () => createRoot(root).render(<StoreBoundary><App /></StoreBoundary>);

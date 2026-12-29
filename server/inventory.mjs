@@ -1,3 +1,4 @@
+import {moderationRoutes} from "./forum.mjs";
 import {financeRoutes} from "./finance.mjs";
 import { paymentAdmin } from "./payments.mjs";
 import { createStorage } from "./storage.mjs";
@@ -108,6 +109,7 @@ export function inventoryRoutes(app, db, token, accounts, statusSnapshot) {
   });
 
   const authorize = staffAuth(app,db,token,accounts);
+  moderationRoutes(app,db,authorize);
   if (statusSnapshot) app.get("/operations", {onRequest:authorize}, statusSnapshot);
   app.get("/staff",{onRequest:authorize},async req=>req.staff);
   paymentAdmin(app,db,authorize,moveStock);

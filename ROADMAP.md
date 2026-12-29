@@ -42,7 +42,7 @@ Replace the simulation in src/Cart.jsx with a redirect to the provider’s hoste
 
 ## 5. Open community and support
 
-Publish per-fragrance posts through a moderation queue with report, deletion and rate limits. Keep discussion focused on scent impressions. Connect stock questions to read-only inventory. Route large requests such as 2,000 bottles to a workshop quote that checks capacity and lead time.
+The connected store supports moderated fragrance threads, reporting, author deletion and rate limits. Before public launch, agree on moderation response times and retention for hidden posts. Keep discussion focused on scent impressions. Connect stock questions to read-only inventory. Route large requests such as 2,000 bottles to a workshop quote that checks capacity and lead time.
 
 Keep the curated question bank first. Log anonymized unmatched intents, review them weekly and add approved examples to regression tests. If AI is introduced, evaluate it in shadow mode against held-out Persian questions before enabling replies. Measure incorrect routing, escalations, cost and unsupported stock promises.
 
@@ -52,4 +52,4 @@ Run the browser journeys on mobile and desktop, including Persian digits, slow c
 
 ### Customer identity before launch
 
-The connected demo supports optional password accounts, explicit guest order transfer, saved addresses and a single saved fragrance passport. Keep the demo database separate from live customer records. Before production add account recovery, account deletion, retention controls and cross-device session management. For SMS, add a verified-phone mapping to the existing member UUID and a provider adapter with short-lived single-use codes, resend limits and verification attempt limits. Only issue a session after verification through the shared issueSession helper in server/members.mjs. Never use an address-book phone number as proof of ownership.
+The connected demo supports optional password accounts, explicit guest order transfer, saved addresses and a single saved fragrance passport. Keep the demo database separate from live customer records. Before production add account recovery, account deletion, retention controls and individual device session revocation. For SMS, add a verified-phone mapping to the existing member UUID and a provider adapter with short-lived single-use codes, resend limits and verification attempt limits. Only issue a session after verification through the shared issueSession helper in server/members.mjs. Never use an address-book phone number as proof of ownership.

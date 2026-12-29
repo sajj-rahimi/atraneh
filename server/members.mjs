@@ -87,6 +87,10 @@ export function memberRoutes(app,db,secure) {
           return reply.code(409).send({message:"username_taken"});
         }
       }
+      if (!register && !(await client.query("SELECT 1 FROM members WHERE id=$1 AND verifier=$2 FOR UPDATE",[id,verifier])).rowCount) {
+        await client.query("ROLLBACK");
+        return reply.code(401).send({message:"credentials"});
+      }
       if (importOrders===true) {
         // Move only completed guest purchases and their quotes, never reuse the guest cookie as a member ID.
         await client.query(`WITH moved AS (
@@ -101,6 +105,34 @@ export function memberRoutes(app,db,secure) {
     } finally { client.release(); }
     reply.setCookie("atr_member",token,{...cookie,maxAge:lifetime});
     return view(db,id);
+  });
+
+  app.post("/account/password",async(req,reply)=>{
+    if(!req.member) return reply.code(401).send({message:"account_changed"});
+    if(!allow(req.ip,reply)) return reply;
+    const {current,password}=req.body||{};
+    const invalid=()=>reply.code(400).send({message:"password_invalid"});
+    if(current===password||![current,password].every(v=>typeof v==="string"&&v.length>=10&&v.length<=128)) return invalid();
+    const {rows:[row]}=await db.query("SELECT salt,verifier FROM members WHERE id=$1",[req.member]);
+    if(!row||!timingSafeEqual(row.verifier,await derive(current,row.salt,64,options))) return invalid();
+    const salt=randomBytes(16), verifier=await derive(password,salt,64,options);
+    const client=await db.connect();
+    try {
+      await client.query("BEGIN");
+      const changed=await client.query("UPDATE members SET salt=$1,verifier=$2 WHERE id=$3 AND verifier=$4",[salt,verifier,req.member,row.verifier]);
+      if(!changed.rowCount) {
+        await client.query("ROLLBACK");
+        return invalid();
+      }
+      await client.query("DELETE FROM member_sessions WHERE member=$1",[req.member]);
+      const token=await issueSession(client,req.member);
+      await client.query("COMMIT");
+      reply.setCookie("atr_member",token,{...cookie,maxAge:lifetime});
+    } catch(error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {client.release();}
+    return view(db,req.member);
   });
 
   app.post("/account/save",async (req,reply)=>{

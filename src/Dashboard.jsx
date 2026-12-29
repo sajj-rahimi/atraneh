@@ -27,7 +27,7 @@ function Chart({days}) {
   return <div className="overview-chart">
     <div aria-live="polite"><span>دریافت روزانه · {active.label}</span><b>{money(active.receipts)}</b></div>
     <div className="overview-week" dir="ltr">{days.map((d,i)=><button key={d.label} aria-pressed={index===i}
-      aria-label={d.label+" · "+money(d.receipts)} onClick={()=>pick(i)} onFocus={()=>pick(i)} onMouseEnter={()=>pick(i)}>
+      aria-label={(i===6?"امروز · ":"")+d.label+" · "+money(d.receipts)} onClick={()=>pick(i)} onFocus={()=>pick(i)} onMouseEnter={()=>pick(i)}>
       <i style={{height:Math.max(3,d.receipts/max*65)}}/><small dir="rtl">{i===6?"امروز":d.label.split(" ")[0]}</small>
     </button>)}</div>
   </div>;

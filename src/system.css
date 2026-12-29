@@ -157,3 +157,32 @@ main :is(h1, h2, .catalog-title) {
 }
 .spatial .mobile-links a[aria-current] { background:#e3f4ebe6; font-weight:700; border-radius:var(--radius-control); }
 main [role=alert] { overflow-wrap:anywhere; }
+
+.history-tools,.review-actions {display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.history-tools {padding:18px;margin-block:16px}
+.history-tools label {flex:1 1 190px;min-width:0;font-size:14px;font-weight:600}
+.history-tools label:first-child {flex-grow:2}
+.history-tools :is(input,select) {width:100%;display:block;border:1px solid #28534670;background:#ffffffa8;padding:9px 12px;border-radius:var(--radius-control);margin-block-start:6px;min-height:44px;font:inherit;color:inherit}
+.history-tools :is(span,button) {align-self:center;font-size:14px}
+.history-tools button,.review-actions button,.member-pass summary {min-height:44px;cursor:pointer;padding:9px 12px;font-weight:600}
+.review-actions button {color:#174a3f;background:#ffffffa6;border:1px solid #214e4460;border-radius:var(--radius-control)}
+.review-actions [aria-pressed=true] {background:#164f43;color:white}
+.review-panel .forum-entry {overflow-wrap:anywhere;padding-block:16px;border-top:1px solid #28534638}
+.review-panel .forum-entry p {white-space:pre-wrap;margin-block:12px}
+.review-panel h2 {font-size:18px}
+.review-actions {margin-block:14px}
+.review-panel .review-actions button {flex:1 1 auto}
+.spatial :is(a,button,summary,input,textarea,select):focus-visible {outline:3px solid #135647;outline-offset:3px;box-shadow:0 0 0 3px white}
+.spatial :is(a,button,input,textarea,select,summary) {scroll-margin-block:100px 24px}
+.spatial .skip-main {position:fixed;top:10px;right:10px;z-index:5000;transform:translateY(-180%);padding:12px 20px;background:white;color:#174a3f}
+.spatial .skip-main:focus {transform:none}
+@media(max-width:600px){
+  .spatial main :is(input:not([type=checkbox],[type=radio]),select,textarea) {font-size:16px}
+  .member-panel button:not(.btn), .member-actions a {min-height:44px}
+  .review-actions {gap:6px}
+  .review-actions button {font-size:14px}
+  .history-tools {padding:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .spatial *,.spatial *::after,.spatial *::before {animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

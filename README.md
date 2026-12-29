@@ -170,7 +170,11 @@ The preview runs entirely in the browser. It routes stock questions to a product
 
 ## Fragrance discussions
 
-The current Glass preview has a fragrance forum at `glass/#/forum`. It features a Greenley editorial and a separate thread for each store fragrance. Posts in this static demo are stored in the current browser. Cross-device or shared posts require a backend and moderation.
+The current Glass preview has a fragrance forum at `glass/#/forum`. It features a Greenley editorial and a separate thread for each store fragrance. In this static demo new posts go to a practice queue at glass/#/inventory/moderation on the same browser. Only fictional information belongs in the demo.
+
+On the connected store anyone can read approved scent impressions. Sign in from a fragrance thread to return there after authentication. Posts start private and await owner review in /inventory/moderation. Publication exposes the chosen display name, mood, text and date. The first 20 approved posts are server-rendered, with older posts loaded on request. Authors can remove their posts. Other signed-in readers can flag a published post for review. Reports leave the post visible until the owner hides it. Owners can restore hidden posts. Submission, removal and reporting share five actions per IP per minute.
+
+After building the offline demo, run `node tests/accessibility.mjs` to check layout at four widths and run automated accessibility checks on mobile and desktop. Run `node tests/viewport.mjs` to verify quiz scrolling, progress and controls. The CI script also runs a connected customer and moderator journey against a disposable database.
 
 ## Deploy the static Glass demo on Liara
 
@@ -211,8 +215,8 @@ See [Store operations](OPERATIONS.md) for health checks, private backups and rec
 Open /account on the connected store. Register with a test username (4–32 Latin letters, digits or underscores) and a unique password (10–128 characters). Account creation is optional. No phone number, paid provider or email address is required. There is no password recovery yet. Only use fictional personal information.
 
 - Leave the transfer box unchecked to keep guest orders separate. Selecting it at registration or login moves all completed purchases from that guest cookie, including their sample cases, into that account. The old guest cookie loses access to those purchases. Only do this on your own browser.
-- Signed-in purchases appear on /orders across devices. A separate address book holds up to ten entries. Choose an entry at checkout to fill the form. Demo orders still exclude the form data.
+- Signed-in purchases appear on /orders across devices. Search by perfume, order number or tracking code, and filter by current status. A separate address book holds up to ten entries. Choose an entry at checkout to fill the form. Demo orders still exclude the form data.
 - After selecting a final sample, open /account to save the current fragrance passport. Restore it on a second device or delete the account copy. Local notes, favorites, cart and device passport remain on that browser after logout.
 - The [public preview](https://sajj-rahimi.github.io/atraneh/glass/#/account) has a local-only address book. It does not collect passwords.
 
-Passwords use salted scrypt. The server stores only a digest of each seven-day session token. Sessions use HTTP-only cookies, with Secure enabled for HTTPS SITE_URL. Logout revokes the current session. Login and registration share eight attempts per IP per minute. See [proxy configuration](OPERATIONS.md#staff-access-and-request-limits) before deployment. Backups include address data and password verifiers. Invalidate restored member sessions before routing production traffic to a recovered database.
+Passwords use salted scrypt. The server stores only a digest of each seven-day session token. Sessions use HTTP-only cookies, with Secure enabled for HTTPS SITE_URL. Logout revokes the current session. Changing the password requires the existing password, revokes all old sessions and issues a new cookie on this device. Password changes, login and registration share eight attempts per IP per minute. See [proxy configuration](OPERATIONS.md#staff-access-and-request-limits) before deployment. Backups include address data and password verifiers. Invalidate restored member sessions before routing production traffic to a recovered database.

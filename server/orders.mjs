@@ -1,3 +1,4 @@
+import {initializeForum,discussionRoutes} from "./forum.mjs";
 import {initializeLibrary,ownsSelection} from "./formulas.mjs";
 import { initializePayments, recipient, customerPayments, logPayment } from "./payments.mjs";
 import { shippingFee } from "../src/shipping.js";
@@ -58,6 +59,7 @@ export async function initialize(db,mode="demo") {
   `);
   await initializeInventory(db);
   await initializeMembers(db);
+  await initializeForum(db);
   await initializePayments(db);
   await initializeLibrary(db);
   for (const [sku, item] of catalog) {
@@ -203,6 +205,7 @@ export function orderRoutes(app, db, secure, config=null) {
     }
   });
   memberRoutes(app,db,secure);
+  discussionRoutes(app,db);
   if(config) customerPayments(app,db,config,moveStock);
   sampleRoutes(app,db);
   app.get("/orders", async req => {

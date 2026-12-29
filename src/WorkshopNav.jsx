@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Boxes, ChartColumn, ChevronLeft, ClipboardList, Factory, FlaskConical,
   PackageCheck, PackageOpen, PanelRight, ReceiptText, Sprout, Tags,
-  LayoutDashboard, Wallet, TicketPercent, Users, Warehouse, X,
+  MessageCircle, LayoutDashboard, Wallet, TicketPercent, Users, Warehouse, X,
 } from "lucide-react";
 import { href } from "./navigation";
 import { number } from "./workshop";
@@ -18,6 +18,7 @@ const groups = [
   ]],
   ["فروشگاه", [
     ["catalog", "کاتالوگ عطر", Sprout],
+    ["moderation", "مدیریت انجمن", MessageCircle],
     ["pricing", "قیمت‌گذاری", Tags],
     ["campaigns", "کدهای تخفیف", TicketPercent],
   ]],

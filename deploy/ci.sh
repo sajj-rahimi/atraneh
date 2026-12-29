@@ -12,10 +12,13 @@ for i in {1..30}; do
   sleep 1
 done
 TEST_DATABASE_URL="postgres://postgres:$password@127.0.0.1:$port/postgres" node --test server/*.test.mjs tests/*.test.mjs
+TEST_DATABASE_URL="postgres://postgres:$password@127.0.0.1:$port/postgres" node tests/community.mjs
 bash tests/recovery.sh "$db"
 docker rm -f "$db" >/dev/null
 trap - EXIT
 npm run offline
 npm test
+node tests/viewport.mjs
+node tests/accessibility.mjs
 node deploy/package.mjs
 bash tests/deployment.sh
