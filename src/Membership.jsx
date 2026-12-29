@@ -1,5 +1,6 @@
+import {Confirm} from "./UI";
 import React, { useEffect, useState } from "react";
-import { Fingerprint, MapPin, Trash2, UserRound } from "lucide-react";
+import { Fingerprint, MapPin, UserRound } from "lucide-react";
 import { connected, href } from "./navigation";
 import { ordersApi } from "./orders";
 import { accountInfo, saveAccount } from "./membership";
@@ -73,7 +74,7 @@ export default function Membership() {
       <p>{connected?"نشانی‌های ذخیره‌شده در حساب برای پر کردن فرم تحویل در دسترس‌اند.":"نسخه نمایشی · نشانی‌ها فقط در همین مرورگر می‌مانند."} از اطلاعات ساختگی استفاده کن.</p>
       {user.addresses.map(a=><div className="member-row member-address" key={a.id}>
         <span>{a.recipient} · {a.city}، {a.address}<small><bdi>{a.phone}</bdi> · کد پستی {a.postcode}</small></span>
-        <button disabled={busy} aria-label={"حذف نشانی "+a.city} onClick={()=>save("remove",a.id,"نشانی حذف شد.")}><Trash2 size={18}/></button>
+        <Confirm busy={busy} label="حذف نشانی" onConfirm={()=>save("remove",a.id,"نشانی حذف شد.")}>نشانی {a.city} از دفتر نشانی‌ها حذف شود؟</Confirm>
       </div>)}
       {editing && <form onSubmit={addAddress}>
         <div className="member-fields">{fields.map(f=><label key={f.name}>{f.label}
@@ -87,7 +88,7 @@ export default function Membership() {
         <div className="member-actions">
           {device && <button disabled={busy} onClick={()=>save("passport",device,"شناسنامه در حساب ذخیره شد.")}>{passport?"جایگزینی با":"ذخیره"} نسخه این دستگاه · {passportTitle(device)}</button>}
           {passport && <><button onClick={()=>{restorePassport(passport);location.href=href("/passport");}}>بازیابی روی این دستگاه</button>
-            <button disabled={busy} onClick={()=>save("passport",null,"نسخه حساب حذف شد.")}>حذف از حساب</button></>}
+            <Confirm busy={busy} label="حذف از حساب" onConfirm={()=>save("passport",null,"نسخه حساب حذف شد.")}>شناسنامه ذخیره‌شده از حساب حذف شود؟</Confirm></>}
           {!device && !passport && <a href={href("/samples")}>انتخاب نمونه دلخواه</a>}
         </div>
         <small>نسخه دستگاه و یادداشت‌های شخصی پس از خروج در همین مرورگر می‌مانند.</small>

@@ -1,3 +1,4 @@
+import { Loading } from "./UI";
 import { restorePhotos } from "./uploads";
 import { connected, href, navigate } from "./navigation";
 import { local } from "./store";
@@ -141,7 +142,7 @@ function Header({ page, cart }) {
         </div>
       </div>
       {open && (
-        <div className="mobile-links">
+        <div className="mobile-links" role="navigation" aria-label="دسترسی سریع">
           <Nav
             items={[
               ["account", "عطرانه من"],
@@ -248,6 +249,7 @@ function Collection({ page, liked, like, related, products }) {
       </div>
       {!home && !saved && (
         <>
+          <label className="collection-search"><Search size={19}/>
           <input
             className="query"
             type="search"
@@ -257,6 +259,7 @@ function Collection({ page, liked, like, related, products }) {
             value={term}
             onChange={(e) => change(e.target.value)}
           />
+          </label>
           <div className="filters">
             {["", ...new Set(products.map((p) => p.family))].map((f) => (
               <button
@@ -285,10 +288,11 @@ function Collection({ page, liked, like, related, products }) {
         </>
       )}
       {!list.length && (
-        <p>
+        <p className="empty-result" role="status">
           {saved
             ? "با لمس قلب کنار هر عطر، آن را اینجا ذخیره کن."
             : "عطری با این مشخصات پیدا نشد."}{" "}
+          {saved && <a href={href("/shop")}>دیدن عطرها <ArrowLeft size={16}/></a>}
           {!saved && (
             <button
               className="rerun"
@@ -511,7 +515,7 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
     return () => { document.title = previous; };
   }, [path]);
   if (!offers) return <section className="wrap cart-end">
-    {failed ? <button className="btn" onClick={() => location.reload()}>دریافت دوباره قیمت‌ها</button> : "در حال دریافت قیمت‌ها…"}
+    {failed ? <button className="btn" onClick={() => location.reload()}>دریافت دوباره قیمت‌ها</button> : <Loading label="در حال دریافت قیمت‌ها…"/>}
   </section>;
   const shared = {
     products, page,

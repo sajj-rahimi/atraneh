@@ -1,3 +1,4 @@
+import {Confirm, Loading} from "./UI";
 import { href } from "./navigation";
 import React, { useState } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -77,6 +78,14 @@ export default function DesignSystem() {
               <a href={href("/quiz")} className="btn">فرم اصلی <ArrowLeft size={17} /></a>
             </div>
           </form>
+        </article>
+        <article className="brief-panel">
+          <h2>انتخاب و بازخورد</h2>
+          <label>حجم عطر <select><option>نمونه ۲ میل</option><option>شیشه ۳۰ میل</option></select></label>
+          <Loading label="در حال بارگذاری…"/>
+          <p role="status">تغییرات ذخیره شد.</p>
+          <p role="alert">اطلاعات واردشده را بررسی کن.</p>
+          <Confirm label="بازنشانی فرم" onConfirm={()=>setValues({})}>انتخاب‌ها پاک شوند؟</Confirm>
         </article>
       </div>
     </section>
