@@ -76,6 +76,17 @@ The suggested quantity is pending demand plus reserve less on-hand and outstandi
 
 Record delivery under the purchase, including partial deliveries. Only the received amount enters the lot balance. Do not enter it again in production. Cancelling the remainder leaves previous receipts intact. Use **همه سفارش‌ها** to see completed and cancelled purchases. **خروجی اکسل** exports the current plan and purchase history in two sheets. These alerts are visible in the workshop only.
 
+## Owner finance dashboard
+
+Open [مدیریت مالی](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/finance). Use **نمایش مثال** for a separate read-only illustration on Pages. The public preview stores manual records locally. Use fictional information only. In the connected store, the finance endpoints and navigation require the owner role.
+
+- All figures are in toman. Reports use Persian calendar months in Tehran time. Paid orders include delivery charges after discounts. Refunds reduce receipts in the refund month. Unpaid orders are excluded. Demo orders use their creation date and cancelled demo orders are excluded.
+- The profit estimate deducts operating expenses, confirmed bespoke work in the month made and estimated retail cost based on the last production batch before payment. Refunds reverse retail cost for returned stock. Consumed formula materials remain charged. A missing cost suppresses the affected profit estimate. Confirm bespoke work in the studio. For unbatched retail sales, record the historical per-unit cost in the sale month. A correction replaces the estimate and keeps the previous record in the export.
+- Record paid overhead and actual outbound postage under **هزینه جاری**. Record cash disbursements already costed in production under **پرداخت تولید**. Record payments against received goods under **تسویه تأمین‌کننده**. Supplier debt starts with all recorded catalog purchases and received formula quantities. Catalog names and studio supplier IDs have separate balances. Enter any previous settlements before relying on the balances.
+- Current supplier balances are independent of the selected month. Cash flow is the change from recorded transactions, excluding opening cash. Manual postings and reversals use the current date. A reversal preserves the prior record. Nothing initiates a bank transfer. The four-sheet Excel export includes monthly results, cash activity, historical unit cost entries and supplier balances.
+
+This is an operational estimate. It does not implement inventory valuation layers, taxes, bank reconciliation or statutory accounting.
+
 ## Inventory
 
 Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Use the right sidebar to switch sections. On phones and smaller tablets, open **منوی مدیریت کارگاه** for the same links. Each section has a bookmarkable URL.

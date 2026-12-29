@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Boxes, ChartColumn, ChevronLeft, ClipboardList, Factory, FlaskConical,
   PackageCheck, PackageOpen, PanelRight, ReceiptText, Sprout, Tags,
-  TicketPercent, Users, Warehouse, X,
+  Wallet, TicketPercent, Users, Warehouse, X,
 } from "lucide-react";
 import { href } from "./navigation";
 import { number } from "./workshop";
@@ -13,6 +13,7 @@ const groups = [
     ["customers", "مشتریان", Users],
     ["perfumer", "میز عطرساز", FlaskConical],
     ["sales", "تحلیل فروش", ChartColumn],
+    ["finance", "مدیریت مالی", Wallet],
   ]],
   ["فروشگاه", [
     ["catalog", "کاتالوگ عطر", Sprout],

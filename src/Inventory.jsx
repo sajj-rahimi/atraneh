@@ -1,3 +1,4 @@
+import Finance from "./Finance";
 import {Ledger} from "./Payments";
 import WorkshopNav, { tabs } from "./WorkshopNav";
 import Studio from "./Studio";
@@ -101,6 +102,7 @@ const messages = {
   duplicate_campaign: "این کد قبلاً ثبت شده است.",
   duplicate_product: "این کد قبلاً ثبت شده است. کد دیگری انتخاب کن.",
   invalid_product: "مشخصات و مقدارهای وارد شده را بررسی کن.",
+  invalid_finance:"مبلغ یا مانده معتبر نیست. داده‌ها را تازه‌سازی و دوباره بررسی کن.",
   stale_production:"موجودی یا وضعیت سفارش تغییر کرده است. تازه‌سازی کن و دوباره بررسی کن.",
   insufficient: "مواد کافی نیست. فهرست را تازه‌سازی کن.",
   rate_limited: "تعداد درخواست‌ها زیاد است. یک دقیقه دیگر دوباره تلاش کن.",
@@ -149,6 +151,7 @@ export default function Inventory({ section }) {
     select(tab === "materials" ? materials[0].sku : stockItems[0].sku);
     setNotice("");
     if (data) setError("");
+    if (connected && session && tab==="finance") load();
   }, [tab]);
 
   async function logout() {
@@ -177,6 +180,7 @@ export default function Inventory({ section }) {
       if (connected && !session) setSession(current);
       setData(previous => ({ ...previous, ...result }));
       if (change && !change.refreshProduction) setNotice({
+        finance:"سند مالی ثبت شد.",
         perfumer:change.movement?"تغییرات کارگاه ثبت شد.":change.libraryEntry?"در کتابخانه ثبت شد.":"پرونده عطر به‌روز شد.",
         campaigns: "تغییرات تخفیف ثبت شد.",
         catalog: "عطر در فروشگاه ثبت شد.",
@@ -235,9 +239,10 @@ export default function Inventory({ section }) {
       <button disabled={busy} onClick={() => load()} aria-label="تازه‌سازی"><RefreshCw size={18}/> تازه‌سازی</button>
       {connected && <button disabled={busy} onClick={logout}><LogOut size={17}/> خروج</button>}
     </div>
-    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "perfumer"].includes(tab) ? <>
+    {["batches", "purchases", "reports", "fulfillment", "pricing", "catalog", "campaigns", "customers", "sales", "finance", "perfumer"].includes(tab) ? <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
+      {tab === "finance" && (!connected || data.finance) && <Finance data={data} busy={busy} save={load}/>}
       {tab === "purchases" ? <Purchases materials={materials} purchases={data.purchases}/> : null}
       {["customers","sales"].includes(tab) && <Insights orders={data.orders} customers={tab==="customers"}
         openOrder={code=>{viewOrder(code);switchTab("fulfillment");}}/>}

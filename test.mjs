@@ -107,7 +107,8 @@ try {
       await go("inventory/catalog");
       if (width < 1040) await click(".workshop-trigger");
       const menu = p.locator(".workshop-nav");
-      assert.equal(await menu.locator("a").count(), 12);
+      assert.equal(await menu.locator("a").count(), 13);
+      assert.equal(await menu.locator('a[href="#/inventory/finance"]').count(), 1);
       const bounds = await menu.boundingBox();
       assert.ok(bounds.x + bounds.width > width * 0.85);
       await click('.workshop-nav a[href="#/inventory/fulfillment"]');

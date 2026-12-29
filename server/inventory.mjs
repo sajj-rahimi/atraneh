@@ -1,3 +1,4 @@
+import {financeRoutes} from "./finance.mjs";
 import { paymentAdmin } from "./payments.mjs";
 import { createStorage } from "./storage.mjs";
 import { mediaRoutes } from "./media.mjs";
@@ -14,6 +15,7 @@ export async function initializeInventory(db) {
   await initializeCatalog(db);
   await initializeCampaigns(db);
   await db.query(`
+    CREATE TABLE IF NOT EXISTS finance_entries (id bigserial PRIMARY KEY,details jsonb NOT NULL);
     ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS paused boolean NOT NULL DEFAULT false;
     ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS threshold integer NOT NULL DEFAULT 5 CHECK (threshold >= 0);
     ALTER TABLE demo_stock ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 0;
@@ -110,6 +112,7 @@ export function inventoryRoutes(app, db, token, accounts, statusSnapshot) {
   app.get("/staff",{onRequest:authorize},async req=>req.staff);
   paymentAdmin(app,db,authorize,moveStock);
   perfumerRoutes(app,db,authorize);
+  financeRoutes(app,db,authorize);
   campaignRoutes(app,db,authorize);
   const store = createStorage();
   mediaRoutes(app,store,authorize);

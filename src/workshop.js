@@ -1,3 +1,4 @@
+import {financeEntry,financials} from "./financials";
 import {movement,productionView} from "./atelierLedger";
 import { libraryEntry } from "./formulas";
 import { newCase, updateCase, validBriefs } from "./briefs";
@@ -104,6 +105,12 @@ function previewId(bytes) {
 function simulate(route, change) {
   const data = practice();
   if (!change) return data;
+  if(route==="finance") {
+    const entry=financeEntry(financials(data),change,"مدیر");
+    if(!entry) throw new Error("invalid_finance");
+    data.entries=[entry,...(data.entries||[])];
+    return persist(data);
+  }
   if(route==="perfumer" && change.movement) {
     const event=movement(productionView(data.library,data.cases,data.orders,data.ledger),change.movement,"عطرساز");
     if(!event) throw new Error("stale_production");
@@ -193,6 +200,7 @@ function simulate(route, change) {
     const reason = "تولید سری " + (++data.batch) + " · " + change.sku;
     for (const line of plan.lines) apply(data.materials.find(row => row.sku === line.sku), -line.needed, reason);
     apply(finished, plan.produce, reason);
+    data.batches=[{sku:change.sku,quantity:plan.produce,cost_toman:plan.cost,created:Date.now()},...(data.batches||[])];
   } else {
     const rows = route === "materials" ? data.materials : data.stock;
     const row = rows.find(item => item.sku === change.sku);
@@ -238,5 +246,6 @@ export async function workshop(token, route, change) {
   if (staff.role==="perfumer") return {staff,stock:[],...await request("formulas?view=production"),cases:await request("perfumer")};
   if (staff.role==="fulfillment") return {staff,stock:[],orders:await request("fulfillment")};
   const [atelier, stock, supplies, purchases, orders, catalog, campaigns, cases, operations, activity, payments] = await Promise.all([request("formulas?view=production"),request("inventory"), request("materials"), request("purchases"), request("fulfillment"),request("catalog"),request("campaigns"),request("perfumer"),request("operations").catch(()=>null),request("activity").catch(()=>null),manualCheckout?request("payments"):null]);
-  return { staff,...atelier,operations,activity,payments,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
+  const finance=route==="finance"?await request("finance"):{};
+  return { staff,...finance,...atelier,operations,activity,payments,stock, materials: supplies, purchases, orders, catalog, campaigns, cases };
 }

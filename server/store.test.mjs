@@ -386,6 +386,18 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.equal((await view()).purchases[0].remaining,0);
     assert.doesNotMatch((await read(a,"/my-samples")).body,/private-supplier/);
     assert.equal((await move({...make,revision:3})).statusCode,409);
+    assert.equal((await staff(perfumer,"/finance")).statusCode,403);
+    assert.equal((await staff(shipper,"/finance")).statusCode,403);
+    const finance=async()=> (await staff(token,"/finance")).json().finance;
+    const supplier=(await finance()).balances.find(v=>v.name==="private-supplier");
+    assert.equal(supplier.due,3000);
+    const pay=amount=>staff(token,"/finance",{kind:"supplier",supplier:supplier.id,amount,note:"test",revision:0});
+    assert.equal((await pay(3001)).statusCode,409);
+    const paid=await Promise.all([pay(2000),pay(2000)]);
+    assert.deepEqual(paid.map(r=>r.statusCode).sort(),[200,409]);
+    assert.equal((await finance()).balances.find(v=>v.id===supplier.id).due,1000);
+    assert.equal((await staff(token,"/finance",{kind:"reverse",id:1,revision:1})).statusCode,200);
+    assert.equal((await finance()).balances.find(v=>v.id===supplier.id).due,3000);
     assert.equal((await design(4)).statusCode,409);
     assert.equal((await cases())[0].feedback.length,2);
     assert.doesNotMatch((await read(a,"/my-samples")).body,/private-formula|private-brief/);
