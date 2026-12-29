@@ -155,3 +155,4 @@ main :is(h1, h2, .catalog-title) {
   .spatial .stock-filters button { min-height:42px; }
   .spatial .stock-event { gap:8px; }
 }
+.spatial .mobile-links a[aria-current] { background:#e3f4ebe6; font-weight:700; border-radius:var(--radius-control); }

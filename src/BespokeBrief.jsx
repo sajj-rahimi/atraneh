@@ -100,9 +100,9 @@ export default function BespokeBrief({ add }) {
           {section.fields.map(field => (
             <BriefField key={field.id} field={field} value={answers[field.id]} update={update} />
           ))}
-          {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · {offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}. در پیش‌نمایش، نزدیک‌ترین پک با توجه به خانواده، شروع رایحه و پخش بو انتخاب می‌شود. ارسال پاسخ‌ها اختیاری است.</p>}
+          {isLast && <p className="brief-note">سه نمونه ۲ میلی‌لیتری · {offer.available ? offer.price.toLocaleString("fa-IR") + " تومان" : "ناموجود"}. انتخاب پک بر پایه خانواده، شروع و پخش بو است.</p>}
           {isLast && <label className="brief-consent"><input type="checkbox" checked={share} onChange={e=>allow(e.target.checked)}/>
-            {connected?"پاسخ‌هایم در این تب بماند و با ثبت نهایی سفارش برای عطرساز و مدیر ذخیره شود.":"با ثبت سفارش، پاسخ‌هایم در پنل تمرینی همین مرورگر ذخیره شود."} اطلاعات شخصی ننویس.
+            {connected?"با ثبت سفارش، پاسخ‌هایم برای عطرساز و مدیر ذخیره شود.":"با ثبت سفارش، پاسخ‌هایم در پنل تمرینی همین مرورگر ذخیره شود."} اختیاری · اطلاعات شخصی ننویس.
           </label>}
           <div className="brief-actions">
             {step === 0 && <a className="brief-link" href={href("/discover")}>پیشنهاد عطر آماده <ChevronLeft size={16}/></a>}

@@ -208,3 +208,8 @@
   .spatial .brief-layout .brief-panel { padding-top:11px; }
   .brief-layout .brief-actions .btn { min-height:42px; padding-block:7px; }
 }
+.brief-layout .brief-note { margin:0; line-height:1.65; }
+@media(min-width:841px) {
+  .brief-layout .brief-panel form:has(.brief-consent) { gap:clamp(7px,calc(5vh - 32px),20px); }
+  .brief-layout .brief-consent { font-size:.84rem; line-height:1.6; }
+}
