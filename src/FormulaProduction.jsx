@@ -56,7 +56,7 @@ function Job({job,lots,busy,post}) {
 }
 
 export default function Production({data,busy,save}) {
-  const {lots,jobs,history,revision}=connected?data.production:productionView(data.library,data.cases,data.orders,data.ledger);
+  const {lots,jobs,history,revision,plan}=connected?data.production:productionView(data.library,data.cases,data.orders,data.ledger);
   const post=input=>save({movement:{...input,revision}});
   const sum=field=>history.reduce((s,e)=>s+(e[field]||0),0);
   const revenue=sum("revenue"),cost=sum("cost"),profit=revenue-cost;
@@ -70,6 +70,7 @@ export default function Production({data,busy,save}) {
       <small>مواد {money(sum("materials"))} · دستمزد {money(sum("labor"))} · بسته‌بندی {money(sum("packaging"))}</small>
       <p>فقط تولیدهای تأییدشده، بدون ارسال و سربار. پس از لغو یا بازپرداخت، هزینه ساخت باقی می‌ماند.</p>
     </section>
+    {plan.some(l=>l.low) && <p className="stock-pane" role="status">هشدار موجودی برای {number(plan.filter(l=>l.low).length)} سری ماده اولیه. جزئیات را در «خرید مواد» ببین.</p>}
     <div className="stock-columns">
       <div className="job-list">
         <h2><FlaskConical/> در انتظار ثبت ساخت · {number(jobs.length)}</h2>
@@ -78,7 +79,7 @@ export default function Production({data,busy,save}) {
       </div>
       <section className="stock-pane">
         <h2><Boxes/> انبار مواد فرمول</h2>
-        <p>موجودی اولیه و هر دریافت تازه را به میل وارد کن. برای سری یا قیمت جدید از کتابخانه استفاده کن.</p>
+        <p>موجودی اولیه را اینجا ثبت کن. تحویل سفارش خرید را فقط در «خرید مواد» ثبت کن. برای سری یا قیمت جدید از کتابخانه استفاده کن.</p>
         {lots.map(lot=><Receipt key={lot.id} {...{lot,post,busy}}/>)}
       </section>
     </div>
@@ -87,7 +88,7 @@ export default function Production({data,busy,save}) {
       {!history.length && <p>هنوز ورودی یا مصرفی ثبت نشده است.</p>}
       {history.map((e,i)=><details key={revision-i}><summary>
         {e.job?"سفارش "+number(e.code)+" · "+label(e)+" · سود "+money(e.revenue-e.cost):"ورود "+lotName(lots.find(l=>l.id===e.parts[0].id))+" · "+ml(e.parts[0].units)}
-        <small>{e.by} · {new Date(e.at).toLocaleString("fa-IR")}</small>
+        {e.po && " · خرید "+number(e.po)}<small>{e.by} · {new Date(e.at).toLocaleString("fa-IR")}</small>
       </summary>
         {e.job && <p>{e.batch} · فروش {money(e.revenue)} · مواد {money(e.materials)} · دستمزد {money(e.labor)} · بسته‌بندی {money(e.packaging)}</p>}
         {e.parts.map(p=><div key={p.id} className="stock-event">{lotName(lots.find(l=>l.id===p.id))}<bdi>{ml(p.units)}</bdi></div>)}

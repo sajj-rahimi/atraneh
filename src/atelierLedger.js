@@ -1,3 +1,4 @@
+import {purchasing,purchaseEvent} from "./procurement.js";
 import {samples} from "./formulas.js";
 
 // One unit is 0.0001 ml, matching the resolution of the formula percentages.
@@ -25,7 +26,7 @@ export function productionView(library,cases,orders,events=[]) {
   const lines=sales(orders);
   const stock=new Map(library.ingredients.map(i=>[i.id,{...i,units:0}]));
   const done=new Set();
-  const history=events.map(e=>{
+  const history=events.filter(e=>e.parts).map(e=>{
     for(const part of e.parts) stock.get(part.id).units+=part.units;
     if(e.job) done.add(e.job);
     return {...e,revenue:e.job && lines.has(e.key)?e.revenue:0};
@@ -64,7 +65,8 @@ export function productionView(library,cases,orders,events=[]) {
     const selection=selections.get(line.id);
     if(selection) plan(line,[selection.id],30,selection.batch,0);
   }
-  return {lots:[...stock.values()],jobs,history,revision:events.length};
+  const lots=[...stock.values()];
+  return {lots,jobs,history,revision:events.length,...purchasing(lots,jobs,events)};
 }
 
 export function movement(view,input,by) {
@@ -75,6 +77,7 @@ export function movement(view,input,by) {
     if(!view.lots.some(l=>l.id===id) || !Number.isSafeInteger(units) || units<=0 || units>1000000*scale) return null;
     return {...base,parts:[{id,units}]};
   }
+  if(input.kind!=="produce") return purchaseEvent(view,input,base);
   const job=view.jobs.find(j=>j.job===input.job);
   const {labor,packaging}=input;
   if(input.kind!=="produce" || !job || job.shortage ||

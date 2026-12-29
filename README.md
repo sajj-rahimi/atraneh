@@ -68,6 +68,14 @@ Each versioned A/B/C set creates a pending job for three 2 ml samples per kit. A
 
 The report covers confirmed work. It allocates discounts proportionally across goods, excludes shipping and overhead, and counts the sale only on the first set. Each revision consumes materials again. Refunds and cancellations remove revenue without undoing actual usage. Unversioned legacy samples and unconfirmed work are excluded. Quantities are theoretical formula usage with no waste adjustment.
 
+### Buying formula ingredients
+
+Open **میز عطرساز → خرید مواد**. Only the owner and perfumer can use the connected view. The GitHub Pages preview uses browser storage, so use fictional details only. Add a supplier, open a lot and set its reserve in ml. Zero is the initial reserve. The alert appears whenever the balance after all queued production is at or below the reserve. Incoming orders reduce the recommended purchase but do not clear an alert until received.
+
+The suggested quantity is pending demand plus reserve less on-hand and outstanding quantities, floored at zero. The suggested budget uses each lot’s fixed price per ml. For a new price or different batch, register another lot and use it in a new formula version. Orders are internal records for a single lot. The app does not contact a supplier or send payment.
+
+Record delivery under the purchase, including partial deliveries. Only the received amount enters the lot balance. Do not enter it again in production. Cancelling the remainder leaves previous receipts intact. Use **همه سفارش‌ها** to see completed and cancelled purchases. **خروجی اکسل** exports the current plan and purchase history in two sheets. These alerts are visible in the workshop only.
+
 ## Inventory
 
 Choose **مدیریت کارگاه** in the desktop header or **مدیریت کارگاه و سفارش‌ها** in the mobile menu or footer. The [workshop](https://sajj-rahimi.github.io/atraneh/glass/#/inventory/fulfillment) opens on fulfillment. Use the right sidebar to switch sections. On phones and smaller tablets, open **منوی مدیریت کارگاه** for the same links. Each section has a bookmarkable URL.

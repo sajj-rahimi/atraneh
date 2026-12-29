@@ -355,3 +355,14 @@ body:has(.workshop-drawer[open]) { overflow:hidden; }
 .atelier .confirm-trigger { display:block; padding:8px 12px; border-radius:var(--radius-control); background:var(--emerald); color:white; margin-top:8px; }
 .atelier .confirm-trigger:disabled { opacity:.5; }
 .atelier .stock-pane { min-width:0; }
+
+.procurement .stock-filters [aria-pressed=true] { background:var(--emerald); color:white; }
+.procurement .stock-pane > p,.procurement .stock-pane > small { margin-block:12px; }
+.plan-row summary span { display:inline-block; margin-inline-start:14px; font-size:14px; }
+.plan-row[open],.purchase-item { padding-block:14px; }
+.purchase-item { border-top:1px solid #22514126; }
+.buy-fields,.vendors form { display:grid; gap:12px; margin-block:14px; align-items:end; }
+.buy-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); max-width:540px; }
+.buy-fields label,.vendors label { font-size:14px; min-width:0; }
+.buy-fields select { margin-bottom:0; }
+.purchase-item > .confirm-trigger { background:transparent; color:#942f22; padding-inline:0; }

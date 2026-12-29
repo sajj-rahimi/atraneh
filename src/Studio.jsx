@@ -1,3 +1,4 @@
+import Procurement from "./Procurement";
 import Production from "./FormulaProduction";
 import { activateSample } from "./Bespoke";
 import React, {useState} from "react";
@@ -66,8 +67,12 @@ export default function Studio({data,cases,busy,save,library}) {
     <button disabled={busy} aria-pressed={lab==="production"} onClick={async()=>{
       if(!connected || await save({refreshProduction:true})) toggle("production");
     }}>تولید و سود</button>
+    <button disabled={busy} aria-pressed={lab==="buy"} onClick={async()=>{
+      if(!connected || await save({refreshProduction:true})) toggle("buy");
+    }}>خرید مواد</button>
     <button aria-pressed={lab===true} onClick={()=>toggle(true)}>کتابخانه فرمول‌ها</button>
   </div>
+  {lab==="buy" && <Procurement data={data} busy={busy} save={save}/>}
   {lab==="production" && <Production data={data} busy={busy} save={save}/>}
   <div hidden={lab!==true}><FormulaLab library={library} busy={busy} save={save}/></div>
   <div hidden={lab}><div className="stock-columns customer-columns">

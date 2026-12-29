@@ -177,7 +177,7 @@ export default function Inventory({ section }) {
       if (connected && !session) setSession(current);
       setData(previous => ({ ...previous, ...result }));
       if (change && !change.refreshProduction) setNotice({
-        perfumer:change.movement?"گردش مواد ثبت شد.":change.libraryEntry?"در کتابخانه ثبت شد.":"پرونده عطر به‌روز شد.",
+        perfumer:change.movement?"تغییرات کارگاه ثبت شد.":change.libraryEntry?"در کتابخانه ثبت شد.":"پرونده عطر به‌روز شد.",
         campaigns: "تغییرات تخفیف ثبت شد.",
         catalog: "عطر در فروشگاه ثبت شد.",
         pricing: "تغییرات فروش ثبت شد.",

@@ -375,6 +375,16 @@ test("checkout isolates guests, reprices, and serializes competing orders", asyn
     assert.equal(after.history[0].cost,91500);
     assert.equal(after.lots.find(l=>l.id===first.id).units,380000);
     assert.equal(after.jobs.length,2);
+    const vendor={kind:"supplier",revision:3,name:"private-supplier",contact:"123"};
+    assert.equal((await staff(shipper,"/formulas",{movement:vendor})).statusCode,403);
+    assert.equal((await move(vendor)).statusCode,200);
+    assert.equal((await move({kind:"purchase",revision:4,id:first.id,units:10000,supplier:4})).statusCode,200);
+    const deliver=()=>move({kind:"delivery",revision:5,po:5,units:10000});
+    const receipts=await Promise.all([deliver(),deliver()]);
+    assert.deepEqual(receipts.map(r=>r.statusCode).sort(),[200,409]);
+    assert.equal((await view()).lots.find(l=>l.id===first.id).units,390000);
+    assert.equal((await view()).purchases[0].remaining,0);
+    assert.doesNotMatch((await read(a,"/my-samples")).body,/private-supplier/);
     assert.equal((await move({...make,revision:3})).statusCode,409);
     assert.equal((await design(4)).statusCode,409);
     assert.equal((await cases())[0].feedback.length,2);
