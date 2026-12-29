@@ -6,7 +6,37 @@ These tools apply to the connected Glass server. GitHub Pages runs a browser dem
 
 Use GET /health/live for process liveness and GET /health/ready for routing traffic. Readiness returns HTTP 503 when the catalog query or local upload directory access fails. It checks permissions, not disk capacity. Mount persistent storage at /data/uploads in Docker and verify the mount before launch. The app can create an empty directory when a mount is missing. In S3 mode the probe skips bucket access to avoid recurring charges. Test uploads separately.
 
-Dockerfile.store probes readiness every 30 seconds. Configure your host to alert after three consecutive failures. Docker health status alone does not restart a container. In the owner panel open Reports and scroll to وضعیت فروشگاه. Refresh the panel for a new snapshot. Counts cover one process since startup, exclude health probes and reset on restart. The panel depends on the store API, so monitor readiness externally during outages.
+Dockerfile.store probes readiness every 30 seconds. Configure your host to alert after three consecutive failures. Docker health status alone does not restart a container. The owner overview links to **گزارش انبار → وضعیت فروشگاه** when the current snapshot shows recent server errors, failed checks or a backup warning. The report requests a new snapshot every minute while visible and on returning to the tab. A failed poll labels the last values as potentially stale.
+
+## Monitoring and error references
+
+The owner report shows process uptime, database and storage checks, backup status, cumulative request and 5xx counts, and a window covering the current minute and 14 preceding minute buckets. The window tracks requests, 5xx responses, rate limits (429), and responses taking at least one second. The 95th percentile uses the latest 512 response durations at most within this window. Counts exclude health probes and reset on restart.
+
+For a customer reporting a server failure, ask for the reference displayed on the page. Search **آخرین خطاهای سرور** for the reference, or search the server's structured stderr logs for the exact ID. The owner view retains the last 20 server failures per process. Each record includes a timestamp, method, route template, response status and duration. It excludes query strings, customer identifiers in paths, request bodies, headers and raw exception text. Restrict access to host logs and set retention there. The API returns X-Request-Id. For connection loss there may be no server response or ID.
+
+Browser requests time out after 20 seconds, or 90 seconds for image uploads. There is no automatic replay of writes. After an uncertain checkout, check **سفارش‌های من** and the workshop order list before placing another order. A timeout cannot establish whether the database committed.
+
+### Independent readiness check
+
+Run from a separate host to detect outages that also affect the owner panel. Use the connected server's canonical public origin. GitHub Pages has no readiness endpoint.
+
+```sh
+SITE_URL=https://shop.example npm run monitor
+```
+
+The script checks /health/ready without credentials, requires HTTP 200 with a JSON ok value of true, and does not follow redirects. Each attempt allows six seconds and waits five seconds before another attempt. It exits successfully on the first healthy response and exits nonzero after three failures. The log contains only timing and results.
+
+For the optional Linux timer install Node 24 and the checkout at /opt/atraneh on the monitor host. Create an unprivileged atraneh-monitor user and group. Set SITE_URL in /etc/atraneh/monitor.env. No store secrets, database tools or npm dependencies are needed for the check. As administrator run
+
+```sh
+install -m 0644 deploy/atraneh-monitor.service deploy/atraneh-monitor.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl start atraneh-monitor.service
+journalctl -u atraneh-monitor.service -n 10
+systemctl enable --now atraneh-monitor.timer
+```
+
+The timer checks once a minute. Connect service failures to the host's notification system at deployment. The timer alone records failures in the journal and sends no messages. On a managed scheduler use `node server/check.mjs` with the same environment.
 
 ## Make a private backup
 

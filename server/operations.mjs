@@ -1,14 +1,9 @@
+import {monitor} from "./monitor.mjs";
 import {backupHealth} from "./backup-policy.mjs";
 import { access, constants, mkdir } from "node:fs/promises";
 
 export function operations(app, db, env = process.env) {
-  let requests = 0, errors = 0;
-  app.addHook("onResponse", async (req, reply) => {
-    if (req.routeOptions.url?.startsWith("/health/")) return;
-    requests++;
-    if (reply.statusCode >= 500) errors++;
-  });
-
+  const metrics=monitor(app);
   async function storage() {
     // Don't incur object store requests on every platform probe.
     if (env.STORAGE_DRIVER === "s3") return "s3-unchecked";
@@ -22,7 +17,7 @@ export function operations(app, db, env = process.env) {
       db.query({text:"SELECT 1 FROM demo_products LIMIT 1", query_timeout:2500}).then(()=>true,()=>false),
       storage().catch(()=>"unavailable"),
     ]);
-    return {database, uploads, requests, errors, uptime:Math.floor(process.uptime())};
+    return {database, uploads, uptime:Math.floor(process.uptime())};
   }
   app.get("/health/live", async (_, reply) => reply.header("Cache-Control","no-store").send({ok:true}));
   app.get("/health/ready", async (_, reply) => {
@@ -30,5 +25,5 @@ export function operations(app, db, env = process.env) {
     const ok = database && uploads !== "unavailable";
     return reply.header("Cache-Control","no-store").code(ok ? 200 : 503).send({ok});
   });
-  return async()=>({...await snapshot(),backup:await backupHealth(env.BACKUP_STATUS_FILE)});
+  return async()=>({...await snapshot(),...metrics(),checkedAt:Date.now(),backup:await backupHealth(env.BACKUP_STATUS_FILE)});
 }

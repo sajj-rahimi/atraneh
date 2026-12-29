@@ -33,16 +33,9 @@ if (config && !(process.env.INVENTORY_TOKEN?.length>=32 || staff.some(account=>a
   throw Error("An owner account is required for payment review");
 await initialize(db,manualCheckout?"manual":"demo");
 const app = Fastify({ trustProxy: process.env.TRUSTED_PROXY_CIDRS?.split(",") || false, bodyLimit: 16384, ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
+const statusSnapshot = operations(app, db);
 secureRequests(app,site);
 apiLimits(app);
-const statusSnapshot = operations(app, db);
-app.setErrorHandler((error, req, reply) => {
-  if (error.statusCode >= 400 && error.statusCode < 500) {
-    return reply.code(error.statusCode).send({ message: /^[a-z][a-z0-9_]{0,63}$/.test(error.message)?error.message:"invalid_input" });
-  }
-  req.log.error(error);
-  return reply.code(500).send({ message: "internal_error" });
-});
 await app.register(cookie, { secret: COOKIE_SECRET });
 await app.register(async api => orderRoutes(api, db, protocol === "https:",config), { prefix: "/api" });
 await app.register(async api => inventoryRoutes(api, db, process.env.INVENTORY_TOKEN, staff, statusSnapshot), { prefix: "/api" });

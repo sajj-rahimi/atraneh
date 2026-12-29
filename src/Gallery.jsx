@@ -1,3 +1,4 @@
+import {explain} from './api';
 import React, { useState } from "react";
 import { art } from "./art";
 import { upload } from "./uploads";
@@ -19,8 +20,8 @@ export default function Gallery({entry,set,token,busy,uploading,setUploading}) {
     const list = [...photos];
     try {
       for (const file of files) list.push(await upload(file,token));
-    } catch {
-      warn("بارگذاری انجام نشد. نوع و حجم فایل، دسترسی و فضای ذخیره‌سازی را بررسی کن.");
+    } catch(error) {
+      warn(explain(error,{},"بارگذاری انجام نشد. نوع و حجم فایل، دسترسی و فضای ذخیره‌سازی را بررسی کن."));
     } finally {
       change(list);
       setUploading(false);

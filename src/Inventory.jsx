@@ -1,3 +1,4 @@
+import {explain} from './api';
 import Dashboard from "./Dashboard";
 import Finance from "./Finance";
 import {Ledger} from "./Payments";
@@ -199,7 +200,7 @@ export default function Inventory({ section }) {
       return true;
     } catch (err) {
       if (err.message === "unauthorized" && session) return lock(messages.expired);
-      setError(messages[err.message] || "دریافت اطلاعات انجام نشد. دوباره تلاش کن.");
+      setError(explain(err,messages,"دریافت اطلاعات انجام نشد. دوباره تلاش کن."));
     } finally {
       setBusy(false);
     }
@@ -265,7 +266,7 @@ export default function Inventory({ section }) {
       {tab === "pricing" && <Pricing stockItems={stockItems} stock={data.stock} busy={busy} save={load}/>}
       {tab === "fulfillment" && data.payments && <Ledger payments={data.payments} busy={busy} save={load}/>}
       {tab === "fulfillment" && <Dispatch initialCode={orderCode} orders={data.orders} busy={busy} save={load}/>}
-      {tab === "reports" && <Reports data={data} busy={busy}/>}
+      {tab === "reports" && <Reports token={token} data={data} busy={busy}/>}
       {tab === "batches" && <Production data={data} busy={busy} save={load}/>}
     </> : <div className="stock-columns">
       <div className="stock-pane stock-list">

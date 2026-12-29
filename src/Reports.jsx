@@ -1,5 +1,6 @@
+import Operations from "./Operations";
 import React, { useState } from "react";
-import { Activity, History, ChartNoAxesCombined, PackageOpen } from "lucide-react";
+import { History, ChartNoAxesCombined, PackageOpen } from "lucide-react";
 import { inventoryReport, reportSheets } from "./reports";
 import { number, digits } from "./workshop";
 import ExcelDownload from "./ExcelDownload";
@@ -9,20 +10,19 @@ const actions = {
   batches:"ثبت تولید", pricing:"تغییر قیمت و فروش", catalog:"ثبت تغییرات کاتالوگ",
   campaigns:"تغییر تخفیف", fulfillment:"تغییر وضعیت سفارش", formulas:"ثبت در کتابخانه", perfumer:"ویرایش پرونده عطر", media:"بارگذاری تصویر",
 };
-const backupStates={unconfigured:"تنظیم نشده",verified:"تأیید شده",failed:"اجرای ناموفق",stale:"بیش از ۳۶ ساعت گذشته",unknown:"وضعیت نامشخص"};
 const roles = {owner:"مدیر",perfumer:"عطرساز",fulfillment:"ارسال سفارش"};
 
 function money(value) {
   return value == null ? "قیمت ناقص" : number(value) + " تومان";
 }
 
-export default function Reports({ data, busy }) {
-  const ops = data.operations;
+export default function Reports({ data, busy,token }) {
   const [extra, setExtra] = useState("");
   const valid = /^\d{0,9}$/.test(extra);
   const report = inventoryReport(data, valid ? Number(extra) : 0);
   const { variants, reorder, budget, value } = report;
   return <div className="inventory-report">
+    {"operations" in data && <Operations initial={data.operations} token={token}/>}
     <section className="stock-pane">
       <div className="stock-preview">
         <div>
@@ -75,20 +75,6 @@ export default function Reports({ data, busy }) {
             <time dateTime={event.created}>{new Date(event.created).toLocaleString("fa-IR",{dateStyle:"short",timeStyle:"short"})}</time>
           </div>)}
         </div>}
-    </section>}
-    {"operations" in data && <section className="stock-pane">
-      <h2><Activity/> وضعیت فروشگاه</h2>
-      {!ops ? <p>دریافت وضعیت سرور ممکن نشد.</p> : <>
-        <div className="stock-event">پایگاه داده<strong>{ops.database ? "متصل" : "قطع"}</strong></div>
-        <div className="stock-event">فضای تصاویر<strong>{ops.uploads === "local" ? "محلی · در دسترس" : ops.uploads === "s3-unchecked" ? "ابری · بررسی نشده" : "خارج از دسترس"}</strong></div>
-        {ops.backup && <div className="stock-event">
-          <span>پشتیبان‌گیری خودکار{ops.backup.verified && <small>آخرین تأیید · {new Date(ops.backup.verified).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"})}</small>}</span>
-          <strong>{backupStates[ops.backup.state]}</strong>
-        </div>}
-        <p>از آخرین راه‌اندازی این سرور · {number(Math.floor(ops.uptime/60))} دقیقه</p>
-        <div className="stock-event">درخواست‌ها<strong>{number(ops.requests)}</strong></div>
-        <div className="stock-event">خطاهای سرور<strong>{number(ops.errors)}</strong></div>
-      </>}
     </section>}
   </div>;
 }

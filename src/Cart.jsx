@@ -344,7 +344,7 @@ function Payment({ delivery, count, total, onPay, busy, error, quote }) {
       {quote.discount>0 && <p>تخفیف {money(quote.discount)}</p>}
       <strong>مبلغ نهایی {money(quote.total)}</strong>
       <p>{quote.total ? "پس از رزرو، ۳۰ دقیقه برای واریز و ثبت کد پیگیری فرصت داری. سفارش پس از بررسی واریز آماده می‌شود." : "این سفارش نیازی به پرداخت ندارد."}</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error} <a className="cart-text" href={href("/orders")}>سفارش‌های من</a></p>}
       <button className="btn" disabled={busy} onClick={onPay}>{quote.total?"رزرو و مشاهده اطلاعات واریز":"ثبت سفارش"}</button>
       <button className="cart-text" disabled={busy} onClick={()=>navigate("/checkout",true)}>ویرایش تحویل</button>
     </div>
@@ -374,7 +374,7 @@ function DemoPayment({delivery,count,total,onPay,busy,error,quote}) {
           <div><dt>مبلغ نهایی</dt><dd>{money(quote?.total ?? total)}</dd></div>
         </dl>
         {quote && quote.total !== total && <p role="status">مبلغ بر اساس قیمت روز به‌روزرسانی شد.</p>}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{error} <a className="cart-text" href={href("/orders")}>سفارش‌های من</a></p>}
         <button className="btn" disabled={busy} onClick={failed ? () => setFailed(false) : onPay}>
           {failed ? "تلاش دوباره" : "تأیید پرداخت آزمایشی"} <ArrowLeft size={18} />
         </button>

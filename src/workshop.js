@@ -1,3 +1,4 @@
+import {requestJson} from './api';
 import {financeEntry,financials} from "./financials";
 import {movement,productionView} from "./atelierLedger";
 import { libraryEntry } from "./formulas";
@@ -214,25 +215,19 @@ function simulate(route, change) {
 }
 
 export async function staffSession(token, logout = false) {
-  const response = await fetch(logout ? "/api/logout" : "/api/session", {
+  return requestJson(logout ? "/api/logout" : "/api/session", {
     method:"POST", headers:{Authorization:(logout ? "Session " : "Bearer ") + token},
   });
-  const result = await response.json();
-  if (!response.ok) throw Error(result.message);
-  return result;
 }
 
 export async function workshop(token, route, change) {
   if (!connected) return simulate(route, change);
   async function request(path, body) {
-    const response = await fetch("/api/" + path, {
+    return requestJson("/api/" + path, {
       method: body ? "POST" : "GET",
       headers: { Authorization: "Session " + token, ...(body && { "Content-Type": "application/json" }) },
       body: JSON.stringify(body),
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.message);
-    return result;
   }
   if(change?.movement) return request("formulas",{movement:change.movement});
   if(change?.refreshProduction) return request("formulas?view=production");

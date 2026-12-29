@@ -49,6 +49,11 @@ export default function Dashboard({data,open,busy}) {
   return <div className="overview">
     {!connected && <div className="overview-demo"><small>{demo?"مثال آموزشی · فقط خواندنی":"اطلاعات همین مرورگر"}</small>
       <button onClick={()=>{setDemo(!demo);expand(false);}}>{demo?"بازگشت به کارگاه":"نمایش مثال"}</button></div>}
+    {connected && (!data.operations || !data.operations.database || data.operations.uploads==="unavailable" ||
+      data.operations.recent?.errors>0 || ["failed","stale","unknown"].includes(data.operations.backup?.state)) &&
+      <button className="stock-pane overview-row" onClick={()=>open("reports")} disabled={busy}>
+        <span>وضعیت فروشگاه نیاز به بررسی دارد</span>مشاهده گزارش<ChevronLeft size={16}/>
+      </button>}
     <section className="stock-pane overview-hero">
       <div>
         <span>فروش خالص · {new Date(now).toLocaleDateString("fa-IR",{month:"long",year:"numeric",timeZone:"Asia/Tehran"})}</span>

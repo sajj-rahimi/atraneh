@@ -1,3 +1,4 @@
+import {requestJson,explain} from './api';
 import { Loading } from "./UI";
 import { restorePhotos } from "./uploads";
 import { connected, href, navigate, manualCheckout } from "./navigation";
@@ -449,10 +450,8 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
     if (!connected || initialOffers) return;
     const controller = new AbortController();
     Promise.all(["catalog","offers"].map(async key => {
-      const response = await fetch("/api/"+key, {signal:controller.signal});
-      if (!response.ok) throw new Error();
-      return response.json();
-    })).then(([catalog,offers]) => setRemote({catalog,offers})).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+      return requestJson("/api/"+key,{signal:controller.signal});
+    })).then(([catalog,offers]) => setRemote({catalog,offers})).catch(error => { if (!controller.signal.aborted) setFailed(explain(error)); });
     return () => controller.abort();
   }, [initialOffers]);
   const data = connected ? remote : practice();
@@ -515,7 +514,7 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
     return () => { document.title = previous; };
   }, [path]);
   if (!offers) return <section className="wrap cart-end">
-    {failed ? <button className="btn" onClick={() => location.reload()}>دریافت دوباره قیمت‌ها</button> : <Loading label="در حال دریافت قیمت‌ها…"/>}
+    {failed ? <><p role="alert">{failed}</p><button className="btn" onClick={() => location.reload()}>دریافت دوباره قیمت‌ها</button></> : <Loading label="در حال دریافت قیمت‌ها…"/>}
   </section>;
   const shared = {
     products, page,
@@ -590,16 +589,28 @@ export function App({ initialPath, initialOffers, initialCatalog }) {
     </Offers.Provider>
   );
 }
+class StoreBoundary extends React.Component {
+  state={failed:false};
+  static getDerivedStateFromError() {return {failed:true};}
+  render() {
+    return this.state.failed?<section className="wrap cart-end" role="alert">
+      <h1>نمایش این صفحه ممکن نشد</h1>
+      <p>صفحه را دوباره بارگذاری کن. اگر سفارشی ثبت کردی، ابتدا سفارش‌ها را بررسی کن.</p>
+      <button className="btn" onClick={()=>location.reload()}>بارگذاری دوباره</button>
+      <a href={href("/orders")}>سفارش‌های من</a>
+    </section>:this.props.children;
+  }
+}
 if (!import.meta.env.SSR) {
   const root = document.getElementById("root");
   const legacy = location.hash.slice(2);
   if (connected && location.hash.startsWith("#/") && /^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(legacy)) {
     location.replace("/" + legacy);
   } else if (root.hasChildNodes()) {
-    hydrateRoot(root, <App initialPath={route()} initialCatalog={JSON.parse(document.getElementById("store-catalog").textContent)} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} />);
+    hydrateRoot(root, <StoreBoundary><App initialPath={route()} initialCatalog={JSON.parse(document.getElementById("store-catalog").textContent)} initialOffers={JSON.parse(document.getElementById("store-offers").textContent)} /></StoreBoundary>);
   } else {
     globalThis.atrImages ||= {};
-    const start = () => createRoot(root).render(<App />);
+    const start = () => createRoot(root).render(<StoreBoundary><App /></StoreBoundary>);
     if (connected) start();
     else restorePhotos().then(start,start);
   }

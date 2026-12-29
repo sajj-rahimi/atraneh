@@ -1,0 +1,17 @@
+[Unit]
+Description=Check Atraneh storefront readiness
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=atraneh-monitor
+Group=atraneh-monitor
+WorkingDirectory=/opt/atraneh
+EnvironmentFile=/etc/atraneh/monitor.env
+ExecStart=/usr/bin/env node server/check.mjs
+TimeoutStartSec=45s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict

@@ -1,3 +1,4 @@
+import {requestJson,explain} from "./api.js";
 const messages = {
   too_many_holds:"سه سفارش در انتظار پرداخت یا بررسی داری. سفارش‌های من را ببین.",
   invalid_recipient:"اطلاعات گیرنده معتبر نیست.",
@@ -18,19 +19,13 @@ const messages = {
 };
 
 export async function ordersApi(path, data) {
-  let response;
   try {
-    response = await fetch("/api/" + path, data ? {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Atraneh": "store" },
-      body: JSON.stringify(data),
-    } : {});
-  } catch {
-    throw new Error("ارتباط با فروشگاه قطع شد. دوباره تلاش کن.");
+    return await requestJson("/api/"+path,data?{
+      method:"POST",headers:{"Content-Type":"application/json","X-Atraneh":"store"},
+      body:JSON.stringify(data)
+    }:{});
+  } catch(error) {
+    const order=!!data && ["demo-orders","orders"].includes(path);
+    throw new Error(explain(error,messages,"بررسی سفارش انجام نشد. دوباره تلاش کن.",order));
   }
-  const result = await response.json().catch(() => null);
-  if (!response.ok || !result) {
-    throw new Error(messages[result?.message] || "بررسی سفارش انجام نشد. دوباره تلاش کن.");
-  }
-  return result;
 }

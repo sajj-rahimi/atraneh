@@ -366,3 +366,7 @@ body:has(.workshop-drawer[open]) { overflow:hidden; }
 .buy-fields label,.vendors label { font-size:14px; min-width:0; }
 .buy-fields select { margin-bottom:0; }
 .purchase-item > .confirm-trigger { background:transparent; color:#942f22; padding-inline:0; }
+.operations { min-width:0; overflow-wrap:anywhere; }
+.operations summary { padding-block:14px; cursor:pointer; }
+.operations .stock-event bdi { min-width:0; font:13px monospace; }
+.operations [role=alert] { color:#922e20; }
